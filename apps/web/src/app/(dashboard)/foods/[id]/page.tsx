@@ -195,7 +195,7 @@ export default async function FoodDetailPage({
               onClick={() => {}}
               className="w-full"
             >
-              Add to Today's Meal
+              Add to Today&apos;s Meal
             </Button>
           </div>
         </div>

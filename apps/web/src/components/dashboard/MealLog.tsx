@@ -2,25 +2,17 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, Edit2, Clock, Plus } from "lucide-react";
+import { Clock, Plus } from "lucide-react";
 import { MealEntry, MealType, Food } from "@/types/index";
 import MealDialog from "./MealDialog";
 import MealEntryItem from "./MealEntryItem";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 const MEAL_TYPE_LABELS: Record<MealType, string> = {
   breakfast: "Breakfast",
   lunch: "Lunch",
   dinner: "Dinner",
   snack: "Snack",
-};
-
-const MEAL_TYPE_ICONS: Record<MealType, React.ElementType> = {
-  breakfast: Clock,
-  lunch: Clock,
-  dinner: Clock,
-  snack: Clock,
 };
 
 interface MealLogProps {

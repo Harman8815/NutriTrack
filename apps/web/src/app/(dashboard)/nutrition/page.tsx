@@ -2,11 +2,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import MealLog from "@/components/dashboard/MealLog";
-import { Button } from "@/components/ui/button";
-import { Food, MealEntry, MealType } from "@/types/index";
+import { Food, MealEntry } from "@/types/index";
 
 const MOCK_FOODS: Food[] = [
   {
