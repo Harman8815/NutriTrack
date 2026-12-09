@@ -77,3 +77,22 @@ export interface MealLog {
   date: string;
   meals: Record<MealType, MealEntry[]>;
 }
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  height: number; // cm
+  weight: number; // kg
+  age: number;
+  activityLevel: "sedentary" | "light" | "moderate" | "active" | "very_active";
+}
+
+export interface NutritionGoals {
+  id: string;
+  userId: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
