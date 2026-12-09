@@ -4,8 +4,11 @@ import {
   Apple,
   Droplets,
   Weight,
-  ArrowUpRight,
+  Target,
 } from "lucide-react";
+import PageContainer from "@/components/layout/PageContainer";
+import { MacronutrientSummary } from "@/components/dashboard/MacronutrientSummary";
+import { CalorieSummary } from "@/components/dashboard/CalorieSummary";
 
 const stats = [
   {
@@ -38,68 +41,69 @@ const stats = [
   },
 ];
 
+const macroSummary = {
+  protein: { consumed: 120, target: 160, unit: "g" },
+  carbs: { consumed: 280, target: 320, unit: "g" },
+  fat: { consumed: 65, target: 80, unit: "g" },
+};
+
 export default function Dashboard() {
   return (
-    <div className="space-y-8">
-      {/* Page heading */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-400">Overview / Dashboard</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">
-            Dashboard
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Your health progress at a glance.
-          </p>
-        </div>
+    <PageContainer
+      title="Dashboard"
+      description="Your health progress at a glance."
+    >
+      <div className="space-y-8">
+        {/* Statistics */}
+        <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
 
-        <button className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50">
-          Last 7 days
-        </button>
-      </div>
+            return (
+              <div
+                key={stat.title}
+                className="rounded-xl border border-gray-200 bg-white p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-gray-500">{stat.title}</p>
+                  <Icon size={19} className="text-emerald-600" />
+                </div>
 
-      {/* Statistics */}
-      <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
+                <div className="mt-5 flex items-baseline gap-2">
+                  <span className="text-3xl font-bold">{stat.value}</span>
+                  <span className="text-sm text-gray-400">{stat.unit}</span>
+                </div>
 
-          return (
-            <div
-              key={stat.title}
-              className="rounded-xl border border-gray-200 bg-white p-5"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-500">{stat.title}</p>
-                <Icon size={19} className="text-emerald-600" />
+                <p className="mt-2 text-xs text-gray-400">{stat.note}</p>
               </div>
+            );
+          })}
+        </section>
 
-              <div className="mt-5 flex items-baseline gap-2">
-                <span className="text-3xl font-bold">{stat.value}</span>
-                <span className="text-sm text-gray-400">{stat.unit}</span>
-              </div>
+        {/* Calorie Summary */}
+        <CalorieSummary consumed={2450} target={2800} />
 
-              <p className="mt-2 text-xs text-gray-400">{stat.note}</p>
-            </div>
-          );
-        })}
-      </section>
+        {/* Macronutrient Summary */}
+        <MacronutrientSummary macros={macroSummary} />
 
-      {/* Main content */}
-      <section className="grid gap-5 lg:grid-cols-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-6 lg:col-span-2">
-          <div className="flex items-center justify-between">
+        {/* Weekly Overview */}
+        <section className="rounded-xl border border-gray-200 bg-white p-6">
+          <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="font-semibold">Health Overview</h2>
               <p className="mt-1 text-sm text-gray-400">
                 Track your weekly consistency.
               </p>
             </div>
-            <ArrowUpRight size={20} className="text-gray-400" />
+            <Target size={20} className="text-gray-400" />
           </div>
 
           <div className="mt-8 flex h-52 items-end justify-between gap-4">
             {[45, 65, 55, 80, 60, 90, 70].map((height, index) => (
-              <div key={index} className="flex h-full flex-1 flex-col justify-end gap-3">
+              <div
+                key={index}
+                className="flex h-full flex-1 flex-col justify-end gap-3"
+              >
                 <div
                   className="w-full rounded-t-md bg-emerald-500/80"
                   style={{ height: `${height}%` }}
@@ -110,53 +114,31 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-6">
-          <h2 className="font-semibold">Today's Progress</h2>
-          <p className="mt-1 text-sm text-gray-400">
-            Daily nutrition target
-          </p>
+        {/* Quick access */}
+        <section className="rounded-xl border border-gray-200 bg-white p-6">
+          <h2 className="mb-4 font-semibold">Health Management</h2>
 
-          <div className="mt-8">
-            <div className="flex items-end justify-between">
-              <span className="text-3xl font-bold">2,450</span>
-              <span className="text-sm text-gray-400">/ 2,800 kcal</span>
-            </div>
-
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-100">
-              <div className="h-full w-[87.5%] rounded-full bg-emerald-500" />
-            </div>
-
-            <p className="mt-3 text-xs text-gray-400">
-              350 kcal remaining
-            </p>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {[
+              ["Health", "/health", "Manage body measurements"],
+              ["Nutrition", "/nutrition", "Track food and nutrients"],
+              ["Fitness", "/fitness", "Manage workouts"],
+              ["Analytics", "/analytics", "Review your progress"],
+            ].map(([title, href, description]) => (
+              <a
+                key={href}
+                href={href}
+                className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-emerald-300 hover:shadow-sm"
+              >
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-2 text-sm text-gray-400">{description}</p>
+              </a>
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* Quick access */}
-      <section>
-        <h2 className="mb-4 font-semibold">Health Management</h2>
-
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {[
-            ["Health", "/health", "Manage body measurements"],
-            ["Nutrition", "/nutrition", "Track food and nutrients"],
-            ["Fitness", "/fitness", "Manage workouts"],
-            ["Analytics", "/analytics", "Review your progress"],
-          ].map(([title, href, description]) => (
-            <a
-              key={href}
-              href={href}
-              className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-emerald-300 hover:shadow-sm"
-            >
-              <h3 className="font-semibold">{title}</h3>
-              <p className="mt-2 text-sm text-gray-400">{description}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </PageContainer>
   );
 }
