@@ -12,6 +12,10 @@ pipeline {
 
     stages {
         stage('Environment Validation') {
+            environment {
+                DJANGO_SECRET_KEY = 'ci-only-validation-key-not-for-production'
+            }
+
             steps {
                 sh '''
                     set -eu
