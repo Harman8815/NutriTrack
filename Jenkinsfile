@@ -10,12 +10,14 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+    environment {
+        DJANGO_SECRET_KEY = 'ci-only-validation-key-not-for-production'
+        DJANGO_DEBUG = 'False'
+        USE_SQLITE = 'True'
+    }
+
     stages {
         stage('Environment Validation') {
-            environment {
-                DJANGO_SECRET_KEY = 'ci-only-validation-key-not-for-production'
-            }
-
             steps {
                 sh '''
                     set -eu
