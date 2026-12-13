@@ -1,0 +1,51 @@
+
+import Link from "next/link";
+
+export default function Login() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6">
+      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8">
+        <h1 className="text-2xl font-bold">Welcome back</h1>
+        <p className="mt-2 text-sm text-gray-500">
+          Sign in to continue your health journey.
+        </p>
+
+        <form className="mt-8 space-y-5">
+          <div>
+            <label className="text-sm font-medium">Email</label>
+            <input
+              type="email"
+              required
+              placeholder="you@example.com"
+              className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium">Password</label>
+            <input
+              type="password"
+              required
+              placeholder="Enter your password"
+              className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <button
+            type="button"
+            className="w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            Sign in
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Don't have an account?{" "}
+          <Link href="/register" className="font-medium text-emerald-600">
+            Register
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}
