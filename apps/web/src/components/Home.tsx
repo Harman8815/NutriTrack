@@ -1,10 +1,10 @@
-
 import Link from "next/link";
 
 const features = [
   {
     title: "Health Tracking",
-    description: "Monitor your body measurements, weight, and health indicators.",
+    description:
+      "Monitor your body measurements, weight, and health indicators.",
     icon: "01",
   },
   {
@@ -40,8 +40,8 @@ export default function Home() {
           </h1>
 
           <p className="mt-6 max-w-lg text-lg leading-8 text-gray-500">
-            A centralized platform to track your nutrition, fitness,
-            body metrics, and overall health progress.
+            A centralized platform to track your nutrition, fitness, body
+            metrics, and overall health progress.
           </p>
 
           <div className="mt-9 flex flex-wrap gap-4">
@@ -138,8 +138,8 @@ export default function Home() {
               One platform. A complete picture of your health.
             </h2>
             <p className="mt-4 leading-7 text-gray-500">
-              Bring different aspects of your health into one organized
-              system and make informed decisions based on your progress.
+              Bring different aspects of your health into one organized system
+              and make informed decisions based on your progress.
             </p>
           </div>
 
@@ -152,9 +152,7 @@ export default function Home() {
                 <span className="text-sm font-semibold text-emerald-600">
                   {feature.icon}
                 </span>
-                <h3 className="mt-8 text-lg font-semibold">
-                  {feature.title}
-                </h3>
+                <h3 className="mt-8 text-lg font-semibold">{feature.title}</h3>
                 <p className="mt-3 text-sm leading-6 text-gray-500">
                   {feature.description}
                 </p>
@@ -171,8 +169,8 @@ export default function Home() {
             Build a healthier relationship with yourself.
           </h2>
           <p className="mx-auto mt-5 max-w-xl leading-7 text-gray-400">
-            Start tracking your habits, understanding your body,
-            and making progress one day at a time.
+            Start tracking your habits, understanding your body, and making
+            progress one day at a time.
           </p>
           <Link
             href="/register"
