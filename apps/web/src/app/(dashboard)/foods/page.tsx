@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -175,9 +174,7 @@ export default function FoodsPage() {
           {CATEGORIES.slice(1).map((cat) => (
             <Button
               key={cat}
-              variant={
-                selectedCategory === cat ? "default" : "outline"
-              }
+              variant={selectedCategory === cat ? "default" : "outline"}
               onClick={() => setSelectedCategory(cat)}
             >
               {cat}
@@ -190,7 +187,9 @@ export default function FoodsPage() {
         {filteredFoods.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center py-16 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 text-center">
             <Filter size={48} className="mx-auto mb-4 text-gray-300" />
-            <h3 className="text-lg font-medium text-gray-900">No foods found</h3>
+            <h3 className="text-lg font-medium text-gray-900">
+              No foods found
+            </h3>
             <p className="mt-1 text-sm text-gray-500">
               Try adjusting your search or filter.
             </p>
@@ -222,9 +221,7 @@ export default function FoodsPage() {
                     </div>
                     <div className="flex justify-between text-gray-600">
                       <span>Calories</span>
-                      <span className="font-medium">
-                        {food.calories} kcal
-                      </span>
+                      <span className="font-medium">{food.calories} kcal</span>
                     </div>
                   </div>
                   <div className="mt-4 flex justify-end">

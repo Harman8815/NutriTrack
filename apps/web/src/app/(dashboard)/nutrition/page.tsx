@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useCallback } from "react";
@@ -120,7 +119,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: today,
     time: "12:30 PM",
     calories: 165,
-    price: 4.50,
+    price: 4.5,
     priceTag: "Premium",
   },
   {
@@ -134,7 +133,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: today,
     time: "12:30 PM",
     calories: 216,
-    price: 2.00,
+    price: 2.0,
     priceTag: "Budget",
   },
   {
@@ -176,7 +175,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "8:00 AM",
     calories: 100,
-    price: 2.50,
+    price: 2.5,
     priceTag: "Standard",
   },
   {
@@ -190,7 +189,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "7:00 PM",
     calories: 208,
-    price: 6.00,
+    price: 6.0,
     priceTag: "Premium",
   },
 ];
@@ -198,16 +197,13 @@ const MOCK_ENTRIES: MealEntry[] = [
 export default function Nutrition() {
   const [entries, setEntries] = useState<MealEntry[]>(MOCK_ENTRIES);
 
-  const handleAddEntry = useCallback(
-    (entryData: Omit<MealEntry, "id">) => {
-      const newEntry: MealEntry = {
-        ...entryData,
-        id: `m${Date.now()}`,
-      };
-      setEntries((prev) => [...prev, newEntry]);
-    },
-    [],
-  );
+  const handleAddEntry = useCallback((entryData: Omit<MealEntry, "id">) => {
+    const newEntry: MealEntry = {
+      ...entryData,
+      id: `m${Date.now()}`,
+    };
+    setEntries((prev) => [...prev, newEntry]);
+  }, []);
 
   const handleUpdateEntry = useCallback(
     (id: string, updates: Partial<Omit<MealEntry, "id">>) => {

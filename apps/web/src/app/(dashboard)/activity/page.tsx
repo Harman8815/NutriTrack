@@ -1,4 +1,3 @@
-
 // app/(dashboard)/activity/page.tsx
 import PageContainer from "@/components/layout/PageContainer";
 
