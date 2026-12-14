@@ -1,5 +1,3 @@
-
-
 interface ActivityItem {
   time: string;
   title: string;

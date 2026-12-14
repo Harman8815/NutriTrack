@@ -1,4 +1,3 @@
-
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -56,9 +55,7 @@ export function CalorieSummary({ consumed, target }: CalorieSummaryProps) {
         <span
           className={cn(
             "font-semibold",
-            remaining >= 0
-              ? "text-emerald-600"
-              : "text-rose-600",
+            remaining >= 0 ? "text-emerald-600" : "text-rose-600",
           )}
         >
           {exceeded
