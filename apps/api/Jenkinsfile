@@ -26,16 +26,112 @@ pipeline {
     }
 
     stages {
-        stage('Checkout Backend Branch') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Dependencies') {
             steps {
                 dir('apps/api') {
-                    sh 'python3 -m venv .venv && .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt'
+                    sh '''
+                        python3 -m venv .venv
+                        .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
+                        .venv/bin/python -m pip install --disable-pip-version-check \\
+                            ruff bandit pip-audit pytest pytest-cov pytest-django
+                    '''
+                }
+            }
+        }
+
+        stage('Formatting') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/ruff format --check .'
+                }
+            }
+        }
+
+        stage('Linting') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/ruff check .'
+                }
+            }
+        }
+
+        stage('Security') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/bandit -r . -x .venv'
+                }
+            }
+        }
+
+        stage('SAST') {
+            steps {
+                sh '''
+                    docker run --rm \\
+                        -v "$WORKSPACE:/src:ro" \\
+                        semgrep/semgrep:latest \\
+                        semgrep scan --config auto --error /src/apps/api
+                '''
+            }
+        }
+
+        stage('SCA') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/pip-audit -r requirements.txt'
+                }
+            }
+        }
+
+        stage('Secret Scanning') {
+            steps {
+                sh '''
+                    docker run --rm \\
+                        -v "$WORKSPACE:/repo:ro" \\
+                        ghcr.io/gitleaks/gitleaks:latest \\
+                        detect --source=/repo --redact
+                '''
+            }
+        }
+
+        stage('Unit Testing') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/pytest --ds=health_api.settings --override-ini=python_classes=*Tests nutrition/tests.py -k "UnitConversion or BmiCalculation"'
+                }
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                dir('apps/api') {
+                    sh '''
+                        .venv/bin/pytest --ds=health_api.settings \\
+                            --cov=health_api --cov=health_app --cov=accounts \\
+                            --cov=foods --cov=meals --cov=nutrition --cov=profiles \\
+                            --cov-report=term-missing --cov-report=xml:coverage.xml \\
+                            --cov-report=html:htmlcov \\
+                            foods/tests.py meals/tests.py nutrition/tests.py profiles/tests.py
+                    '''
+                }
+                archiveArtifacts artifacts: 'apps/api/coverage.xml,apps/api/htmlcov/**', allowEmptyArchive: false
+            }
+        }
+
+        stage('Integration Testing') {
+            steps {
+                dir('apps/api') {
+                    sh '''
+                        .venv/bin/pytest --ds=health_api.settings \\
+                            --override-ini=python_classes=*Tests \\
+                            foods/tests.py meals/tests.py nutrition/tests.py profiles/tests.py \\
+                            -k "Api or Summary or Profile"
+                    '''
                 }
             }
         }
@@ -44,14 +140,6 @@ pipeline {
             steps {
                 dir('apps/api') {
                     sh '.venv/bin/python manage.py check'
-                }
-            }
-        }
-
-        stage('Run Tests') {
-            steps {
-                dir('apps/api') {
-                    sh '.venv/bin/python manage.py test foods meals nutrition profiles'
                 }
             }
         }

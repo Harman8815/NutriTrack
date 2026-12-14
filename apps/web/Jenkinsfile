@@ -23,13 +23,13 @@ pipeline {
     }
 
     stages {
-        stage('Checkout Frontend Branch') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Dependencies') {
             steps {
                 dir('apps/web') {
                     sh 'npm ci'
@@ -37,11 +37,74 @@ pipeline {
             }
         }
 
-        stage('Lint') {
+        stage('Formatting') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm run format:check'
+                }
+            }
+        }
+
+        stage('Linting') {
             steps {
                 dir('apps/web') {
                     sh 'npm run lint'
                 }
+            }
+        }
+
+        stage('Type Checking') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm run typecheck'
+                }
+            }
+        }
+
+        stage('Unit Testing') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm test'
+                }
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm run test:coverage'
+                }
+                archiveArtifacts artifacts: 'apps/web/coverage/**', allowEmptyArchive: false
+            }
+        }
+
+        stage('SAST') {
+            steps {
+                sh '''
+                    docker run --rm \\
+                        -v "$WORKSPACE:/src:ro" \\
+                        semgrep/semgrep:latest \\
+                        semgrep scan --config auto --error /src/apps/web/src
+                '''
+            }
+        }
+
+        stage('SCA') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm audit --audit-level=high'
+                }
+            }
+        }
+
+        stage('Secret Scanning') {
+            steps {
+                sh '''
+                    docker run --rm \\
+                        -v "$WORKSPACE:/repo:ro" \\
+                        ghcr.io/gitleaks/gitleaks:latest \\
+                        dir /repo --redact
+                '''
             }
         }
 
