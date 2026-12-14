@@ -1,0 +1,88 @@
+pipeline {
+    agent {
+        label 'health-app'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    parameters {
+        booleanParam(
+            name: 'DEPLOY_ENABLED',
+            defaultValue: false,
+            description: 'Deploy this backend image to the configured Docker Compose host.'
+        )
+    }
+
+    environment {
+        DJANGO_SECRET_KEY = 'ci-only-validation-key-not-for-production'
+        DJANGO_DEBUG = 'False'
+        USE_SQLITE = 'True'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout Backend Branch') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('apps/api') {
+                    sh 'python3 -m venv .venv && .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt'
+                }
+            }
+        }
+
+        stage('Django System Checks') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/python manage.py check'
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                dir('apps/api') {
+                    sh '.venv/bin/python manage.py test foods meals nutrition profiles'
+                }
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                sh 'docker build --pull -t health-app-backend:${IMAGE_TAG} -f apps/api/Dockerfile apps/api'
+            }
+        }
+
+        stage('Deployment') {
+            when {
+                expression { params.DEPLOY_ENABLED }
+            }
+            steps {
+                withCredentials([
+                    string(credentialsId: 'health-app-django-secret-key', variable: 'DJANGO_SECRET_KEY'),
+                    string(credentialsId: 'health-app-db-password', variable: 'DB_PASSWORD')
+                ]) {
+                    sh 'HEALTH_BACKEND_TAG=${IMAGE_TAG} docker compose up -d --no-deps --no-build backend'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Backend pipeline completed successfully.'
+        }
+        failure {
+            echo 'Backend pipeline failed. Review the stage logs.'
+        }
+    }
+}
