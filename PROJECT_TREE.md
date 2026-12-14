@@ -26,11 +26,12 @@ health-app/
 │       ├── public/                  # Static assets
 │       ├── package.json
 │       └── next.config.ts
-├── docs/                            # Backend, frontend, and Jenkins documentation
+├── docs/                            # Backend and frontend documentation
 ├── infrastructure/
 │   └── docker/                      # Docker-related infrastructure
 ├── scripts/                         # Project scripts
 ├── docker-compose.yml               # Local multi-service setup
+├── JENKINS.md                       # Jenkins folder, jobs, and deployment setup
 ├── README.md
 └── .env.example                     # Environment variable template
 ```
