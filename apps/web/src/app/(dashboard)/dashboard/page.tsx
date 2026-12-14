@@ -4,7 +4,6 @@ import {
   Apple,
   Droplets,
   Weight,
-  Flame,
   Target,
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";

@@ -126,7 +126,7 @@ export default function Health() {
                   onChange={(e) =>
                     setProfile({
                       ...profile,
-                      activityLevel: e.target.value as any,
+                      activityLevel: e.target.value as UserProfile["activityLevel"],
                     })
                   }
                   disabled={!editing}

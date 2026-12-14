@@ -1,8 +1,5 @@
 
-import {
-  ArrowUpRight,
-  Activity,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 export default function Overview() {
   return (

@@ -1,6 +1,4 @@
 
-import { Activity } from "lucide-react";
-
 interface ActivityItem {
   time: string;
   title: string;

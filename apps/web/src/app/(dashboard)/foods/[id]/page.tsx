@@ -127,6 +127,10 @@ const MOCK_FOODS: Food[] = [
   },
 ];
 
+export function generateStaticParams() {
+  return MOCK_FOODS.map((food) => ({ id: food.id }));
+}
+
 const LOREM_IPSUM =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";
 
@@ -191,11 +195,8 @@ export default async function FoodDetailPage({
               </div>
             </div>
 
-            <Button
-              onClick={() => {}}
-              className="w-full"
-            >
-              Add to Today's Meal
+            <Button className="w-full">
+              Add to Today&apos;s Meal
             </Button>
           </div>
         </div>
