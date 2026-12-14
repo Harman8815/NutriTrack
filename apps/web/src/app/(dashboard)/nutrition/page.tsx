@@ -2,11 +2,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import MealLog from "@/components/dashboard/MealLog";
-import { Button } from "@/components/ui/button";
-import { Food, MealEntry, MealType } from "@/types/index";
+import { Food, MealEntry } from "@/types/index";
 
 const MOCK_FOODS: Food[] = [
   {
@@ -107,8 +105,8 @@ const MOCK_FOODS: Food[] = [
   },
 ];
 
-const today = new Date().toISOString().split("T")[0];
-const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+const today = "2026-12-14";
+const yesterday = "2026-12-13";
 
 const MOCK_ENTRIES: MealEntry[] = [
   {

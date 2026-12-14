@@ -186,7 +186,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t border-gray-200">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-6 py-8 text-sm text-gray-500 md:flex-row">
-          <p>© {new Date().getFullYear()} HealthTrack. All rights reserved.</p>
+          <p>© 2026 HealthTrack. All rights reserved.</p>
           <p>Designed for better health, every day.</p>
         </div>
       </footer>

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import Dialog from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,7 @@ export default function MealDialog({
     editingEntry ? editingEntry.mealType : "breakfast",
   );
   const [date, setDate] = useState<string>(
-    editingEntry ? editingEntry.date : new Date().toISOString().split("T")[0],
+    editingEntry ? editingEntry.date : "",
   );
   const [priceTag, setPriceTag] = useState<string | undefined>(
     editingEntry?.priceTag,
@@ -75,7 +75,7 @@ export default function MealDialog({
       servingSize: serving,
       servingUnit: selectedFood.servingUnit,
       mealType,
-      date,
+      date: date || new Date().toISOString().split("T")[0],
       time: new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
