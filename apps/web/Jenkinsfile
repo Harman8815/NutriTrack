@@ -1,0 +1,80 @@
+pipeline {
+    agent {
+        label 'health-app'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    parameters {
+        booleanParam(
+            name: 'DEPLOY_ENABLED',
+            defaultValue: false,
+            description: 'Deploy this frontend image to the configured Docker Compose host.'
+        )
+    }
+
+    environment {
+        IMAGE_TAG = "${BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout Frontend Branch') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Lint') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm run lint'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                sh 'docker build --pull -t health-app-frontend:${IMAGE_TAG} -f apps/web/Dockerfile apps/web'
+            }
+        }
+
+        stage('Deployment') {
+            when {
+                expression { params.DEPLOY_ENABLED }
+            }
+            steps {
+                sh 'HEALTH_FRONTEND_TAG=${IMAGE_TAG} docker compose up -d --no-deps --no-build frontend'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Frontend pipeline completed successfully.'
+        }
+        failure {
+            echo 'Frontend pipeline failed. Review the stage logs.'
+        }
+    }
+}
