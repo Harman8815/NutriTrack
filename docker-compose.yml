@@ -17,5 +17,36 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    image: health-app-backend:${HEALTH_BACKEND_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-insecure-key-set-DJANGO_SECRET_KEY-in-env}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      DB_NAME: ${DB_NAME:-health_db}
+      DB_USER: ${DB_USER:-health_user}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    image: health-app-frontend:${HEALTH_FRONTEND_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+
 volumes:
   postgres_data:
