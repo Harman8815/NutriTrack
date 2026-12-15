@@ -29,6 +29,8 @@ class DailyNutritionSummaryView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        target_date = parse_date_param(request.query_params.get("date"), default_today=True)
+        target_date = parse_date_param(
+            request.query_params.get("date"), default_today=True
+        )
         summary = get_daily_nutrition_summary(request.user, target_date)
         return success_response(data=summary)
