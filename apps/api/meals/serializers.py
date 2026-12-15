@@ -86,7 +86,9 @@ class MealItemPatchSerializer(serializers.Serializer):
     def validate(self, attrs):
         instance: MealItem = self.instance
         if instance is None:
-            raise serializers.ValidationError("Existing meal item instance is required.")
+            raise serializers.ValidationError(
+                "Existing meal item instance is required."
+            )
 
         if not attrs:
             raise serializers.ValidationError(
@@ -251,7 +253,11 @@ class MealWriteSerializer(serializers.Serializer):
                 if item_id is not None:
                     if item_id not in existing_items:
                         raise serializers.ValidationError(
-                            {"items": [f"Meal item '{item_id}' does not belong to this meal."]}
+                            {
+                                "items": [
+                                    f"Meal item '{item_id}' does not belong to this meal."
+                                ]
+                            }
                         )
                     existing = existing_items[item_id]
                     existing.food = item_data["food"]

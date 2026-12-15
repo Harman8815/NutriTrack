@@ -49,7 +49,11 @@ class MealApiTests(TestCase):
                 "meal_type": "breakfast",
                 "items": [
                     {"food_id": str(self.oats.id), "quantity": 50, "serving_unit": "g"},
-                    {"food_id": str(self.oats.id), "quantity": 1, "serving_unit": "cup"},
+                    {
+                        "food_id": str(self.oats.id),
+                        "quantity": 1,
+                        "serving_unit": "cup",
+                    },
                 ],
             },
             format="json",
@@ -83,10 +87,14 @@ class MealApiTests(TestCase):
             format="json",
         )
         self.assertEqual(patch_res.status_code, 200)
-        self.assertEqual(patch_res.json()["data"]["nutrition_totals"]["calories"], 380.0)
+        self.assertEqual(
+            patch_res.json()["data"]["nutrition_totals"]["calories"], 380.0
+        )
 
         # Other user cannot read or delete this meal
         other_client = APIClient()
         other_client.force_authenticate(user=self.other)
         self.assertEqual(other_client.get(f"/api/v1/meals/{meal_id}/").status_code, 404)
-        self.assertEqual(other_client.delete(f"/api/v1/meals/{meal_id}/").status_code, 404)
+        self.assertEqual(
+            other_client.delete(f"/api/v1/meals/{meal_id}/").status_code, 404
+        )

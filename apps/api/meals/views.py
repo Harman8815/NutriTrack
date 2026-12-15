@@ -102,7 +102,9 @@ class DailyMealHistoryView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        target_date = parse_date_param(request.query_params.get("date"), default_today=True)
+        target_date = parse_date_param(
+            request.query_params.get("date"), default_today=True
+        )
         meals = (
             Meal.objects.filter(user=request.user, meal_date=target_date)
             .prefetch_related("items__food__category", "items__food__nutrition")
@@ -204,7 +206,9 @@ class MealItemDetailView(APIView):
     @transaction.atomic
     def patch(self, request, meal_id: str, item_id: str):
         _, item = self._get_item(request, meal_id, item_id)
-        serializer = MealItemPatchSerializer(instance=item, data=request.data, partial=True)
+        serializer = MealItemPatchSerializer(
+            instance=item, data=request.data, partial=True
+        )
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
