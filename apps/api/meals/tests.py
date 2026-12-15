@@ -27,17 +27,17 @@ class MealApiTests(TestCase):
         self.oats = Food.objects.create(
             category=category,
             name="Oats",
-            default_serving_size=Decimal("40"),
+            default_serving_size=Decimal(40),
             default_serving_unit="g",
-            gram_equivalent=Decimal("40"),
+            gram_equivalent=Decimal(40),
         )
         FoodNutrition.objects.create(
             food=self.oats,
-            serving_quantity=Decimal("100"),
+            serving_quantity=Decimal(100),
             serving_unit="g",
-            calories=Decimal("380"),
-            protein_g=Decimal("13"),
-            carbs_g=Decimal("68"),
+            calories=Decimal(380),
+            protein_g=Decimal(13),
+            carbs_g=Decimal(68),
             fat_g=Decimal("6.5"),
         )
 

@@ -5,19 +5,19 @@ from decimal import Decimal, InvalidOperation
 
 WEIGHT_TO_GRAMS: dict[str, Decimal] = {
     "mg": Decimal("0.001"),
-    "g": Decimal("1"),
-    "kg": Decimal("1000"),
+    "g": Decimal(1),
+    "kg": Decimal(1000),
     "oz": Decimal("28.349523125"),
     "lb": Decimal("453.59237"),
 }
 
 VOLUME_TO_ML: dict[str, Decimal] = {
-    "ml": Decimal("1"),
-    "l": Decimal("1000"),
+    "ml": Decimal(1),
+    "l": Decimal(1000),
     "tsp": Decimal("4.92892159375"),
     "tbsp": Decimal("14.78676478125"),
     "fl_oz": Decimal("29.5735295625"),
-    "cup": Decimal("240"),
+    "cup": Decimal(240),
 }
 
 COUNT_UNITS: set[str] = {
@@ -205,7 +205,7 @@ def get_supported_units_for_food(food) -> list[str]:
 def convert_to_nutrition_basis(quantity, raw_unit: str, food) -> ConversionResult:
     """Convert a logged item's quantity/unit into the food's nutrition basis."""
     qty = to_decimal(quantity)
-    if qty <= Decimal("0"):
+    if qty <= Decimal(0):
         raise UnitConversionError("Quantity must be greater than zero.")
 
     nutrition = getattr(food, "nutrition", None)
@@ -217,7 +217,7 @@ def convert_to_nutrition_basis(quantity, raw_unit: str, food) -> ConversionResul
     from_unit = normalize_unit(raw_unit)
     basis_unit = normalize_unit(nutrition.serving_unit)
     basis_qty = to_decimal(nutrition.serving_quantity)
-    if basis_qty <= Decimal("0"):
+    if basis_qty <= Decimal(0):
         raise UnitConversionError(
             f"Food '{food.name}' has an invalid nutrition serving quantity."
         )

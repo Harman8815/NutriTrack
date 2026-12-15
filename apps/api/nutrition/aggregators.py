@@ -1,7 +1,7 @@
 """Reusable daily nutrition aggregation and dashboard summary services."""
 
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 from nutrition.bmi import calculate_bmi
 from nutrition.calculator import (
@@ -81,7 +81,7 @@ def _compute_target_deltas(
             continue
 
         diff = Decimal(str(target_val)) - Decimal(str(consumed_val))
-        if diff >= Decimal("0"):
+        if diff >= Decimal(0):
             remaining[consumed_key] = _round_two(diff)
             exceeded[consumed_key] = 0.0
         else:

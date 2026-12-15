@@ -17,15 +17,15 @@ class FoodCatalogApiTests(TestCase):
         apple = Food.objects.create(
             category=fruit,
             name="Apple",
-            default_serving_size=Decimal("1"),
+            default_serving_size=Decimal(1),
             default_serving_unit="piece",
-            gram_equivalent=Decimal("182"),
+            gram_equivalent=Decimal(182),
         )
         FoodNutrition.objects.create(
             food=apple,
-            serving_quantity=Decimal("100"),
+            serving_quantity=Decimal(100),
             serving_unit="g",
-            calories=Decimal("52"),
+            calories=Decimal(52),
             protein_g=Decimal("0.3"),
             carbs_g=Decimal("13.8"),
             fat_g=Decimal("0.2"),
@@ -36,16 +36,16 @@ class FoodCatalogApiTests(TestCase):
         salmon = Food.objects.create(
             category=protein,
             name="Salmon",
-            default_serving_size=Decimal("100"),
+            default_serving_size=Decimal(100),
             default_serving_unit="g",
         )
         FoodNutrition.objects.create(
             food=salmon,
-            serving_quantity=Decimal("100"),
+            serving_quantity=Decimal(100),
             serving_unit="g",
-            calories=Decimal("206"),
+            calories=Decimal(206),
             protein_g=Decimal("22.1"),
-            carbs_g=Decimal("0"),
+            carbs_g=Decimal(0),
             fat_g=Decimal("12.4"),
         )
 

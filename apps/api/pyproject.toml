@@ -1,0 +1,5 @@
+[tool.ruff]
+src = ["."]
+
+[tool.ruff.lint]
+ignore = ["RUF012"]

@@ -1,7 +1,7 @@
 """Item-level and aggregate nutrition calculation engine."""
 
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Iterable
+from collections.abc import Iterable
+from decimal import ROUND_HALF_UP, Decimal
 
 from nutrition.units import convert_to_nutrition_basis
 
@@ -80,7 +80,7 @@ def aggregate_nutrition(item_results: Iterable[dict]) -> dict:
 
     for field in MACRO_FIELDS:
         field_missing = False
-        running_sum = Decimal("0")
+        running_sum = Decimal(0)
         for item in items:
             raw_map = item.get("_raw_values")
             if raw_map is not None:
