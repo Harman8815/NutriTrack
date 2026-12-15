@@ -34,7 +34,7 @@ pipeline {
             steps {
                 script {
                     buildName "#${BUILD_NUMBER} - frontend"
-                    buildDescription("Health Application | Commit: ${GIT_COMMIT}")
+                    buildDescription("Health Application | Commit: ${env.BUILD_NUMBER}")
                 }
             }
         }
