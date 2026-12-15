@@ -81,10 +81,16 @@ pipeline {
         stage('SAST') {
             steps {
                 sh '''
-                    docker run --rm \\
-                        -v "$WORKSPACE:/src:ro" \\
-                        semgrep/semgrep:latest \\
-                        semgrep scan --config auto --error /src/apps/web/src
+                    set -eu
+                    container_id="$(docker create --entrypoint sh semgrep/semgrep:latest -c 'sleep infinity')"
+                    cleanup() {
+                        docker rm -f "$container_id" >/dev/null 2>&1 || true
+                    }
+                    trap cleanup EXIT
+                    docker start "$container_id" >/dev/null
+                    docker exec "$container_id" mkdir -p /src/apps/web
+                    docker cp apps/web/src "$container_id:/src/apps/web"
+                    docker exec "$container_id" semgrep scan --config auto --error /src/apps/web/src
                 '''
             }
         }
@@ -100,10 +106,23 @@ pipeline {
         stage('Secret Scanning') {
             steps {
                 sh '''
-                    docker run --rm \\
-                        -v "$WORKSPACE:/repo:ro" \\
-                        ghcr.io/gitleaks/gitleaks:latest \\
-                        dir /repo --redact
+                    set -eu
+                    archive_file="$(mktemp)"
+                    container_id=""
+                    cleanup() {
+                        if [ -n "$container_id" ]; then
+                            docker rm -f "$container_id" >/dev/null 2>&1 || true
+                        fi
+                        rm -f "$archive_file"
+                    }
+                    trap cleanup EXIT
+                    git archive --format=tar --output="$archive_file" HEAD
+                    container_id="$(docker create --entrypoint sh ghcr.io/gitleaks/gitleaks:latest -c 'sleep infinity')"
+                    docker start "$container_id" >/dev/null
+                    docker exec "$container_id" mkdir -p /repo
+                    docker cp "$archive_file" "$container_id:/tmp/source.tar"
+                    docker exec "$container_id" tar -xf /tmp/source.tar -C /repo
+                    docker exec "$container_id" gitleaks dir /repo --redact
                 '''
             }
         }
