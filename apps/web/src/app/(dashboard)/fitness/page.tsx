@@ -1,4 +1,3 @@
-
 // app/(dashboard)/fitness/page.tsx
 import PageContainer from "@/components/layout/PageContainer";
 

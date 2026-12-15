@@ -1,11 +1,4 @@
-
-import {
-  Activity,
-  Apple,
-  Droplets,
-  Weight,
-  Target,
-} from "lucide-react";
+import { Activity, Apple, Droplets, Weight, Target } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { MacronutrientSummary } from "@/components/dashboard/MacronutrientSummary";
 import { CalorieSummary } from "@/components/dashboard/CalorieSummary";

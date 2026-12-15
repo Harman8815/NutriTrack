@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -32,7 +31,7 @@ export default function MealDialog({
 }: MealDialogProps) {
   const [selectedFood, setSelectedFood] = useState<Food | null>(
     editingEntry
-      ? foods.find((f) => f.id === editingEntry.foodId) ?? null
+      ? (foods.find((f) => f.id === editingEntry.foodId) ?? null)
       : null,
   );
   const [quantity, setQuantity] = useState<number>(
@@ -111,7 +110,8 @@ export default function MealDialog({
             </option>
             {foods.map((food) => (
               <option key={food.id} value={food.id}>
-                {food.name} ({food.servingSize}{food.servingUnit})
+                {food.name} ({food.servingSize}
+                {food.servingUnit})
               </option>
             ))}
           </select>
@@ -249,14 +249,18 @@ export default function MealDialog({
         </div>
 
         <div className="flex justify-end gap-3 pt-4">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!selectedFood || !servingSize}>
-            {isEditMode ? "Save Changes" : <><Plus size={18} className="mr-2" />Log Meal</>}
+            {isEditMode ? (
+              "Save Changes"
+            ) : (
+              <>
+                <Plus size={18} className="mr-2" />
+                Log Meal
+              </>
+            )}
           </Button>
         </div>
       </div>

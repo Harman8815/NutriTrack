@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -88,14 +87,13 @@ export default function MealLog({
       {sortedDates.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 text-center">
           <Clock size={48} className="mx-auto mb-4 text-gray-300" />
-          <h3 className="text-lg font-medium text-gray-900">No meals logged yet</h3>
+          <h3 className="text-lg font-medium text-gray-900">
+            No meals logged yet
+          </h3>
           <p className="mt-1 text-sm text-gray-500">
             Start tracking your meals by adding your first entry.
           </p>
-          <Button
-            onClick={() => setDialogOpen(true)}
-            className="mt-4"
-          >
+          <Button onClick={() => setDialogOpen(true)} className="mt-4">
             <Plus size={18} className="mr-2" />
             Log Your First Meal
           </Button>
@@ -105,7 +103,10 @@ export default function MealLog({
           {sortedDates.map((date) => {
             const meals = grouped[date];
             const dateEntries = Object.values(meals).flat();
-            const dateTotal = dateEntries.reduce((sum, e) => sum + e.calories, 0);
+            const dateTotal = dateEntries.reduce(
+              (sum, e) => sum + e.calories,
+              0,
+            );
 
             const formattedDate = new Date(date).toLocaleDateString(undefined, {
               weekday: "long",
@@ -115,14 +116,18 @@ export default function MealLog({
             });
 
             return (
-              <div key={date} className="rounded-xl border border-gray-100 bg-white overflow-hidden">
+              <div
+                key={date}
+                className="rounded-xl border border-gray-100 bg-white overflow-hidden"
+              >
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-50 bg-gray-50">
                   <div>
                     <h3 className="text-sm font-semibold text-gray-700">
                       {formattedDate}
                     </h3>
                     <p className="text-xs text-gray-500">
-                      {dateTotal} kcal • {dateEntries.length} entr{(dateEntries.length === 1 ? "y" : "ies")}
+                      {dateTotal} kcal • {dateEntries.length} entr
+                      {dateEntries.length === 1 ? "y" : "ies"}
                     </p>
                   </div>
                   <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
@@ -135,7 +140,10 @@ export default function MealLog({
                     const mealEntries = meals[mealType as MealType];
                     if (mealEntries.length === 0) return null;
 
-                    const mealTotal = mealEntries.reduce((sum, e) => sum + e.calories, 0);
+                    const mealTotal = mealEntries.reduce(
+                      (sum, e) => sum + e.calories,
+                      0,
+                    );
 
                     return (
                       <div key={mealType} className="px-6 py-4">

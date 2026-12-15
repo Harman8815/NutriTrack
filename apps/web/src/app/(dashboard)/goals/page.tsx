@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -75,8 +74,8 @@ export default function Goals() {
             <div>
               <h2 className="font-semibold">Daily Targets</h2>
               <p className="mt-1 text-sm text-gray-400">
-                Set your daily nutrition targets. These are reflected across
-                the dashboard and nutrition summaries.
+                Set your daily nutrition targets. These are reflected across the
+                dashboard and nutrition summaries.
               </p>
             </div>
             <Button
@@ -124,9 +123,7 @@ export default function Goals() {
             ))}
 
             <div className="pt-4 border-t border-gray-100 flex justify-end">
-              {editing ? (
-                <Button type="submit">Save Targets</Button>
-              ) : null}
+              {editing ? <Button type="submit">Save Targets</Button> : null}
             </div>
           </form>
         </section>
