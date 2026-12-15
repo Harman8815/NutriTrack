@@ -60,7 +60,9 @@ class FoodListSerializer(serializers.ModelSerializer):
     """Catalog food summary serializer."""
 
     category = FoodCategorySerializer(read_only=True)
-    nutrition_summary = FoodNutritionSummarySerializer(source="nutrition", read_only=True)
+    nutrition_summary = FoodNutritionSummarySerializer(
+        source="nutrition", read_only=True
+    )
     supported_units = serializers.SerializerMethodField()
 
     class Meta:
