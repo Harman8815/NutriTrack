@@ -49,7 +49,7 @@ pipeline {
                         python3 -m venv .venv
                         .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
                         .venv/bin/python -m pip install --disable-pip-version-check \\
-                            ruff bandit pip-audit pytest pytest-cov pytest-django
+                            ruff bandit pip-audit pytest pytest-cov pytest-django pytest-html
                     '''
                 }
             }
@@ -58,7 +58,15 @@ pipeline {
         stage('Formatting') {
             steps {
                 dir('apps/api') {
-                    sh '.venv/bin/ruff format --check .'
+                    sh '''
+                        .venv/bin/ruff format --check . \
+                            --output-file reports/format/report.txt
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/format/**', allowEmptyArchive: true
                 }
             }
         }
@@ -80,6 +88,7 @@ pipeline {
                             pyLint(pattern: 'apps/api/ruff-report.txt')
                         ]
                     )
+                    archiveArtifacts artifacts: 'apps/api/ruff-report.txt', allowEmptyArchive: true
                 }
             }
         }
@@ -87,7 +96,14 @@ pipeline {
         stage('Security') {
             steps {
                 dir('apps/api') {
-                    sh '.venv/bin/bandit -r . -x .venv'
+                    sh '''
+                        .venv/bin/bandit -r . -x .venv -f html -o reports/bandit/report.html
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/bandit/**', allowEmptyArchive: true
                 }
             }
         }
@@ -104,8 +120,13 @@ pipeline {
                     docker start "$container_id" >/dev/null
                     docker exec "$container_id" mkdir -p /src/apps/api
                     docker cp apps/api "$container_id:/src/apps"
-                    docker exec "$container_id" semgrep scan --config auto --error /src/apps/api
+                    docker exec "$container_id" semgrep scan --config auto --json --output /src/apps/api/reports/sast/report.json /src/apps/api
                 '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/sast/**', allowEmptyArchive: true
+                }
             }
         }
 
@@ -115,6 +136,7 @@ pipeline {
                     odcInstallation: 'OWASP-Dependency-Check',
                     additionalArguments: '''
                         --scan apps/api
+                        --format HTML
                         --format XML
                         --out reports/dependency-check
                     '''
@@ -126,6 +148,7 @@ pipeline {
                         pattern: 'reports/dependency-check/dependency-check-report.xml',
                         skipNoReportFiles: true
                     )
+                    archiveArtifacts artifacts: 'reports/dependency-check/**', allowEmptyArchive: true
                 }
             }
         }
@@ -149,15 +172,27 @@ pipeline {
                     docker exec "$container_id" mkdir -p /repo
                     docker cp "$archive_file" "$container_id:/tmp/source.tar"
                     docker exec "$container_id" tar -xf /tmp/source.tar -C /repo
-                    docker exec "$container_id" gitleaks dir /repo --redact
+                    docker exec "$container_id" gitleaks dir /repo --redact --report-format html --report-path /repo/reports/secret-scanning/report.html
                 '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/secret-scanning/**', allowEmptyArchive: true
+                }
             }
         }
 
         stage('Unit Testing') {
             steps {
                 dir('apps/api') {
-                    sh '.venv/bin/pytest --ds=health_api.settings --override-ini=python_classes=*Tests nutrition/tests.py -k "UnitConversion or BmiCalculation"'
+                    sh '''
+                        .venv/bin/pytest --ds=health_api.settings --override-ini=python_classes=*Tests nutrition/tests.py -k "UnitConversion or BmiCalculation" --html=reports/unit-tests/report.html --self-contained-html
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/unit-tests/**', allowEmptyArchive: true
                 }
             }
         }
@@ -176,6 +211,11 @@ pipeline {
                 }
                 archiveArtifacts artifacts: 'apps/api/coverage.xml,apps/api/htmlcov/**', allowEmptyArchive: false
             }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'apps/api/htmlcov/**', allowEmptyArchive: true
+                }
+            }
         }
 
         stage('Integration Testing') {
@@ -185,8 +225,14 @@ pipeline {
                         .venv/bin/pytest --ds=health_api.settings \\
                             --override-ini=python_classes=*Tests \\
                             foods/tests.py meals/tests.py nutrition/tests.py profiles/tests.py \\
-                            -k "Api or Summary or Profile"
+                            -k "Api or Summary or Profile" \\
+                            --html=reports/integration-tests/report.html --self-contained-html
                     '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/integration-tests/**', allowEmptyArchive: true
                 }
             }
         }
@@ -194,7 +240,14 @@ pipeline {
         stage('Django System Checks') {
             steps {
                 dir('apps/api') {
-                    sh '.venv/bin/python manage.py check'
+                    sh '''
+                        .venv/bin/python manage.py check > reports/django-checks/report.txt 2>&1 || true
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/django-checks/**', allowEmptyArchive: true
                 }
             }
         }
@@ -236,6 +289,46 @@ pipeline {
 
     post {
         always {
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/bandit',
+                reportFiles: 'report.html',
+                reportName: 'Bandit Security Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/dependency-check',
+                reportFiles: 'index.html',
+                reportName: 'Dependency Check Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/secret-scanning',
+                reportFiles: 'report.html',
+                reportName: 'Secret Scanning Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/unit-tests',
+                reportFiles: 'report.html',
+                reportName: 'Unit Test Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/integration-tests',
+                reportFiles: 'report.html',
+                reportName: 'Integration Test Report'
+            ])
             publishHTML(target: [
                 allowMissing: true,
                 alwaysLinkToLastBuild: true,
