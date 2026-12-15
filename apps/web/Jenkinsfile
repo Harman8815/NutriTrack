@@ -30,6 +30,15 @@ pipeline {
             }
         }
 
+        stage('Initialization') {
+            steps {
+                script {
+                    buildName "#${BUILD_NUMBER} - frontend"
+                    buildDescription("Health Application | Commit: ${GIT_COMMIT}")
+                }
+            }
+        }
+
         stage('Dependencies') {
             steps {
                 dir('apps/web') {
@@ -161,6 +170,20 @@ pipeline {
         stage('Docker Image Build') {
             steps {
                 sh 'docker build --pull -t health-app-frontend:${IMAGE_TAG} -f apps/web/Dockerfile apps/web'
+            }
+        }
+
+        stage('Security Review') {
+            steps {
+                script {
+                    def approval = input(
+                        message: 'Review security findings before proceeding.',
+                        ok: 'Approve',
+                        submitter: 'admin',
+                        submitterParameter: 'APPROVED_BY'
+                    )
+                    echo "Approved by: ${approval}"
+                }
             }
         }
 
