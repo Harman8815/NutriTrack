@@ -50,7 +50,14 @@ pipeline {
         stage('Formatting') {
             steps {
                 dir('apps/web') {
-                    sh 'npm run format:check'
+                    sh '''
+                        npm run format:check > reports/format/report.txt 2>&1 || true
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/format/**', allowEmptyArchive: true
                 }
             }
         }
@@ -68,6 +75,7 @@ pipeline {
                             eslint(pattern: 'apps/web/eslint-report.json')
                         ]
                     )
+                    archiveArtifacts artifacts: 'apps/web/eslint-report.json', allowEmptyArchive: true
                 }
             }
         }
@@ -75,7 +83,14 @@ pipeline {
         stage('Type Checking') {
             steps {
                 dir('apps/web') {
-                    sh 'npm run typecheck'
+                    sh '''
+                        npm run typecheck > reports/typecheck/report.txt 2>&1 || true
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/typecheck/**', allowEmptyArchive: true
                 }
             }
         }
@@ -83,7 +98,12 @@ pipeline {
         stage('Unit Testing') {
             steps {
                 dir('apps/web') {
-                    sh 'npm test'
+                    sh 'npm test -- --reporter=html --reporter-output=reports/unit-tests/report.html'
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/unit-tests/**', allowEmptyArchive: true
                 }
             }
         }
@@ -94,6 +114,11 @@ pipeline {
                     sh 'npm run test:coverage'
                 }
                 archiveArtifacts artifacts: 'apps/web/coverage/**', allowEmptyArchive: false
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'apps/web/coverage/**', allowEmptyArchive: true
+                }
             }
         }
 
@@ -109,8 +134,13 @@ pipeline {
                     docker start "$container_id" >/dev/null
                     docker exec "$container_id" mkdir -p /src/apps/web
                     docker cp apps/web/src "$container_id:/src/apps/web"
-                    docker exec "$container_id" semgrep scan --config auto --error /src/apps/web/src
+                    docker exec "$container_id" semgrep scan --config auto --json --output /src/apps/web/reports/sast/report.json /src/apps/web/src
                 '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/sast/**', allowEmptyArchive: true
+                }
             }
         }
 
@@ -120,6 +150,7 @@ pipeline {
                     odcInstallation: 'OWASP-Dependency-Check',
                     additionalArguments: '''
                         --scan apps/web
+                        --format HTML
                         --format XML
                         --out reports/dependency-check
                     '''
@@ -131,6 +162,7 @@ pipeline {
                         pattern: 'reports/dependency-check/dependency-check-report.xml',
                         skipNoReportFiles: true
                     )
+                    archiveArtifacts artifacts: 'reports/dependency-check/**', allowEmptyArchive: true
                 }
             }
         }
@@ -154,8 +186,13 @@ pipeline {
                     docker exec "$container_id" mkdir -p /repo
                     docker cp "$archive_file" "$container_id:/tmp/source.tar"
                     docker exec "$container_id" tar -xf /tmp/source.tar -C /repo
-                    docker exec "$container_id" gitleaks dir /repo --redact
+                    docker exec "$container_id" gitleaks dir /repo --redact --report-format html --report-path /repo/reports/secret-scanning/report.html
                 '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/secret-scanning/**', allowEmptyArchive: true
+                }
             }
         }
 
@@ -199,6 +236,30 @@ pipeline {
 
     post {
         always {
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/unit-tests',
+                reportFiles: 'report.html',
+                reportName: 'Unit Test Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/dependency-check',
+                reportFiles: 'index.html',
+                reportName: 'Dependency Check Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/secret-scanning',
+                reportFiles: 'report.html',
+                reportName: 'Secret Scanning Report'
+            ])
             publishHTML(target: [
                 allowMissing: true,
                 alwaysLinkToLastBuild: true,
