@@ -95,10 +95,23 @@ pipeline {
             }
         }
 
-        stage('SCA') {
+        stage('SCA - Dependency Check') {
             steps {
-                dir('apps/web') {
-                    sh 'npm audit --audit-level=high'
+                dependencyCheck(
+                    odcInstallation: 'OWASP-Dependency-Check',
+                    additionalArguments: '''
+                        --scan apps/web
+                        --format XML
+                        --out reports/dependency-check
+                    '''
+                )
+            }
+            post {
+                always {
+                    dependencyCheckPublisher(
+                        pattern: 'reports/dependency-check/dependency-check-report.xml',
+                        skipNoReportFiles: true
+                    )
                 }
             }
         }
