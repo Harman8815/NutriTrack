@@ -56,7 +56,20 @@ pipeline {
         stage('Linting') {
             steps {
                 dir('apps/api') {
-                    sh '.venv/bin/ruff check .'
+                    sh '''
+                        .venv/bin/ruff check . \
+                            --output-format=pylint \
+                            --output-file=ruff-report.txt
+                    '''
+                }
+            }
+            post {
+                always {
+                    recordIssues(
+                        tools: [
+                            pyLint(pattern: 'apps/api/ruff-report.txt')
+                        ]
+                    )
                 }
             }
         }

@@ -48,7 +48,16 @@ pipeline {
         stage('Linting') {
             steps {
                 dir('apps/web') {
-                    sh 'npm run lint'
+                    sh 'npx eslint --format json -o eslint-report.json .'
+                }
+            }
+            post {
+                always {
+                    recordIssues(
+                        tools: [
+                            eslint(pattern: 'apps/web/eslint-report.json')
+                        ]
+                    )
                 }
             }
         }
