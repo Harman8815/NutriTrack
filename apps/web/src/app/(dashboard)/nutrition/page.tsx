@@ -1,12 +1,9 @@
-
 "use client";
 
 import { useState, useCallback } from "react";
-import { Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import MealLog from "@/components/dashboard/MealLog";
-import { Button } from "@/components/ui/button";
-import { Food, MealEntry, MealType } from "@/types/index";
+import { Food, MealEntry } from "@/types/index";
 
 const MOCK_FOODS: Food[] = [
   {
@@ -107,8 +104,8 @@ const MOCK_FOODS: Food[] = [
   },
 ];
 
-const today = new Date().toISOString().split("T")[0];
-const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+const today = "2026-12-14";
+const yesterday = "2026-12-13";
 
 const MOCK_ENTRIES: MealEntry[] = [
   {
@@ -122,7 +119,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: today,
     time: "12:30 PM",
     calories: 165,
-    price: 4.50,
+    price: 4.5,
     priceTag: "Premium",
   },
   {
@@ -136,7 +133,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: today,
     time: "12:30 PM",
     calories: 216,
-    price: 2.00,
+    price: 2.0,
     priceTag: "Budget",
   },
   {
@@ -178,7 +175,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "8:00 AM",
     calories: 100,
-    price: 2.50,
+    price: 2.5,
     priceTag: "Standard",
   },
   {
@@ -192,7 +189,7 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "7:00 PM",
     calories: 208,
-    price: 6.00,
+    price: 6.0,
     priceTag: "Premium",
   },
 ];
@@ -200,16 +197,13 @@ const MOCK_ENTRIES: MealEntry[] = [
 export default function Nutrition() {
   const [entries, setEntries] = useState<MealEntry[]>(MOCK_ENTRIES);
 
-  const handleAddEntry = useCallback(
-    (entryData: Omit<MealEntry, "id">) => {
-      const newEntry: MealEntry = {
-        ...entryData,
-        id: `m${Date.now()}`,
-      };
-      setEntries((prev) => [...prev, newEntry]);
-    },
-    [],
-  );
+  const handleAddEntry = useCallback((entryData: Omit<MealEntry, "id">) => {
+    const newEntry: MealEntry = {
+      ...entryData,
+      id: `m${Date.now()}`,
+    };
+    setEntries((prev) => [...prev, newEntry]);
+  }, []);
 
   const handleUpdateEntry = useCallback(
     (id: string, updates: Partial<Omit<MealEntry, "id">>) => {

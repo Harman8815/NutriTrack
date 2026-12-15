@@ -1,10 +1,4 @@
-
-import {
-  Activity,
-  Apple,
-  Droplets,
-  Weight,
-} from "lucide-react";
+import { Activity, Apple, Droplets, Weight } from "lucide-react";
 
 interface StatCardProps {
   title: string;

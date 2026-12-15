@@ -1,4 +1,3 @@
-
 export const APP_NAME = "HealthTrack";
 export const APP_DESCRIPTION =
   "Track your health, nutrition, fitness and personal progress.";

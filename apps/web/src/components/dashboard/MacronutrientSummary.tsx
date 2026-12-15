@@ -1,4 +1,3 @@
-
 import { Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +9,11 @@ interface MacronutrientSummaryProps {
   };
 }
 
-const MACRO_CONFIG: { key: keyof MacronutrientSummaryProps["macros"]; label: string; color: string }[] = [
+const MACRO_CONFIG: {
+  key: keyof MacronutrientSummaryProps["macros"];
+  label: string;
+  color: string;
+}[] = [
   { key: "protein", label: "Protein", color: "bg-blue-500" },
   { key: "carbs", label: "Carbohydrates", color: "bg-emerald-500" },
   { key: "fat", label: "Fat", color: "bg-amber-500" },
@@ -48,7 +51,8 @@ export function MacronutrientSummary({ macros }: MacronutrientSummaryProps) {
                   {label}
                 </span>
                 <span className="text-sm font-semibold text-gray-900">
-                  {macro.consumed}/{macro.target}{macro.unit}
+                  {macro.consumed}/{macro.target}
+                  {macro.unit}
                 </span>
               </div>
 
@@ -67,9 +71,7 @@ export function MacronutrientSummary({ macros }: MacronutrientSummaryProps) {
                 <span
                   className={cn(
                     "font-medium",
-                    remaining >= 0
-                      ? "text-emerald-600"
-                      : "text-rose-600",
+                    remaining >= 0 ? "text-emerald-600" : "text-rose-600",
                   )}
                 >
                   {remaining >= 0

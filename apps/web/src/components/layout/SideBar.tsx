@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -19,9 +18,7 @@ import {
 const navigation = [
   {
     title: "OVERVIEW",
-    items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    ],
+    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
   },
   {
     title: "HEALTH MANAGEMENT",
@@ -48,7 +45,10 @@ export default function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white">
       {/* Brand */}
-      <Link href="/" className="flex h-16 items-center gap-3 border-b border-gray-100 px-6">
+      <Link
+        href="/"
+        className="flex h-16 items-center gap-3 border-b border-gray-100 px-6"
+      >
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
           <Heart size={20} />
         </div>

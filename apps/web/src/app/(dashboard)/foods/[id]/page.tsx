@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { Food } from "@/types/index";
 import PageContainer from "@/components/layout/PageContainer";
@@ -134,9 +133,7 @@ interface FoodDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function FoodDetailPage({
-  params,
-}: FoodDetailPageProps) {
+export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
   const { id } = await params;
   const food = MOCK_FOODS.find((f) => f.id === id);
 
@@ -156,7 +153,10 @@ export default async function FoodDetailPage({
   }
 
   return (
-    <PageContainer title={food.name} description={`${food.category} • ${food.servingSize} ${food.servingUnit}`}>
+    <PageContainer
+      title={food.name}
+      description={`${food.category} • ${food.servingSize} ${food.servingUnit}`}
+    >
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left: Food header */}
         <div className="lg:col-span-1">
@@ -164,7 +164,9 @@ export default async function FoodDetailPage({
             <div className="flex items-center gap-4 mb-6">
               <span className="text-4xl">{food.icon}</span>
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">{food.name}</h2>
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {food.name}
+                </h2>
                 <p className="text-sm text-gray-500 capitalize">
                   {food.category}
                 </p>
@@ -191,11 +193,8 @@ export default async function FoodDetailPage({
               </div>
             </div>
 
-            <Button
-              onClick={() => {}}
-              className="w-full"
-            >
-              Add to Today's Meal
+            <Button onClick={() => {}} className="w-full">
+              Add to Today&apos;s Meal
             </Button>
           </div>
         </div>
@@ -249,11 +248,14 @@ export default async function FoodDetailPage({
             <div className="space-y-4">
               {[
                 { label: "Protein", value: food.protein, color: "bg-blue-500" },
-                { label: "Carbohydrates", value: food.carbs, color: "bg-emerald-500" },
+                {
+                  label: "Carbohydrates",
+                  value: food.carbs,
+                  color: "bg-emerald-500",
+                },
                 { label: "Fat", value: food.fat, color: "bg-amber-500" },
               ].map((macro) => {
-                const total =
-                  food.protein + food.carbs + food.fat;
+                const total = food.protein + food.carbs + food.fat;
                 const percentage =
                   total > 0 ? Math.round((macro.value / total) * 100) : 0;
                 return (
@@ -286,33 +288,25 @@ export default async function FoodDetailPage({
                 <h4 className="text-sm font-medium text-gray-900 mb-2">
                   Origin
                 </h4>
-                <p className="text-sm text-gray-600">
-                  {LOREM_IPSUM}
-                </p>
+                <p className="text-sm text-gray-600">{LOREM_IPSUM}</p>
               </div>
               <div className="p-4 rounded-lg border border-gray-100 bg-gray-50">
                 <h4 className="text-sm font-medium text-gray-900 mb-2">
                   Storage Instructions
                 </h4>
-                <p className="text-sm text-gray-600">
-                  {LOREM_IPSUM}
-                </p>
+                <p className="text-sm text-gray-600">{LOREM_IPSUM}</p>
               </div>
               <div className="p-4 rounded-lg border border-gray-100 bg-gray-50">
                 <h4 className="text-sm font-medium text-gray-900 mb-2">
                   Allergen Info
                 </h4>
-                <p className="text-sm text-gray-600">
-                  {LOREM_IPSUM}
-                </p>
+                <p className="text-sm text-gray-600">{LOREM_IPSUM}</p>
               </div>
               <div className="p-4 rounded-lg border border-gray-100 bg-gray-50">
                 <h4 className="text-sm font-medium text-gray-900 mb-2">
                   Serving Suggestions
                 </h4>
-                <p className="text-sm text-gray-600">
-                  {LOREM_IPSUM}
-                </p>
+                <p className="text-sm text-gray-600">{LOREM_IPSUM}</p>
               </div>
             </div>
           </section>

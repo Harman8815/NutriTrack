@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -126,7 +125,8 @@ export default function Health() {
                   onChange={(e) =>
                     setProfile({
                       ...profile,
-                      activityLevel: e.target.value as any,
+                      activityLevel: e.target
+                        .value as UserProfile["activityLevel"],
                     })
                   }
                   disabled={!editing}
@@ -149,9 +149,7 @@ export default function Health() {
                   <p className="text-sm text-gray-500">
                     Email: {profile.email}
                   </p>
-                  <p className="text-sm text-gray-500">
-                    Age: {profile.age}
-                  </p>
+                  <p className="text-sm text-gray-500">Age: {profile.age}</p>
                   <p className="text-sm text-gray-500">
                     Activity: {ACTIVITY_LABELS[profile.activityLevel]}
                   </p>
@@ -231,9 +229,7 @@ export default function Health() {
                   ? "text-emerald-600"
                   : "text-gray-600"}
               </p>
-              <p className="text-xs font-medium">
-                {bmiCategory(bmi)}
-              </p>
+              <p className="text-xs font-medium">{bmiCategory(bmi)}</p>
             </div>
           </div>
 

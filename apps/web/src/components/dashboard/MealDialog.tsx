@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import Dialog from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -32,7 +31,7 @@ export default function MealDialog({
 }: MealDialogProps) {
   const [selectedFood, setSelectedFood] = useState<Food | null>(
     editingEntry
-      ? foods.find((f) => f.id === editingEntry.foodId) ?? null
+      ? (foods.find((f) => f.id === editingEntry.foodId) ?? null)
       : null,
   );
   const [quantity, setQuantity] = useState<number>(
@@ -45,7 +44,7 @@ export default function MealDialog({
     editingEntry ? editingEntry.mealType : "breakfast",
   );
   const [date, setDate] = useState<string>(
-    editingEntry ? editingEntry.date : new Date().toISOString().split("T")[0],
+    editingEntry ? editingEntry.date : "",
   );
   const [priceTag, setPriceTag] = useState<string | undefined>(
     editingEntry?.priceTag,
@@ -75,7 +74,7 @@ export default function MealDialog({
       servingSize: serving,
       servingUnit: selectedFood.servingUnit,
       mealType,
-      date,
+      date: date || new Date().toISOString().split("T")[0],
       time: new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -111,7 +110,8 @@ export default function MealDialog({
             </option>
             {foods.map((food) => (
               <option key={food.id} value={food.id}>
-                {food.name} ({food.servingSize}{food.servingUnit})
+                {food.name} ({food.servingSize}
+                {food.servingUnit})
               </option>
             ))}
           </select>
@@ -249,14 +249,18 @@ export default function MealDialog({
         </div>
 
         <div className="flex justify-end gap-3 pt-4">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!selectedFood || !servingSize}>
-            {isEditMode ? "Save Changes" : <><Plus size={18} className="mr-2" />Log Meal</>}
+            {isEditMode ? (
+              "Save Changes"
+            ) : (
+              <>
+                <Plus size={18} className="mr-2" />
+                Log Meal
+              </>
+            )}
           </Button>
         </div>
       </div>
