@@ -1,4 +1,3 @@
-
 pipeline {
     agent {
         label 'health-app'
@@ -59,6 +58,37 @@ pipeline {
                         reports/coverage \
                         reports/django-checks
                 '''
+
+                writeFile(
+                    file: 'reports/style.css',
+                    text: '''
+                    body {
+                        font-family: Arial, sans-serif;
+                        max-width: 1000px;
+                        margin: 40px auto;
+                        padding: 24px;
+                        background: #f8fafc;
+                        color: #1e293b;
+                    }
+                    h1 {
+                        border-bottom: 2px solid #2563eb;
+                        padding-bottom: 12px;
+                    }
+                    h2 {
+                        margin-top: 30px;
+                    }
+                    li {
+                        margin: 12px 0;
+                    }
+                    a {
+                        color: #2563eb;
+                        text-decoration: none;
+                    }
+                    a:hover {
+                        text-decoration: underline;
+                    }
+                    '''
+                )
             }
         }
 
@@ -95,11 +125,11 @@ pipeline {
                             .venv/bin/ruff format \
                                 --check \
                                 --diff \
-                                . > ../reports/format/report.diff 2>&1
+                                . > ../../reports/format/report.diff 2>&1
 
                             status=$?
 
-                            cat ../reports/format/report.diff
+                            cat ../../reports/format/report.diff
 
                             exit "$status"
                         '''
@@ -119,7 +149,7 @@ pipeline {
                         sh '''
                             .venv/bin/ruff check . \
                                 --output-format=pylint \
-                                --output-file=../reports/lint/ruff-report.txt
+                                --output-file=../../reports/lint/ruff-report.txt
                         '''
                     }
                 }
@@ -152,14 +182,14 @@ pipeline {
                             .venv/bin/bandit -r . \
                                 -x .venv \
                                 -f html \
-                                -o ../reports/bandit/report.html
+                                -o ../../reports/bandit/report.html
 
                             html_status=$?
 
                             .venv/bin/bandit -r . \
                                 -x .venv \
                                 -f json \
-                                -o ../reports/bandit/report.json
+                                -o ../../reports/bandit/report.json
 
                             json_status=$?
 
@@ -268,7 +298,7 @@ pipeline {
                         sh '''
                             .venv/bin/pip-audit \
                                 --format json \
-                                --output ../reports/dependency-check/pip-audit.json
+                                --output ../../reports/dependency-check/pip-audit.json
                         '''
                     }
                 }
@@ -372,8 +402,8 @@ pipeline {
                                 --override-ini=python_classes=*Tests \
                                 nutrition/tests.py \
                                 -k "UnitConversion or BmiCalculation" \
-                                --junitxml=../reports/unit-tests/junit.xml \
-                                --html=../reports/unit-tests/report.html \
+                                --junitxml=../../reports/unit-tests/junit.xml \
+                                --html=../../reports/unit-tests/report.html \
                                 --self-contained-html
                         '''
                     }
@@ -409,8 +439,8 @@ pipeline {
                                 --cov=nutrition \
                                 --cov=profiles \
                                 --cov-report=term-missing \
-                                --cov-report=xml:../reports/coverage/coverage.xml \
-                                --cov-report=html:../reports/coverage/html \
+                                --cov-report=xml:../../reports/coverage/coverage.xml \
+                                --cov-report=html:../../reports/coverage/html \
                                 foods/tests.py \
                                 meals/tests.py \
                                 nutrition/tests.py \
@@ -438,8 +468,8 @@ pipeline {
                                 nutrition/tests.py \
                                 profiles/tests.py \
                                 -k "Api or Summary or Profile" \
-                                --junitxml=../reports/integration-tests/junit.xml \
-                                --html=../reports/integration-tests/report.html \
+                                --junitxml=../../reports/integration-tests/junit.xml \
+                                --html=../../reports/integration-tests/report.html \
                                 --self-contained-html
                         '''
                     }
@@ -468,16 +498,50 @@ pipeline {
                             set +e
 
                             .venv/bin/python manage.py check \
-                                > ../reports/django-checks/report.txt 2>&1
+                                > ../../reports/django-checks/report.txt 2>&1
 
                             status=$?
 
-                            cat ../reports/django-checks/report.txt
+                            cat ../../reports/django-checks/report.txt
 
                             exit "$status"
                         '''
                     }
                 }
+            }
+        }
+
+        stage('Report Verification') {
+            steps {
+                sh '''
+                    echo "===== Generated Reports ====="
+
+                    find reports -type f -print
+
+                    echo "===== Report Sizes ====="
+
+                    du -ah reports | sort -h | tail -20
+
+                    echo "===== Missing Reports ====="
+
+                    for file in \
+                        reports/lint/ruff-report.txt \
+                        reports/bandit/report.html \
+                        reports/bandit/report.json \
+                        reports/sast/report.sarif \
+                        reports/secret-scanning/report.sarif \
+                        reports/unit-tests/junit.xml \
+                        reports/integration-tests/junit.xml \
+                        reports/coverage/coverage.xml \
+                        reports/django-checks/report.txt
+                    do
+                        if [ -f "$file" ]; then
+                            echo "[FOUND] $file"
+                        else
+                            echo "[MISSING] $file"
+                        fi
+                    done
+                '''
             }
         }
 
@@ -555,16 +619,7 @@ pipeline {
                 <head>
                     <meta charset="UTF-8">
                     <title>Health Application CI Reports</title>
-                    <style>
-                        body {
-                            font-family: Arial, sans-serif;
-                            max-width: 900px;
-                            margin: 40px auto;
-                            padding: 20px;
-                        }
-                        li { margin: 12px 0; }
-                        a { text-decoration: none; }
-                    </style>
+                    <link rel="stylesheet" href="style.css">
                 </head>
                 <body>
                     <h1>Health Application - Backend CI</h1>
