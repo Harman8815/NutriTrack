@@ -93,7 +93,9 @@ class DashboardSummaryApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
         self.user = User.objects.create_user(
-            username="alice", email="alice@example.com", password="Password123!"  # nosec
+            username="alice",
+            email="alice@example.com",
+            password="Password123!",  # nosec
         )
         self.client.force_authenticate(user=self.user)
         category = FoodCategory.objects.create(name="Protein", slug="protein")
