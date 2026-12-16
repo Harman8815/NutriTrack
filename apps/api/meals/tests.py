@@ -15,10 +15,10 @@ User = get_user_model()
 class MealApiTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(
-            username="owner", email="owner@example.com", password="Password123!"
+            username="owner", email="owner@example.com", password="Password123!"  # nosec
         )
         self.other = User.objects.create_user(
-            username="other", email="other@example.com", password="Password123!"
+            username="other", email="other@example.com", password="Password123!"  # nosec
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.owner)
