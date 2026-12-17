@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Filter } from "lucide-react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
+import { Search, Plus, ArrowUpRight, UtensilsCrossed } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Food } from "@/types/index";
 
-const MOCK_FOODS: Food[] = [
+const FOODS_DATA: Food[] = [
   {
     id: "f1",
     name: "Apple",
@@ -63,9 +64,9 @@ const MOCK_FOODS: Food[] = [
     servingUnit: "g",
     calories: 240,
     protein: 3,
-    carbs: 13,
+    carbs: 12,
     fat: 22,
-    category: "Fruit",
+    category: "Healthy Fat",
     icon: "🥑",
   },
   {
@@ -82,157 +83,184 @@ const MOCK_FOODS: Food[] = [
   },
   {
     id: "f7",
-    name: "Almonds",
-    servingSize: 28,
+    name: "Salmon Fillet",
+    servingSize: 150,
     servingUnit: "g",
-    calories: 164,
-    protein: 6,
-    carbs: 6,
-    fat: 14,
-    category: "Nuts",
-    icon: "🌰",
-  },
-  {
-    id: "f8",
-    name: "Salmon",
-    servingSize: 100,
-    servingUnit: "g",
-    calories: 208,
-    protein: 22,
+    calories: 312,
+    protein: 34,
     carbs: 0,
-    fat: 12,
+    fat: 19,
     category: "Protein",
     icon: "🐟",
   },
   {
-    id: "f9",
-    name: "Broccoli",
-    servingSize: 91,
+    id: "f8",
+    name: "Steel-Cut Oats",
+    servingSize: 80,
     servingUnit: "g",
-    calories: 31,
-    protein: 2.5,
-    carbs: 6,
-    fat: 0.3,
-    category: "Vegetable",
-    icon: "🥦",
-  },
-  {
-    id: "f10",
-    name: "Eggs",
-    servingSize: 50,
-    servingUnit: "g",
-    calories: 72,
-    protein: 6,
-    carbs: 0.4,
+    calories: 300,
+    protein: 10,
+    carbs: 54,
     fat: 5,
-    category: "Protein",
-    icon: "🥚",
+    category: "Grain",
+    icon: "🥣",
   },
 ];
 
-const CATEGORIES = [
-  "All",
-  "Fruit",
-  "Vegetable",
-  "Protein",
-  "Grain",
-  "Dairy",
-  "Nuts",
-];
+const CATEGORIES = ["All", "Protein", "Fruit", "Grain", "Dairy", "Healthy Fat"];
 
 export default function FoodsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  const filteredFoods = MOCK_FOODS.filter(
-    (food) =>
-      food.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      (selectedCategory === "All" || food.category === selectedCategory),
-  );
+  const filteredFoods = useMemo(() => {
+    return FOODS_DATA.filter((food) => {
+      const matchesCategory =
+        selectedCategory === "All" || food.category === selectedCategory;
+      const matchesQuery = food.name
+        .toLowerCase()
+        .includes(query.trim().toLowerCase());
+      return matchesCategory && matchesQuery;
+    });
+  }, [query, selectedCategory]);
 
   return (
     <PageContainer
       title="Food Database"
-      description="Browse available food entries and their nutritional information."
+      description="Search nutritional profiles, serving sizes, and macronutrient breakdowns."
+      actions={
+        <Link
+          href="/nutrition"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143326]"
+        >
+          <Plus size={16} />
+          Log Food
+        </Link>
+      }
     >
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-center gap-2 w-full lg:w-auto max-w-md">
-          <Search size={18} className="text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search foods..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm pl-9 focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
-          />
-        </div>
+      <div className="space-y-5">
+        {/* Search & Category Filters */}
+        <Card className="p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C948E]"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search foods by name..."
+                className="w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] py-2 pl-9 pr-3 text-sm text-[#1C1F1D] outline-none transition-colors placeholder:text-[#8C948E] focus:border-[#1B4332] focus:bg-white"
+              />
+            </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setSelectedCategory("All")}>
-            All
-          </Button>
-          {CATEGORIES.slice(1).map((cat) => (
-            <Button
-              key={cat}
-              variant={selectedCategory === cat ? "default" : "outline"}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              {cat}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filteredFoods.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center justify-center py-16 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 text-center">
-            <Filter size={48} className="mx-auto mb-4 text-gray-300" />
-            <h3 className="text-lg font-medium text-gray-900">
-              No foods found
-            </h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Try adjusting your search or filter.
-            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORIES.map((category) => {
+                const active = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setSelectedCategory(category)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-[#1B4332] text-white"
+                        : "bg-[#F4F1EA] text-[#636B66] hover:bg-[#EAE6DD] hover:text-[#1C1F1D]"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        ) : (
-          <>
-            {filteredFoods.map((food) => (
-              <Link
-                key={food.id}
-                href={`/foods/${food.id}`}
-                className="group block rounded-xl border border-gray-100 bg-white hover:border-emerald-200 hover:shadow-md transition-all"
+        </Card>
+
+        {/* Food List */}
+        {filteredFoods.length === 0 ? (
+          <EmptyState
+            icon={<UtensilsCrossed size={20} />}
+            title="No matching foods found"
+            description="Try adjusting your search query or selecting a different category."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedCategory("All");
+                }}
+                className="rounded-lg border border-[#E5E1D8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1C1F1D] hover:bg-[#F4F1EA]"
               >
-                <div className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-2xl">{food.icon}</span>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                      {food.category}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-emerald-600 transition-colors">
-                    {food.name}
-                  </h3>
-                  <div className="mt-3 space-y-1 text-sm">
-                    <div className="flex justify-between text-gray-600">
-                      <span>Serving Size</span>
-                      <span className="font-medium">
+                Reset filters
+              </button>
+            }
+          />
+        ) : (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E5E1D8] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wider text-[#636B66]">
+                  <tr>
+                    <th className="px-5 py-3">Food</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3">Serving</th>
+                    <th className="px-4 py-3 text-right">Calories</th>
+                    <th className="px-4 py-3 text-right">Protein</th>
+                    <th className="px-4 py-3 text-right">Carbs</th>
+                    <th className="px-4 py-3 text-right">Fat</th>
+                    <th className="px-5 py-3 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F4F1EA]">
+                  {filteredFoods.map((food) => (
+                    <tr
+                      key={food.id}
+                      className="transition-colors hover:bg-[#FAF8F5]"
+                    >
+                      <td className="px-5 py-3.5 font-medium text-[#1C1F1D]">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F1EA] text-base">
+                            {food.icon}
+                          </span>
+                          <span>{food.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex rounded-md bg-[#E8F0EB] px-2 py-0.5 text-xs font-medium text-[#1B4332]">
+                          {food.category}
+                        </span>
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-[#636B66]">
                         {food.servingSize} {food.servingUnit}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-gray-600">
-                      <span>Calories</span>
-                      <span className="font-medium">{food.calories} kcal</span>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex justify-end">
-                    <Button size="sm" variant="outline">
-                      Preview
-                    </Button>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </>
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right font-semibold text-[#1C1F1D]">
+                        {food.calories} kcal
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
+                        {food.protein}g
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
+                        {food.carbs}g
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
+                        {food.fat}g
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Link
+                          href={`/foods/${food.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#1B4332] hover:underline"
+                        >
+                          View <ArrowUpRight size={13} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         )}
       </div>
     </PageContainer>
