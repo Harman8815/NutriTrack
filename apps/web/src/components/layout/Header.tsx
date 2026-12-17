@@ -36,7 +36,7 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
   });
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E5E1D8] bg-[#FAF8F5]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E2DFD4] bg-[#F6F4ED]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -64,7 +64,7 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
         {/* Quick Log Meal */}
         <Link
           href="/nutrition"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#143326] sm:text-sm"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#194C3B] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#123B2E] sm:text-sm"
         >
           <Plus size={15} />
           <span className="hidden sm:inline">Log Meal</span>

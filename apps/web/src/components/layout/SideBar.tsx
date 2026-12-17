@@ -97,7 +97,7 @@ export default function SideBar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E5E1D8] bg-[#FFFFFF] transition-all duration-200 ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2DFD4] bg-[#FFFFFF] transition-all duration-200 ${
           collapsed ? "w-[76px]" : "w-64"
         } ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
@@ -110,16 +110,16 @@ export default function SideBar({
             className="flex items-center gap-2.5 overflow-hidden"
             onClick={onCloseMobile}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1B4332] text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#194C3B] text-white">
               <Leaf size={18} strokeWidth={2} />
             </div>
             {!collapsed && (
               <div className="flex flex-col leading-none">
-                <span className="text-[15px] font-semibold tracking-tight text-[#1C1F1D]">
+                <span className="font-editorial text-[16px] font-semibold tracking-tight text-[#252B27]">
                   HealthTrack
                 </span>
-                <span className="mt-0.5 text-[11px] font-medium text-[#636B66]">
-                  Nutrition &amp; Wellness
+                <span className="mt-0.5 text-[11px] font-medium text-[#777F77]">
+                  Organic Wellness
                 </span>
               </div>
             )}
@@ -169,8 +169,8 @@ export default function SideBar({
                       title={collapsed ? item.label : undefined}
                       className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
                         active
-                          ? "bg-[#E8F0EB] text-[#1B4332]"
-                          : "text-[#636B66] hover:bg-[#F4F1EA] hover:text-[#1C1F1D]"
+                          ? "bg-[#E9EEE5] text-[#194C3B]"
+                          : "text-[#777F77] hover:bg-[#F6F4ED] hover:text-[#252B27]"
                       } ${collapsed ? "justify-center px-2" : ""}`}
                     >
                       <Icon
