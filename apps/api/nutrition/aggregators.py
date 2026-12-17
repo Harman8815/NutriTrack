@@ -1,10 +1,14 @@
 """Reusable daily nutrition aggregation and dashboard summary services."""
 
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 from nutrition.bmi import calculate_bmi
-from nutrition.calculator import MACRO_FIELDS, aggregate_nutrition, calculate_item_nutrition
+from nutrition.calculator import (
+    MACRO_FIELDS,
+    aggregate_nutrition,
+    calculate_item_nutrition,
+)
 from nutrition.units import UnitConversionError
 
 
@@ -52,7 +56,9 @@ def get_daily_nutrition_totals(user, target_date: date) -> dict:
     }
 
 
-def _compute_target_deltas(consumed: dict, targets: dict | None) -> tuple[dict | None, dict | None]:
+def _compute_target_deltas(
+    consumed: dict, targets: dict | None
+) -> tuple[dict | None, dict | None]:
     if targets is None:
         return None, None
 
@@ -75,7 +81,7 @@ def _compute_target_deltas(consumed: dict, targets: dict | None) -> tuple[dict |
             continue
 
         diff = Decimal(str(target_val)) - Decimal(str(consumed_val))
-        if diff >= Decimal("0"):
+        if diff >= Decimal(0):
             remaining[consumed_key] = _round_two(diff)
             exceeded[consumed_key] = 0.0
         else:
@@ -96,7 +102,9 @@ def get_daily_nutrition_summary(user, target_date: date) -> dict:
     targets: dict | None = None
     if goal is not None:
         targets = {
-            "daily_calories": float(goal.daily_calories) if goal.daily_calories is not None else None,
+            "daily_calories": float(goal.daily_calories)
+            if goal.daily_calories is not None
+            else None,
             "protein_g": float(goal.protein_g) if goal.protein_g is not None else None,
             "carbs_g": float(goal.carbs_g) if goal.carbs_g is not None else None,
             "fat_g": float(goal.fat_g) if goal.fat_g is not None else None,

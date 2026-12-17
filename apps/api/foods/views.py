@@ -89,6 +89,4 @@ class FoodCategoryListView(APIView):
 
     def get(self, request):
         categories = FoodCategory.objects.all().order_by("name")
-        return success_response(
-            data=FoodCategorySerializer(categories, many=True).data
-        )
+        return success_response(data=FoodCategorySerializer(categories, many=True).data)

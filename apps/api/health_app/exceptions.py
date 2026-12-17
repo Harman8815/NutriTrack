@@ -35,7 +35,11 @@ def _normalize_details(data):
 def custom_exception_handler(exc, context):
     """Map DRF, Django, and unexpected exceptions to the standard error envelope."""
     if isinstance(exc, DjangoValidationError):
-        details = exc.message_dict if hasattr(exc, "message_dict") else {"non_field_errors": exc.messages}
+        details = (
+            exc.message_dict
+            if hasattr(exc, "message_dict")
+            else {"non_field_errors": exc.messages}
+        )
         return error_response(
             code="validation_error",
             message="Validation failed for one or more fields.",
@@ -102,8 +106,16 @@ def custom_exception_handler(exc, context):
 
     if isinstance(exc, APIException):
         code = getattr(exc, "default_code", "api_error")
-        message = str(exc.detail) if not isinstance(exc.detail, (dict, list)) else "Request failed."
-        details = _normalize_details(exc.detail) if isinstance(exc.detail, (dict, list)) else None
+        message = (
+            str(exc.detail)
+            if not isinstance(exc.detail, (dict, list))
+            else "Request failed."
+        )
+        details = (
+            _normalize_details(exc.detail)
+            if isinstance(exc.detail, (dict, list))
+            else None
+        )
         return error_response(
             code=str(code),
             message=message,

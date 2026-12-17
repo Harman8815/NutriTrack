@@ -1,11 +1,11 @@
 """Reusable Body Mass Index (BMI) calculation utilities."""
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-MIN_HEIGHT_CM = Decimal("50")
-MAX_HEIGHT_CM = Decimal("300")
-MIN_WEIGHT_KG = Decimal("20")
-MAX_WEIGHT_KG = Decimal("500")
+MIN_HEIGHT_CM = Decimal(50)
+MAX_HEIGHT_CM = Decimal(300)
+MIN_WEIGHT_KG = Decimal(20)
+MAX_WEIGHT_KG = Decimal(500)
 
 
 def classify_bmi(bmi_value: Decimal) -> str:
@@ -37,8 +37,8 @@ def calculate_bmi(height_cm, weight_kg) -> dict | None:
     ):
         return None
 
-    height_m = height / Decimal("100")
-    if height_m <= Decimal("0"):
+    height_m = height / Decimal(100)
+    if height_m <= Decimal(0):
         return None
 
     bmi = (weight / (height_m * height_m)).quantize(

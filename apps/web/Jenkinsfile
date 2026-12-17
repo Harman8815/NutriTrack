@@ -4,6 +4,7 @@ pipeline {
     }
 
     options {
+        ansiColor('xterm')
         timestamps()
         disableConcurrentBuilds()
         skipDefaultCheckout(true)
@@ -14,7 +15,7 @@ pipeline {
         booleanParam(
             name: 'DEPLOY_ENABLED',
             defaultValue: false,
-            description: 'Deploy this frontend image to the configured Docker Compose host.'
+            description: 'Deploy after reviewing security reports.'
         )
     }
 
@@ -23,13 +24,65 @@ pipeline {
     }
 
     stages {
-        stage('Checkout Frontend Branch') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Initialization') {
+            steps {
+                script {
+                    buildName "#${BUILD_NUMBER} - frontend"
+                    buildDescription("Health Application | Commit: ${env.BUILD_NUMBER}")
+                }
+
+                sh '''
+                    mkdir -p \
+                        reports/format \
+                        reports/lint \
+                        reports/typecheck \
+                        reports/unit-tests \
+                        reports/coverage \
+                        reports/sast \
+                        reports/dependency-check \
+                        reports/secret-scanning
+                '''
+
+                writeFile(
+                    file: 'reports/style.css',
+                    text: '''
+                    body {
+                        font-family: Arial, sans-serif;
+                        max-width: 1000px;
+                        margin: 40px auto;
+                        padding: 24px;
+                        background: #f8fafc;
+                        color: #1e293b;
+                    }
+                    h1 {
+                        border-bottom: 2px solid #2563eb;
+                        padding-bottom: 12px;
+                    }
+                    h2 {
+                        margin-top: 30px;
+                    }
+                    li {
+                        margin: 12px 0;
+                    }
+                    a {
+                        color: #2563eb;
+                        text-decoration: none;
+                    }
+                    a:hover {
+                        text-decoration: underline;
+                    }
+                    '''
+                )
+            }
+        }
+
+        stage('Dependencies') {
             steps {
                 dir('apps/web') {
                     sh 'npm ci'
@@ -37,10 +90,166 @@ pipeline {
             }
         }
 
-        stage('Lint') {
+        stage('Formatting') {
             steps {
                 dir('apps/web') {
-                    sh 'npm run lint'
+                    sh '''
+                        npm run format:check > ../../reports/format/report.txt 2>&1 || true
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/format/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Linting') {
+            steps {
+                dir('apps/web') {
+                    sh 'npx eslint --format json -o ../../reports/lint/eslint-report.json .'
+                }
+            }
+            post {
+                always {
+                    recordIssues(
+                        tools: [
+                            eslint(pattern: 'reports/lint/eslint-report.json')
+                        ],
+                        enabledForFailure: true,
+                        failOnError: false
+                    )
+                    archiveArtifacts artifacts: 'reports/lint/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Type Checking') {
+            steps {
+                dir('apps/web') {
+                    sh '''
+                        npm run typecheck > ../../reports/typecheck/report.txt 2>&1 || true
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/typecheck/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Unit Testing') {
+            steps {
+                dir('apps/web') {
+                    sh 'npm test -- --reporter=html --reporter-output=../../reports/unit-tests/report.html'
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/unit-tests/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                dir('apps/web') {
+                    sh '''
+                        npm run test:coverage -- --coverage.outputDir=../../reports/coverage || true
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/coverage/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('SAST') {
+            steps {
+                sh '''
+                    set -eu
+                    container_id="$(docker create --entrypoint sh semgrep/semgrep:latest -c 'sleep infinity')"
+                    cleanup() {
+                        docker rm -f "$container_id" >/dev/null 2>&1 || true
+                    }
+                    trap cleanup EXIT
+                    docker start "$container_id" >/dev/null
+                    docker exec "$container_id" mkdir -p /src/apps/web /reports
+                    docker cp apps/web/src "$container_id:/src/apps/web"
+                    set +e
+                    docker exec "$container_id" \
+                        semgrep scan --config auto --json --output /reports/report.json /src/apps/web/src
+                    scan_status=$?
+                    set -e
+                    docker cp "$container_id:/reports/report.json" reports/sast/report.json
+                    exit "$scan_status"
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/sast/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('SCA - Dependency Check') {
+            steps {
+                dependencyCheck(
+                    odcInstallation: 'OWASP-Dependency-Check',
+                    additionalArguments: '''
+                        --scan apps/web
+                        --format HTML
+                        --format XML
+                        --out reports/dependency-check
+                    '''
+                )
+            }
+            post {
+                always {
+                    dependencyCheckPublisher(
+                        pattern: 'reports/dependency-check/dependency-check-report.xml',
+                        skipNoReportFiles: true
+                    )
+                    archiveArtifacts artifacts: 'reports/dependency-check/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Secret Scanning') {
+            steps {
+                sh '''
+                    set -eu
+                    archive_file="$(mktemp)"
+                    container_id=""
+                    cleanup() {
+                        if [ -n "$container_id" ]; then
+                            docker rm -f "$container_id" >/dev/null 2>&1 || true
+                        fi
+                        rm -f "$archive_file"
+                    }
+                    trap cleanup EXIT
+                    git archive --format=tar --output="$archive_file" HEAD
+                    container_id="$(docker create --entrypoint sh ghcr.io/gitleaks/gitleaks:latest -c 'sleep infinity')"
+                    docker start "$container_id" >/dev/null
+                    docker exec "$container_id" mkdir -p /repo /reports
+                    docker cp "$archive_file" "$container_id:/tmp/source.tar"
+                    docker exec "$container_id" tar -xf /tmp/source.tar -C /repo
+                    set +e
+                    docker exec "$container_id" \
+                        gitleaks dir /repo --redact --report-format html --report-path /reports/report.html
+                    scan_status=$?
+                    set -e
+                    docker cp "$container_id:/reports/report.html" reports/secret-scanning/report.html
+                    exit "$scan_status"
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/secret-scanning/**', allowEmptyArchive: true
                 }
             }
         }
@@ -53,9 +262,56 @@ pipeline {
             }
         }
 
+        stage('Report Verification') {
+            steps {
+                sh '''
+                    echo "===== Generated Reports ====="
+
+                    find reports -type f -print
+
+                    echo "===== Report Sizes ====="
+
+                    du -ah reports | sort -h | tail -20
+
+                    echo "===== Missing Reports ====="
+
+                    for file in \
+                        reports/lint/eslint-report.json \
+                        reports/format/report.txt \
+                        reports/typecheck/report.txt \
+                        reports/unit-tests/report.html \
+                        reports/coverage/coverage.xml \
+                        reports/sast/report.json \
+                        reports/dependency-check/dependency-check-report.xml \
+                        reports/secret-scanning/report.html
+                    do
+                        if [ -f "$file" ]; then
+                            echo "[FOUND] $file"
+                        else
+                            echo "[MISSING] $file"
+                        fi
+                    done
+                '''
+            }
+        }
+
         stage('Docker Image Build') {
             steps {
                 sh 'docker build --pull -t health-app-frontend:${IMAGE_TAG} -f apps/web/Dockerfile apps/web'
+            }
+        }
+
+        stage('Security Review') {
+            steps {
+                script {
+                    def approval = input(
+                        message: 'Review security findings before proceeding.',
+                        ok: 'Approve',
+                        submitter: 'admin',
+                        submitterParameter: 'APPROVED_BY'
+                    )
+                    echo "Approved by: ${approval}"
+                }
             }
         }
 
@@ -70,6 +326,83 @@ pipeline {
     }
 
     post {
+        always {
+            sh 'mkdir -p reports'
+
+            writeFile(
+                file: 'reports/index.html',
+                text: '''
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Health Application CI Reports</title>
+                    <link rel="stylesheet" href="style.css">
+                </head>
+                <body>
+                    <h1>Health Application - Frontend CI</h1>
+                    <h2>Code Quality</h2>
+                    <ul>
+                        <li><a href="format/report.txt">Formatting Report</a></li>
+                        <li><a href="lint/eslint-report.json">ESLint Report</a></li>
+                        <li><a href="typecheck/report.txt">Type Check Report</a></li>
+                    </ul>
+                    <h2>Security</h2>
+                    <ul>
+                        <li><a href="sast/report.json">Semgrep Report</a></li>
+                        <li><a href="dependency-check/dependency-check-report.html">Dependency-Check HTML</a></li>
+                        <li><a href="dependency-check/dependency-check-report.xml">Dependency-Check XML</a></li>
+                        <li><a href="secret-scanning/report.html">Secret Scanning Report</a></li>
+                    </ul>
+                    <h2>Testing and Coverage</h2>
+                    <ul>
+                        <li><a href="unit-tests/report.html">Unit Tests</a></li>
+                        <li><a href="coverage/html/index.html">Coverage</a></li>
+                    </ul>
+                </body>
+                </html>
+                '''
+            )
+
+            archiveArtifacts(
+                artifacts: 'reports/**',
+                allowEmptyArchive: true,
+                fingerprint: true
+            )
+
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports',
+                reportFiles: 'index.html',
+                reportName: 'Frontend CI Report Index'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/unit-tests',
+                reportFiles: 'report.html',
+                reportName: 'Unit Test Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/dependency-check',
+                reportFiles: 'index.html',
+                reportName: 'Dependency Check Report'
+            ])
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports/secret-scanning',
+                reportFiles: 'report.html',
+                reportName: 'Secret Scanning Report'
+            ])
+        }
         success {
             echo 'Frontend pipeline completed successfully.'
         }

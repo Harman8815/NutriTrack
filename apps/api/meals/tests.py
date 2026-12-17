@@ -15,10 +15,14 @@ User = get_user_model()
 class MealApiTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(
-            username="owner", email="owner@example.com", password="Password123!"
+            username="owner",
+            email="owner@example.com",
+            password="Password123!",  # nosec
         )
         self.other = User.objects.create_user(
-            username="other", email="other@example.com", password="Password123!"
+            username="other",
+            email="other@example.com",
+            password="Password123!",  # nosec
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.owner)
@@ -27,17 +31,17 @@ class MealApiTests(TestCase):
         self.oats = Food.objects.create(
             category=category,
             name="Oats",
-            default_serving_size=Decimal("40"),
+            default_serving_size=Decimal(40),
             default_serving_unit="g",
-            gram_equivalent=Decimal("40"),
+            gram_equivalent=Decimal(40),
         )
         FoodNutrition.objects.create(
             food=self.oats,
-            serving_quantity=Decimal("100"),
+            serving_quantity=Decimal(100),
             serving_unit="g",
-            calories=Decimal("380"),
-            protein_g=Decimal("13"),
-            carbs_g=Decimal("68"),
+            calories=Decimal(380),
+            protein_g=Decimal(13),
+            carbs_g=Decimal(68),
             fat_g=Decimal("6.5"),
         )
 
@@ -49,7 +53,11 @@ class MealApiTests(TestCase):
                 "meal_type": "breakfast",
                 "items": [
                     {"food_id": str(self.oats.id), "quantity": 50, "serving_unit": "g"},
-                    {"food_id": str(self.oats.id), "quantity": 1, "serving_unit": "cup"},
+                    {
+                        "food_id": str(self.oats.id),
+                        "quantity": 1,
+                        "serving_unit": "cup",
+                    },
                 ],
             },
             format="json",
@@ -83,10 +91,14 @@ class MealApiTests(TestCase):
             format="json",
         )
         self.assertEqual(patch_res.status_code, 200)
-        self.assertEqual(patch_res.json()["data"]["nutrition_totals"]["calories"], 380.0)
+        self.assertEqual(
+            patch_res.json()["data"]["nutrition_totals"]["calories"], 380.0
+        )
 
         # Other user cannot read or delete this meal
         other_client = APIClient()
         other_client.force_authenticate(user=self.other)
         self.assertEqual(other_client.get(f"/api/v1/meals/{meal_id}/").status_code, 404)
-        self.assertEqual(other_client.delete(f"/api/v1/meals/{meal_id}/").status_code, 404)
+        self.assertEqual(
+            other_client.delete(f"/api/v1/meals/{meal_id}/").status_code, 404
+        )

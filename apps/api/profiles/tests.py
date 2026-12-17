@@ -10,7 +10,9 @@ User = get_user_model()
 class ProfileAndGoalsApiTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="bob", email="bob@example.com", password="Password123!"
+            username="bob",
+            email="bob@example.com",
+            password="Password123!",  # nosec
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)

@@ -37,10 +37,10 @@ class UnitConversionTests(TestCase):
             nutrition=SimpleNamespace(
                 serving_quantity=Decimal(basis_size),
                 serving_unit=basis_unit,
-                calories=Decimal("200"),
-                protein_g=Decimal("10"),
-                carbs_g=Decimal("20"),
-                fat_g=Decimal("5"),
+                calories=Decimal(200),
+                protein_g=Decimal(10),
+                carbs_g=Decimal(20),
+                fat_g=Decimal(5),
             ),
         )
 
@@ -50,7 +50,7 @@ class UnitConversionTests(TestCase):
         self.assertEqual(result.serving_multiplier, Decimal("2.5"))
 
         kg_result = convert_to_nutrition_basis("0.5", "kg", food)
-        self.assertEqual(kg_result.serving_multiplier, Decimal("5"))
+        self.assertEqual(kg_result.serving_multiplier, Decimal(5))
 
     def test_serving_conversion_with_gram_equivalent(self):
         food = self._make_food(default_size="1", default_unit="piece", gram_eq="182")
@@ -93,23 +93,25 @@ class DashboardSummaryApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
         self.user = User.objects.create_user(
-            username="alice", email="alice@example.com", password="Password123!"
+            username="alice",
+            email="alice@example.com",
+            password="Password123!",  # nosec
         )
         self.client.force_authenticate(user=self.user)
         category = FoodCategory.objects.create(name="Protein", slug="protein")
         self.food = Food.objects.create(
             category=category,
             name="Chicken",
-            default_serving_size=Decimal("100"),
+            default_serving_size=Decimal(100),
             default_serving_unit="g",
         )
         FoodNutrition.objects.create(
             food=self.food,
-            serving_quantity=Decimal("100"),
+            serving_quantity=Decimal(100),
             serving_unit="g",
-            calories=Decimal("165"),
-            protein_g=Decimal("31"),
-            carbs_g=Decimal("0"),
+            calories=Decimal(165),
+            protein_g=Decimal(31),
+            carbs_g=Decimal(0),
             fat_g=Decimal("3.6"),
         )
 
@@ -124,15 +126,15 @@ class DashboardSummaryApiTests(TestCase):
     def test_summary_with_meals_goals_and_profile(self):
         NutritionGoal.objects.create(
             user=self.user,
-            daily_calories=Decimal("2000"),
-            protein_g=Decimal("150"),
-            carbs_g=Decimal("200"),
-            fat_g=Decimal("65"),
+            daily_calories=Decimal(2000),
+            protein_g=Decimal(150),
+            carbs_g=Decimal(200),
+            fat_g=Decimal(65),
         )
         UserProfile.objects.create(
             user=self.user,
-            height_cm=Decimal("180"),
-            weight_kg=Decimal("81"),
+            height_cm=Decimal(180),
+            weight_kg=Decimal(81),
         )
         meal = Meal.objects.create(
             user=self.user,
@@ -142,7 +144,7 @@ class DashboardSummaryApiTests(TestCase):
         MealItem.objects.create(
             meal=meal,
             food=self.food,
-            quantity=Decimal("200"),
+            quantity=Decimal(200),
             serving_unit="g",
         )
         res = self.client.get("/api/v1/dashboard/daily-summary/?date=2026-12-09")
