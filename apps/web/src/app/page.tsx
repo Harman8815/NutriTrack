@@ -14,6 +14,8 @@ import {
   Utensils,
 } from "lucide-react";
 import { CircularProgress, ProgressBar } from "@/components/ui/progress";
+import { Reveal } from "@/components/ui/reveal";
+import { ScrollBowlStory } from "@/components/landing/ScrollBowlStory";
 
 const FEATURES = [
   {
@@ -210,7 +212,8 @@ export default function LandingPage() {
 
       {/* Section 2: Your Nutrition at a Glance */}
       <section id="nutrition" className="mx-auto max-w-7xl px-6 py-6 sm:px-10">
-        <div className="grid items-center gap-6 rounded-3xl border border-[#E2DFD4] bg-[#E9EEE5]/80 p-6 sm:p-8 lg:grid-cols-12">
+        <Reveal>
+          <div className="grid items-center gap-6 rounded-3xl border border-[#E2DFD4] bg-[#E9EEE5]/80 p-6 sm:p-8 lg:grid-cols-12">
           <div className="lg:col-span-3">
             <h2 className="font-editorial text-2xl font-semibold leading-snug text-[#252B27]">
               Your Nutrition
@@ -290,7 +293,11 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
+
+      {/* Pinned Scroll-Driven Meal Bowl Story */}
+      <ScrollBowlStory />
 
       {/* Section 3: Powerful Features */}
       <section id="features" className="mx-auto max-w-7xl px-6 py-14 sm:px-10">
@@ -321,7 +328,7 @@ export default function LandingPage() {
               return (
                 <div
                   key={feat.title}
-                  className="rounded-2xl border border-[#E2DFD4] bg-white p-5 transition-colors hover:border-[#A9B99E]"
+                  className="editorial-card rounded-2xl bg-white p-5"
                 >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E9EEE5] text-[#194C3B]">
                     <Icon size={17} />
@@ -339,7 +346,8 @@ export default function LandingPage() {
 
       {/* Section 4: Daily Food Diary */}
       <section id="diary" className="mx-auto max-w-7xl px-6 py-8 sm:px-10">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
+        <Reveal delayMs={100}>
+          <div className="grid items-center gap-8 lg:grid-cols-12">
           <div className="overflow-hidden rounded-3xl border border-[#E2DFD4] bg-[#EAE7DC] lg:col-span-4">
             <img
               src="/images/meal-breakfast.jpg"
@@ -410,6 +418,7 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* Section 5: Why Choose HealthTrack */}
@@ -450,7 +459,8 @@ export default function LandingPage() {
 
       {/* Section 6: Bottom CTA Banner */}
       <section className="mx-auto max-w-7xl px-6 pb-12 sm:px-10">
-        <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-[#123B2E] to-[#194C3B] px-8 py-8 text-white sm:flex-row">
+        <Reveal delayMs={120}>
+          <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-[#123B2E] to-[#194C3B] px-8 py-8 text-white sm:flex-row">
           <div>
             <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
               Ready to start your journey?
@@ -468,6 +478,7 @@ export default function LandingPage() {
             <ArrowRight size={14} />
           </Link>
         </div>
+        </Reveal>
       </section>
 
       {/* Footer */}
