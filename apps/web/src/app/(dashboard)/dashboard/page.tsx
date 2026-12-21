@@ -1,13 +1,25 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import {
   Activity,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Droplets,
   Flame,
   Plus,
   Scale,
   Target,
 } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Alert } from "@/components/ui/alert";
 import { ProgressBar } from "@/components/ui/progress";
 
@@ -70,58 +82,251 @@ export default function DashboardPage() {
     month: "long",
     day: "numeric",
   });
+  const [calendarDate, setCalendarDate] = useState(new Date());
+
+  const prevMonth = () => {
+    setCalendarDate((d) => {
+      const next = new Date(d);
+      next.setMonth(next.getMonth() - 1);
+      return next;
+    });
+  };
+
+  const nextMonth = () => {
+    setCalendarDate((d) => {
+      const next = new Date(d);
+      next.setMonth(next.getMonth() + 1);
+      return next;
+    });
+  };
+
+  const monthLabel = calendarDate.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const firstDayOfMonth = new Date(
+    calendarDate.getFullYear(),
+    calendarDate.getMonth(),
+    1
+  );
+  const lastDate = new Date(
+    calendarDate.getFullYear(),
+    calendarDate.getMonth() + 1,
+    0
+  ).getDate();
+  const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+  const totalCells = startOffset + lastDate;
+  const weekCount = Math.ceil(totalCells / 7);
+  const calendarDays = [];
+  for (let i = 0; i < weekCount * 7; i++) {
+    const day = i - startOffset + 1;
+    calendarDays.push(day >= 1 && day <= lastDate ? day : null);
+  }
+
+  const today = new Date();
+
+  const isToday = (d: number) =>
+    d === today.getDate() &&
+    calendarDate.getMonth() === today.getMonth() &&
+    calendarDate.getFullYear() === today.getFullYear();
 
   return (
     <div className="space-y-8">
       {/* Editorial Hero Section */}
-      <section className="grid overflow-hidden rounded-2xl border border-[#E2DFD4] bg-white lg:grid-cols-12">
-        <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-7">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-[#777F77]">
-              {todayLabel}
-            </p>
-            <h1 className="font-editorial mt-2 text-3xl font-semibold leading-tight tracking-tight text-[#252B27] sm:text-4xl">
-              Nourish your day with{" "}
-              <span className="text-[#194C3B]">steady balance.</span>
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#777F77]">
-              You&apos;ve logged{" "}
-              <span className="tabular-nums font-semibold text-[#252B27]">
-                {DAILY_CALORIES.consumed.toLocaleString()} kcal
-              </span>{" "}
-              so far today, leaving{" "}
-              <span className="tabular-nums font-semibold text-[#194C3B]">
-                {remaining.toLocaleString()} kcal
-              </span>{" "}
-              in your daily budget.
-            </p>
-          </div>
+      <section className="grid grid-cols-1 gap-3 lg:grid-cols-3">
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link
-              href="/nutrition"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#194C3B] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#123B2E]"
-            >
-              <Plus size={16} />
-              Log a Meal
-            </Link>
-            <Link
-              href="/foods"
-              className="inline-flex items-center gap-2 rounded-lg border border-[#E2DFD4] bg-[#F6F4ED] px-4 py-2.5 text-sm font-medium text-[#252B27] transition-colors hover:bg-[#EAE7DC]"
-            >
-              Browse Foods
-            </Link>
-          </div>
-        </div>
-
-        <div className="relative min-h-[220px] bg-[#EAE7DC] lg:col-span-5">
+        {/* 1. Hero Card */}
+        <div className="relative h-[340px] overflow-hidden rounded-2xl">
           <img
             src="/images/hero-bowl.jpg"
             alt="Mediterranean grain bowl"
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
+
+          <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-8">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-white/75">
+                {todayLabel}
+              </p>
+
+              <h1 className="font-editorial mt-4 text-3xl font-semibold leading-tight text-white">
+                Nourish your day with{" "}
+                <span className="text-[#C5D9A8]">steady balance.</span>
+              </h1>
+
+              <p className="mt-4 text-sm leading-relaxed text-white/80">
+                You&apos;ve logged{" "}
+                <span className="font-semibold text-white">
+                  {DAILY_CALORIES.consumed.toLocaleString()} kcal
+                </span>{" "}
+                so far today, leaving{" "}
+                <span className="font-semibold text-[#C5D9A8]">
+                  {remaining.toLocaleString()} kcal
+                </span>{" "}
+                in your daily budget.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/nutrition"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#194C3B] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123B2E]"
+              >
+                <Plus size={16} />
+                Log a Meal
+              </Link>
+
+              <Link
+                href="/foods"
+                className="rounded-lg border border-white/40 bg-white/10 px-4 py-2.5 text-sm font-medium text-white backdrop-blur-sm hover:bg-white/20"
+              >
+                Browse Foods
+              </Link>
+            </div>
+          </div>
         </div>
+
+        {/* 2. Calendar Card */}
+        <div className="flex h-[340px] flex-col rounded-2xl border border-[#E2DFD4] bg-[#F6F4ED] p-5 overflow-hidden">
+          <div className="flex items-center justify-between shrink-0">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-[#777F77]">
+                Your schedule
+              </p>
+              <h2 className="font-editorial mt-2 text-2xl font-semibold text-[#252B27]">
+                Calendar
+              </h2>
+            </div>
+
+            <div className="flex gap-1 shrink-0">
+              <button
+                aria-label="Previous month"
+                onClick={prevMonth}
+                className="rounded-lg p-2 hover:bg-[#EAE7DC]"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                aria-label="Next month"
+                onClick={nextMonth}
+                className="rounded-lg p-2 hover:bg-[#EAE7DC]"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <span className="text-sm font-medium text-[#252B27]">
+              {monthLabel}
+            </span>
+          </div>
+
+          <div className="mt-2 flex-1 min-h-fit overflow-auto">
+            <div className="grid grid-cols-7 gap-y-3 text-center text-xs">
+              {["M", "T", "W", "T", "F", "S", "S"].map((day, i) => (
+                <span key={i} className="font-medium text-[#999D94]">
+                  {day}
+                </span>
+              ))}
+
+              {calendarDays.map((day, i) => (
+                <button
+                  key={i}
+                  className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors ${day === null
+                    ? "invisible"
+                    : isToday(day)
+                      ? "bg-[#194C3B] font-semibold text-white"
+                      : "text-[#454B43] hover:bg-[#E2DFD4]"
+                    }`}
+                >
+                  {day}
+                </button>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+        {/* 3. Calorie Trends Card */}
+        <div className="flex h-[340px] flex-col justify-center rounded-2xl border border-[#E2DFD4] bg-white p-5 overflow-hidden">
+          <div className="flex items-start justify-between shrink-0">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-[#777F77]">
+                Your progress
+              </p>
+              <h2 className="font-editorial mt-2 text-2xl font-semibold text-[#252B27]">
+                Calorie trends
+              </h2>
+            </div>
+            <div className="flex flex-row items-center justify-center gap-3 p-2">
+              <div className="flex shrink-0 items-center justify-center gap-2">
+                {["7D", "1M", "1Y"].map((period) => (
+                  <button
+                    key={period}
+                    className={`rounded-full px-4 py-2 text-xs font-medium transition-colors ${period === "7D"
+                      ? "bg-[#194C3B] text-white"
+                      : "bg-[#F6F4ED] text-[#777F77] hover:bg-[#EAE7DC]"
+                      }`}
+                  >
+                    {period}
+                  </button>
+                ))}
+              </div>
+              {/* <Activity size={20} className="shrink-0 text-[#194C3B]" /> */}
+            </div>
+          </div>
+
+          <div className="mt-5 shrink-0">
+            <p className="text-3xl font-semibold tabular-nums text-[#252B27]">
+              {DAILY_CALORIES.consumed.toLocaleString()}
+              <span className="ml-1 text-sm font-normal text-[#777F77]">
+                kcal
+              </span>
+            </p>
+            <p className="mt-1 text-xs text-[#777F77]">
+              Average daily intake
+            </p>
+          </div>
+
+
+
+          <div className="mt-4 flex-1 min-h-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={WEEKLY_CALORIES} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="calorieFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#194C3B" stopOpacity="0.2" />
+                    <stop offset="100%" stopColor="#194C3B" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="day"
+                  type="category"
+                  tick={{ fontSize: 10, fill: "#999D94" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis hide />
+                <Area
+                  type="monotone"
+                  dataKey="calories"
+                  fill="url(#calorieFill)"
+                  stroke="#194C3B"
+                  strokeWidth={2.5}
+                  dot={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+        </div>
+
       </section>
+
 
       {/* Contextual Alert */}
       <Alert variant="info" title="Hydration & Protein">
@@ -373,9 +578,8 @@ export default function DashboardPage() {
                   </span>
                   <div className="flex h-36 w-full items-end rounded-md bg-[#F6F4ED] p-1">
                     <div
-                      className={`w-full rounded-sm transition-all ${
-                        overTarget ? "bg-[#C46A4A]" : "bg-[#194C3B]"
-                      }`}
+                      className={`w-full rounded-sm transition-all ${overTarget ? "bg-[#C46A4A]" : "bg-[#194C3B]"
+                        }`}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
