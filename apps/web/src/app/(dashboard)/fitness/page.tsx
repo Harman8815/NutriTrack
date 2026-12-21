@@ -21,10 +21,7 @@ export default function FitnessPage() {
   const pct = Math.min(100, Math.round((consumedMl / DAILY_TARGET_ML) * 100));
 
   return (
-    <PageContainer
-      title="Water Tracking"
-      description="Stay hydrated throughout the day with quick-add logging."
-    >
+    <PageContainer>
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>

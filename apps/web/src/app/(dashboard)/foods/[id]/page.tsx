@@ -139,10 +139,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
 
   if (!food) {
     return (
-      <PageContainer
-        title="Food Not Found"
-        description="The food entry you are looking for does not exist."
-      >
+      <PageContainer>
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <Button asChild>
             <Link href="/foods">Back to Food Database</Link>
@@ -153,10 +150,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
   }
 
   return (
-    <PageContainer
-      title={food.name}
-      description={`${food.category} • ${food.servingSize} ${food.servingUnit}`}
-    >
+    <PageContainer>
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left: Food header */}
         <div className="lg:col-span-1">

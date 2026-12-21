@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Calendar, Menu, Plus, User } from "lucide-react";
+import { Bell, Calendar, ChevronRight, Menu, Plus, User } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -47,10 +48,32 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
           <Menu size={18} />
         </button>
 
-        <div>
-          <h2 className="text-base font-semibold tracking-tight text-[#1C1F1D] sm:text-lg">
+        {/* Breadcrumbs + page title */}
+        <div className={cn("flex items-center gap-2", pathname === "/dashboard" ? "ml-1" : "")}>
+          {pathname !== "/dashboard" && (
+            <>
+              <Link
+                href="/dashboard"
+                className="text-xs text-[#636B66] hover:text-[#194C3B] transition-colors sm:hidden md:inline"
+              >
+                Dashboard
+              </Link>
+              <ChevronRight
+                size={11}
+                className="text-[#999D94] hidden sm:inline"
+              />
+            </>
+          )}
+          <span
+            className={cn(
+              "font-semibold text-[#1C1F1D] tracking-tight",
+              pathname === "/dashboard"
+                ? "text-base sm:text-lg"
+                : "text-xs sm:text-base md:text-sm",
+            )}
+          >
             {pageTitle}
-          </h2>
+          </span>
         </div>
       </div>
 

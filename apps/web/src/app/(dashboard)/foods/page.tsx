@@ -126,8 +126,6 @@ export default function FoodsPage() {
 
   return (
     <PageContainer
-      title="Food Database"
-      description="Search nutritional profiles, serving sizes, and macronutrient breakdowns."
       actions={
         <Link
           href="/nutrition"

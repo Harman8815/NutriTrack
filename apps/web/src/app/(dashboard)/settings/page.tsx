@@ -24,10 +24,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <PageContainer
-      title="Settings & Profile"
-      description="Manage your personal details, measurement units, and nutrition targets."
-    >
+    <PageContainer>
       <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>

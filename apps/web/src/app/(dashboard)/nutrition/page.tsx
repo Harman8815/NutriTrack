@@ -219,10 +219,7 @@ export default function Nutrition() {
   }, []);
 
   return (
-    <PageContainer
-      title="Daily Meal Consumption"
-      description="Track and manage your daily food intake across meals."
-    >
+    <PageContainer>
       <MealLog
         entries={entries}
         foods={MOCK_FOODS}

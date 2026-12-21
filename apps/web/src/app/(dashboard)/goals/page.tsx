@@ -64,10 +64,7 @@ export default function Goals() {
   };
 
   return (
-    <PageContainer
-      title="Nutrition Goals"
-      description="View and update your daily calorie and macronutrient targets."
-    >
+    <PageContainer>
       <div className="space-y-8">
         <section className="rounded-xl border border-gray-200 bg-white p-6">
           <div className="flex items-center justify-between mb-6">

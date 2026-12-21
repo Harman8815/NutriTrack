@@ -44,10 +44,7 @@ export default function HealthPage() {
   const latest = records[0]?.weight ?? 74.2;
 
   return (
-    <PageContainer
-      title="Weight Tracking"
-      description="Monitor your body weight trend and log new measurements."
-    >
+    <PageContainer>
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>

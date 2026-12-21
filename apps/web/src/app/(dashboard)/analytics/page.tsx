@@ -75,8 +75,6 @@ export default function AnalyticsPage() {
 
   return (
     <PageContainer
-      title="Nutrition Analytics"
-      description="Calorie trends, macronutrient distribution, and target adherence."
       actions={
         <div className="inline-flex rounded-lg border border-[#E5E1D8] bg-white p-1">
           {(["daily", "weekly", "monthly"] as const).map((item) => (
