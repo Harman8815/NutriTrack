@@ -25,7 +25,7 @@ export default function MealEntryItem({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 p-4 rounded-lg border border-gray-100 bg-white hover:border-emerald-200 hover:bg-emerald-50 transition-colors",
+        "flex items-center justify-between gap-3 p-4 rounded-lg border border-gray-100 bg-card hover:border-emerald-200 hover:bg-emerald-50 transition-colors",
         entry.mealType === "breakfast" && "border-emerald-50",
         entry.mealType === "lunch" && "border-blue-50",
         entry.mealType === "dinner" && "border-purple-50",

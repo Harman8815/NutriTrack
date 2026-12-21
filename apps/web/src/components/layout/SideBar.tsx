@@ -4,114 +4,216 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  HeartPulse,
+  Utensils,
   Apple,
-  Dumbbell,
-  Activity,
+  Bookmark,
   ChartNoAxesCombined,
+  Scale,
+  Droplets,
+  Activity,
+  User,
   Target,
   Settings,
-  LogOut,
-  Heart,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+  Leaf,
 } from "lucide-react";
 
-const navigation = [
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const navigation: NavGroup[] = [
   {
-    title: "OVERVIEW",
+    title: "Overview",
     items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
   },
   {
-    title: "HEALTH MANAGEMENT",
+    title: "Nutrition",
     items: [
-      { label: "Health", href: "/health", icon: HeartPulse },
-      { label: "Nutrition", href: "/nutrition", icon: Apple },
-      { label: "Foods", href: "/foods", icon: LayoutDashboard },
-      { label: "Fitness", href: "/fitness", icon: Dumbbell },
-      { label: "Activity", href: "/activity", icon: Activity },
+      { label: "Daily Meal Log", href: "/nutrition", icon: Utensils },
+      { label: "Food Database", href: "/foods", icon: Apple },
+      { label: "Saved Meals", href: "/foods?filter=saved", icon: Bookmark },
     ],
   },
   {
-    title: "INSIGHTS",
+    title: "Tracking",
     items: [
-      { label: "Analytics", href: "/analytics", icon: ChartNoAxesCombined },
-      { label: "Goals", href: "/goals", icon: Target },
+      { label: "Nutrition Analytics", href: "/analytics", icon: ChartNoAxesCombined },
+      { label: "Weight Tracking", href: "/health", icon: Scale },
+      { label: "Water Tracking", href: "/fitness", icon: Droplets },
+      { label: "Activity Tracking", href: "/activity", icon: Activity },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { label: "Profile", href: "/settings?tab=profile", icon: User },
+      { label: "Health Goals", href: "/goals", icon: Target },
+      { label: "Settings", href: "/settings", icon: Settings },
     ],
   },
 ];
 
-export default function Sidebar() {
+interface SideBarProps {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+export default function SideBar({
+  collapsed,
+  onToggleCollapse,
+  mobileOpen,
+  onCloseMobile,
+}: SideBarProps) {
   const pathname = usePathname();
 
+  const isActive = (href: string) => {
+    const baseHref = href.split("?")[0];
+    if (baseHref === "/dashboard") return pathname === "/dashboard";
+    if (href.includes("?")) return false;
+    return pathname === baseHref || pathname.startsWith(`${baseHref}/`);
+  };
+
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white">
-      {/* Brand */}
-      <Link
-        href="/"
-        className="flex h-16 items-center gap-3 border-b border-gray-100 px-6"
+    <>
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-[#1C1F1D]/30 backdrop-blur-[1px] lg:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2DFD4] bg-[#FFFFFF] transition-all duration-200 ${
+          collapsed ? "w-[76px]" : "w-64"
+        } ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
       >
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
-          <Heart size={20} />
-        </div>
-        <span className="text-lg font-bold tracking-tight">
-          Health<span className="text-emerald-600">Track</span>
-        </span>
-      </Link>
-
-      {/* Navigation */}
-      <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7">
-        {navigation.map((group) => (
-          <div key={group.title}>
-            <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.15em] text-gray-400">
-              {group.title}
-            </p>
-
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const active = pathname === item.href;
-                const Icon = item.icon;
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                      active
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-                    }`}
-                  >
-                    <Icon size={18} strokeWidth={1.8} />
-                    {item.label}
-                  </Link>
-                );
-              })}
+        {/* Brand Header */}
+        <div className="flex h-16 items-center justify-between border-b border-[#E5E1D8] px-4">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2.5 overflow-hidden"
+            onClick={onCloseMobile}
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#194C3B] text-white">
+              <Leaf size={18} strokeWidth={2} />
             </div>
-          </div>
-        ))}
-      </nav>
+            {!collapsed && (
+              <div className="flex flex-col leading-none">
+                <span className="font-editorial text-[16px] font-semibold tracking-tight text-[#252B27]">
+                  HealthTrack
+                </span>
+                <span className="mt-0.5 text-[11px] font-medium text-[#777F77]">
+                  Organic Wellness
+                </span>
+              </div>
+            )}
+          </Link>
 
-      {/* Bottom navigation */}
-      <div className="space-y-2 border-t border-gray-100 p-4">
-        <Link
-          href="/settings"
-          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-            pathname === "/settings"
-              ? "bg-emerald-50 text-emerald-700"
-              : "text-gray-500 hover:bg-gray-50"
-          }`}
-        >
-          <Settings size={18} />
-          Settings
-        </Link>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden rounded-md p-1.5 text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D] lg:inline-flex"
+          >
+            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
 
-        <Link
-          href="/login"
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-500 hover:bg-gray-50 hover:text-red-600"
-        >
-          <LogOut size={18} />
-          Sign out
-        </Link>
-      </div>
-    </aside>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation"
+            className="rounded-md p-1.5 text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D] lg:hidden"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+          {navigation.map((group) => (
+            <div key={group.title}>
+              {!collapsed ? (
+                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#8C948E]">
+                  {group.title}
+                </p>
+              ) : (
+                <div className="mx-auto mb-2 h-px w-6 bg-[#E5E1D8]" />
+              )}
+
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active = isActive(item.href);
+                  const Icon = item.icon;
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onCloseMobile}
+                      title={collapsed ? item.label : undefined}
+                      className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
+                        active
+                          ? "bg-[#E9EEE5] text-[#194C3B]"
+                          : "text-[#777F77] hover:bg-[#F6F4ED] hover:text-[#252B27]"
+                      } ${collapsed ? "justify-center px-2" : ""}`}
+                    >
+                      <Icon
+                        size={18}
+                        strokeWidth={active ? 2 : 1.75}
+                        className={
+                          active
+                            ? "shrink-0 text-[#1B4332]"
+                            : "shrink-0 text-[#636B66] group-hover:text-[#1C1F1D]"
+                        }
+                      />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Account Footer */}
+        <div className="border-t border-[#E5E1D8] p-3">
+          <Link
+            href="/settings"
+            onClick={onCloseMobile}
+            className={`flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-[#F4F1EA] ${
+              collapsed ? "justify-center" : ""
+            }`}
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B4332] text-xs font-semibold text-white">
+              H
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-[#1C1F1D]">
+                  My Account
+                </p>
+                <p className="truncate text-xs text-[#636B66]">Personal Plan</p>
+              </div>
+            )}
+          </Link>
+        </div>
+      </aside>
+    </>
   );
 }

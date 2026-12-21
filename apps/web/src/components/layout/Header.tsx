@@ -1,38 +1,139 @@
 "use client";
 
-import { Bell, Search } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Bell, Calendar, ChevronRight, Menu, Plus, User } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-export default function Header() {
+const PAGE_TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/nutrition": "Daily Meal Log",
+  "/foods": "Food Database",
+  "/analytics": "Nutrition Analytics",
+  "/health": "Weight Tracking",
+  "/fitness": "Water Tracking",
+  "/activity": "Activity Tracking",
+  "/goals": "Health Goals",
+  "/settings": "Settings & Profile",
+};
+
+interface HeaderProps {
+  onOpenMobileMenu: () => void;
+}
+
+export default function Header({ onOpenMobileMenu }: HeaderProps) {
+  const pathname = usePathname();
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const pageTitle =
+    PAGE_TITLES[pathname] ??
+    (pathname.startsWith("/foods/") ? "Food Details" : "HealthTrack");
+
+  const todayFormatted = new Date().toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200 bg-white/90 px-8 backdrop-blur">
-      <div className="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2">
-        <Search size={17} className="text-gray-400" />
-        <input
-          type="search"
-          placeholder="Search..."
-          className="w-48 bg-transparent text-sm outline-none placeholder:text-gray-400"
-        />
-      </div>
-
-      <div className="flex items-center gap-5">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E2DFD4] bg-[#F6F4ED]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+      <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label="Notifications"
-          className="relative text-gray-500 hover:text-gray-900"
+          onClick={onOpenMobileMenu}
+          aria-label="Open navigation menu"
+          className="inline-flex rounded-lg border border-[#E5E1D8] bg-white p-2 text-[#1C1F1D] transition-colors hover:bg-[#F4F1EA] lg:hidden"
         >
-          <Bell size={20} />
-          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-emerald-500" />
+          <Menu size={18} />
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
-            H
-          </div>
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold text-gray-900">My Account</p>
-            <p className="text-xs text-gray-400">Personal Profile</p>
-          </div>
+        {/* Breadcrumbs + page title */}
+        <div className={cn("flex items-center gap-2", pathname === "/dashboard" ? "ml-1" : "")}>
+          {pathname !== "/dashboard" && (
+            <>
+              <Link
+                href="/dashboard"
+                className="text-xs text-[#636B66] hover:text-[#194C3B] transition-colors sm:hidden md:inline"
+              >
+                Dashboard
+              </Link>
+              <ChevronRight
+                size={11}
+                className="text-[#999D94] hidden sm:inline"
+              />
+            </>
+          )}
+          <span
+            className={cn(
+              "font-semibold text-[#1C1F1D] tracking-tight",
+              pathname === "/dashboard"
+                ? "text-base sm:text-lg"
+                : "text-xs sm:text-base md:text-sm",
+            )}
+          >
+            {pageTitle}
+          </span>
         </div>
+      </div>
+
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Date Pill */}
+        <div className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
+          <Calendar size={14} className="text-[#52796F]" />
+          <span>{todayFormatted}</span>
+        </div>
+
+        {/* Quick Log Meal */}
+        <Link
+          href="/nutrition"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#194C3B] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#123B2E] sm:text-sm"
+        >
+          <Plus size={15} />
+          <span className="hidden sm:inline">Log Meal</span>
+        </Link>
+
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowNotifications((prev) => !prev)}
+            aria-label="Notifications"
+            className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D]"
+          >
+            <Bell size={17} />
+            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#B5C942]" />
+          </button>
+
+          {showNotifications && (
+            <div className="absolute right-0 mt-2 w-72 rounded-xl border border-[#E5E1D8] bg-white p-4 shadow-lg">
+              <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#636B66]">
+                  Notifications
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowNotifications(false)}
+                  className="text-xs text-[#52796F] hover:underline"
+                >
+                  Close
+                </button>
+              </div>
+              <p className="py-4 text-center text-xs text-[#636B66]">
+                You are all caught up for today.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Profile */}
+        <Link
+          href="/settings"
+          aria-label="Account settings"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#1B4332] transition-colors hover:bg-[#E8F0EB]"
+        >
+          <User size={17} />
+        </Link>
       </div>
     </header>
   );

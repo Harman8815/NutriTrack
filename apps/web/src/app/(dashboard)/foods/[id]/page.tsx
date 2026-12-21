@@ -139,10 +139,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
 
   if (!food) {
     return (
-      <PageContainer
-        title="Food Not Found"
-        description="The food entry you are looking for does not exist."
-      >
+      <PageContainer>
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <Button asChild>
             <Link href="/foods">Back to Food Database</Link>
@@ -153,14 +150,11 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
   }
 
   return (
-    <PageContainer
-      title={food.name}
-      description={`${food.category} • ${food.servingSize} ${food.servingUnit}`}
-    >
+    <PageContainer>
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left: Food header */}
         <div className="lg:col-span-1">
-          <div className="rounded-xl border border-gray-100 bg-white p-6">
+          <div className="rounded-xl border border-gray-100 bg-card p-6">
             <div className="flex items-center gap-4 mb-6">
               <span className="text-4xl">{food.icon}</span>
               <div>
@@ -202,7 +196,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
         {/* Right: Nutrition & macros */}
         <div className="lg:col-span-2">
           {/* Nutritional Information */}
-          <section className="rounded-xl border border-gray-100 bg-white p-6">
+          <section className="rounded-xl border border-gray-100 bg-card p-6">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-gray-900">
                 Nutritional Information
@@ -236,7 +230,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
           </section>
 
           {/* Macros section */}
-          <section className="rounded-xl border border-gray-100 bg-white p-6">
+          <section className="rounded-xl border border-gray-100 bg-card p-6">
             <div className="mb-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
                 Macronutrients
@@ -279,7 +273,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
           </section>
 
           {/* Additional properties with placeholder content */}
-          <section className="rounded-xl border border-gray-100 bg-white p-6">
+          <section className="rounded-xl border border-gray-100 bg-card p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">
               Additional Information
             </h3>

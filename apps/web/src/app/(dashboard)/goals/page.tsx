@@ -64,12 +64,9 @@ export default function Goals() {
   };
 
   return (
-    <PageContainer
-      title="Nutrition Goals"
-      description="View and update your daily calorie and macronutrient targets."
-    >
+    <PageContainer>
       <div className="space-y-8">
-        <section className="rounded-xl border border-gray-200 bg-white p-6">
+        <section className="rounded-xl border border-gray-200 bg-card p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="font-semibold">Daily Targets</h2>
@@ -91,7 +88,7 @@ export default function Goals() {
             {GOAL_FIELDS.map((field) => (
               <div
                 key={field.label}
-                className="flex items-center gap-4 p-4 rounded-lg border border-gray-100 bg-white"
+                className="flex items-center gap-4 p-4 rounded-lg border border-gray-100 bg-card"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg {field.color}20 text-[field.color.slice(4,-3)]-600">
                   <field.icon size={18} />
@@ -129,7 +126,7 @@ export default function Goals() {
         </section>
 
         {!editing && (
-          <section className="rounded-xl border border-gray-200 bg-white p-6">
+          <section className="rounded-xl border border-gray-200 bg-card p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">
               How targets are used
             </h3>
