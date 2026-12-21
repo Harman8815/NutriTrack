@@ -430,19 +430,20 @@ export default function MealLog({
                   })}
                 </div>
               </div>
-
-              {/* View more history */}
-              <div className="mt-6 flex justify-end">
-                <Link
-                  href="/nutrition/history"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DFD3] bg-white px-4 py-2 text-sm font-medium text-[#194B38] transition-colors hover:bg-[#F0F4EC]"
-                >
-                  <CalendarDays size={14} className="mr-1" />
-                  View more history
-                </Link>
-              </div>
             </div>
-          )}
+            )
+          }
+
+          {/* View more history */}
+          <div className="mt-6 flex justify-end">
+            <Link
+              href="/nutrition/history"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DFD3] bg-card px-4 py-2 text-sm font-medium text-[#194B38] transition-colors hover:bg-[#F0F4EC]"
+            >
+              <CalendarDays size={14} className="mr-1" />
+              View more history
+            </Link>
+          </div>
         </section>
 
         {/* Right Sidebar */}
