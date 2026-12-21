@@ -2,10 +2,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   CalendarDays,
   ChevronRight,
   Clock,
+  Eye,
   Flame,
   Leaf,
   Plus,
@@ -78,6 +80,7 @@ export default function MealLog({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] =
     useState<MealEntry | null>(null);
+  const [previewEntry, setPreviewEntry] = useState<MealEntry | null>(null);
 
   const grouped = useMemo(() => {
     return entries.reduce<Record<string, Record<MealType, MealEntry[]>>>(
@@ -119,6 +122,16 @@ export default function MealLog({
     .filter((entry) => entry.date === today)
     .reduce((sum, entry) => sum + entry.calories, 0);
 
+  const todayEntries = entries.filter((entry) => entry.date === today);
+
+  const todayGrouped = MEAL_TYPES.reduce<Record<MealType, MealEntry[]>>(
+    (acc, type) => {
+      acc[type] = todayEntries.filter((entry) => entry.mealType === type);
+      return acc;
+    },
+    { breakfast: [], lunch: [], dinner: [], snack: [] },
+  );
+
   const openAddDialog = () => {
     setEditingEntry(null);
     setDialogOpen(true);
@@ -126,6 +139,11 @@ export default function MealLog({
 
   const handleEdit = (entry: MealEntry) => {
     setEditingEntry(entry);
+    setDialogOpen(true);
+  };
+
+  const handlePreview = (entry: MealEntry) => {
+    setPreviewEntry(entry);
     setDialogOpen(true);
   };
 
@@ -257,19 +275,18 @@ export default function MealLog({
             </Button>
           </div> */}
 
-          {sortedDates.length === 0 ? (
+          {todayEntries.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
               <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-[#EDF2E8] text-[#315C43]">
                 <Utensils size={28} />
               </div>
 
               <h3 className="font-serif text-xl font-semibold text-[#193C2D]">
-                Your food journal starts here
+                No meals logged today
               </h3>
 
               <p className="mt-2 max-w-xs text-sm text-gray-500">
-                Log your first meal and start keeping track
-                of your daily nutrition.
+                Log your first meal to start tracking today&apos;s nutrition.
               </p>
 
               <Button onClick={openAddDialog} className="mt-5 rounded-full">
@@ -279,160 +296,151 @@ export default function MealLog({
             </div>
           ) : (
             <div className="divide-y divide-[#EFEEE8]">
+              <div>
+                <div className="flex items-center justify-between gap-3 bg-[#F8F8F3] px-5 py-3">
+                  <div>
+                    <h4 className="text-sm font-semibold text-[#263B2F]">
+                      Today
+                    </h4>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      {todayEntries.length} food entries
+                    </p>
+                  </div>
 
-              {sortedDates.map((date) => {
-                const meals = grouped[date];
-                const dateEntries = MEAL_TYPES.flatMap(
-                  (type) => meals[type]
-                );
+                  <span className="rounded-full bg-[#E7F1E6] px-3 py-1 text-xs font-semibold text-[#24583E]">
+                    {todayCalories.toLocaleString()} kcal
+                  </span>
+                </div>
 
-                const dateTotal = dateEntries.reduce(
-                  (sum, entry) => sum + entry.calories,
-                  0
-                );
+                {/* Meal Sections */}
+                <div className="px-4 sm:px-5">
+                  {MEAL_TYPES.map((mealType) => {
+                    const mealEntries = todayGrouped[mealType];
 
-                const formattedDate = new Date(
-                  `${date}T00:00:00`
-                ).toLocaleDateString(undefined, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                });
+                    if (!mealEntries.length) return null;
 
-                return (
-                  <div key={date}>
+                    const config = MEAL_CONFIG[mealType];
 
-                    {/* Date Header */}
-                    <div className="flex items-center justify-between gap-3 bg-[#F8F8F3] px-5 py-3">
-                      <div>
-                        <h4 className="text-sm font-semibold text-[#263B2F]">
-                          {formattedDate}
-                        </h4>
-                        <p className="mt-0.5 text-xs text-gray-500">
-                          {dateEntries.length} food entries
-                        </p>
-                      </div>
+                    const mealTotal = mealEntries.reduce(
+                      (sum, entry) => sum + entry.calories,
+                      0,
+                    );
 
-                      <span className="rounded-full bg-[#E7F1E6] px-3 py-1 text-xs font-semibold text-[#24583E]">
-                        {dateTotal.toLocaleString()} kcal
-                      </span>
-                    </div>
+                    return (
+                      <div
+                        key={mealType}
+                        className="border-b border-[#F0EFE9] py-3 last:border-0"
+                      >
 
-                    {/* Meal Sections */}
-                    <div className="px-4 sm:px-5">
+                        {/* Meal Heading */}
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}>
+                            {config.icon}
+                          </span>
 
-                      {MEAL_TYPES.map((mealType) => {
-                        const mealEntries = meals[mealType];
+                          <div>
+                            <h5 className="text-sm font-semibold text-[#263B2F]">
+                              {config.label}
+                            </h5>
+                            <p className="text-[11px] text-gray-400">
+                              {config.time}
+                            </p>
+                          </div>
 
-                        if (!mealEntries.length) return null;
+                          <div className="ml-auto flex items-center gap-2">
+                            <span className="rounded-full bg-[#F1F3E9] px-3 py-1 text-xs font-semibold text-[#315C43]">
+                              {mealTotal} kcal
+                            </span>
+                          </div>
+                        </div>
 
-                        const config = MEAL_CONFIG[mealType];
+                        {/* Food Entries */}
+                        <div className="ml-2 space-y-1 sm:ml-10">
+                          {mealEntries.map((entry) => (
+                            <div
+                              key={entry.id}
+                              className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#F8F8F3]"
+                            >
+                              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F0F1E8] text-[#527054]">
+                                <Utensils size={16} />
+                              </div>
 
-                        const mealTotal = mealEntries.reduce(
-                          (sum, entry) => sum + entry.calories,
-                          0
-                        );
-
-                        return (
-                          <div
-                            key={mealType}
-                            className="border-b border-[#F0EFE9] py-3 last:border-0"
-                          >
-
-                            {/* Meal Heading */}
-                            <div className="mb-2 flex items-center gap-2">
-                              <span className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}>
-                                {config.icon}
-                              </span>
-
-                              <div>
-                                <h5 className="text-sm font-semibold text-[#263B2F]">
-                                  {config.label}
-                                </h5>
-                                <p className="text-[11px] text-gray-400">
-                                  {config.time}
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-[#27382E]">
+                                  <FoodName
+                                    entry={entry}
+                                    foods={foods}
+                                  />
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                  {entry.quantity} g serving
                                 </p>
                               </div>
 
-                              <div className="ml-auto flex items-center gap-2">
-                                <span className="rounded-full bg-[#F1F3E9] px-3 py-1 text-xs font-semibold text-[#315C43]">
-                                  {mealTotal} kcal
-                                </span>
+                              <div className="shrink-0 text-right">
+                                <p className="text-sm font-semibold text-[#263B2F]">
+                                  {entry.calories} kcal
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handlePreview(entry)}
+                                  aria-label="Preview meal entry"
+                                  className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
+                                >
+                                  <Eye size={14} />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleEdit(entry)}
+                                  aria-label="Edit food entry"
+                                  className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
+                                >
+                                  <Pencil size={14} />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteEntry(entry.id)}
+                                  aria-label="Delete food entry"
+                                  className="rounded-md p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
                               </div>
                             </div>
+                          ))}
+                        </div>
 
-                            {/* Food Entries */}
-                            <div className="ml-2 space-y-1 sm:ml-10">
-                              {mealEntries.map((entry) => (
-                                <div
-                                  key={entry.id}
-                                  className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#F8F8F3]"
-                                >
-                                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F0F1E8] text-[#527054]">
-                                    <Utensils size={16} />
-                                  </div>
+                        {/* Add Food */}
+                        <button
+                          type="button"
+                          onClick={openAddDialog}
+                          className="bg-[#F1F0DF] w-full ml-12 mt-1 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-[#54734D] transition-colors hover:bg-[#F0F4E9]"
+                        >
+                          <Plus size={14} />
+                          Add food item
+                        </button>
 
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium text-[#27382E]">
-                                      <FoodName
-                                        entry={entry}
-                                        foods={foods}
-                                      />
-                                    </p>
-                                    <p className="text-xs text-gray-400">
-                                      {entry.quantity} g serving
-                                    </p>
-                                  </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-                                  <div className="shrink-0 text-right">
-                                    <p className="text-sm font-semibold text-[#263B2F]">
-                                      {entry.calories} kcal
-                                    </p>
-                                  </div>
-
-                                  <div className="flex items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleEdit(entry)}
-                                      aria-label="Edit food entry"
-                                      className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
-                                    >
-                                      <Pencil size={14} />
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => onDeleteEntry(entry.id)}
-                                      aria-label="Delete food entry"
-                                      className="rounded-md p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Add Food */}
-                            <button
-                              type="button"
-                              onClick={openAddDialog}
-                              className="bg-[#F1F0DF] w-full ml-12 mt-1 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-[#54734D] transition-colors hover:bg-[#F0F4E9]"
-                            >
-                              <Plus size={14} />
-                              Add food item
-                            </button>
-
-                          </div>
-                        );
-                      })}
-
-                    </div>
-                  </div>
-                );
-              })}
-
+              {/* View more history */}
+              <div className="mt-6 flex justify-end">
+                <Link
+                  href="/nutrition/history"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DFD3] bg-white px-4 py-2 text-sm font-medium text-[#194B38] transition-colors hover:bg-[#F0F4EC]"
+                >
+                  <CalendarDays size={14} className="mr-1" />
+                  View more history
+                </Link>
+              </div>
             </div>
           )}
         </section>
@@ -532,11 +540,15 @@ export default function MealLog({
         open={dialogOpen}
         onOpenChange={(open) => {
           setDialogOpen(open);
-          if (!open) setEditingEntry(null);
+          if (!open) {
+            setEditingEntry(null);
+            setPreviewEntry(null);
+          }
         }}
         foods={foods}
         onSave={handleSave}
         editingEntry={editingEntry}
+        viewEntry={previewEntry}
       />
 
     </div>
