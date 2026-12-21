@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 
 export default function Overview() {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6 lg:col-span-2">
+    <div className="rounded-xl border border-gray-200 bg-card p-6 lg:col-span-2">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-semibold">Health Overview</h2>

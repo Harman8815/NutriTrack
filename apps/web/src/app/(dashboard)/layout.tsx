@@ -28,7 +28,7 @@ export default function DashboardLayout({
       >
         <Header onOpenMobileMenu={() => setMobileOpen(true)} />
 
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 bg-[#F9F3E7]">
           {children}
         </main>
       </div>

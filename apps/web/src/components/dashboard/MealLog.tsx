@@ -234,9 +234,9 @@ export default function MealLog({
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1fr_290px]">
 
         {/* Meal Journal */}
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E7DD] bg-white">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E7DD] bg-card">
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEEE8] px-5 py-4">
+          {/* <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEEE8] px-5 py-4">
             <div>
               <h3 className="font-serif text-xl font-semibold text-[#193C2D]">
                 Your food diary
@@ -255,7 +255,7 @@ export default function MealLog({
               <Plus size={15} className="mr-1" />
               Add food
             </Button>
-          </div>
+          </div> */}
 
           {sortedDates.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
@@ -418,7 +418,7 @@ export default function MealLog({
                             <button
                               type="button"
                               onClick={openAddDialog}
-                              className="ml-12 mt-1 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-[#54734D] transition-colors hover:bg-[#F0F4E9]"
+                              className="bg-[#F1F0DF] w-full ml-12 mt-1 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-[#54734D] transition-colors hover:bg-[#F0F4E9]"
                             >
                               <Plus size={14} />
                               Add food item
@@ -441,7 +441,7 @@ export default function MealLog({
         <aside className="space-y-4">
 
           {/* Daily Summary */}
-          <div className="rounded-2xl border border-[#E9E7DD] bg-white p-5">
+          <div className="rounded-2xl border border-[#E9E7DD] bg-card p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-serif text-lg font-semibold text-[#193C2D]">
                 Nutrition summary
@@ -565,7 +565,7 @@ function StatCard({
   progressMax?: number;
 }) {
   return (
-    <div className="rounded-xl border border-[#E9E7DD] bg-white p-4 transition-shadow hover:shadow-sm">
+    <div className="rounded-xl border border-[#E9E7DD] bg-card p-4 transition-shadow hover:shadow-sm">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-gray-500">
           {label}

@@ -10,7 +10,7 @@ export default function PageContainer({
   children,
 }: PageContainerProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 ">
       {actions && (
         <div className="flex justify-end">
           <div className="flex items-center gap-2.5">{actions}</div>

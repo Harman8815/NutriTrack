@@ -4,6 +4,7 @@
   --bg-cream: #f6f4ed;
   --bg-beige: #eae7dc;
   --bg-white: #ffffff;
+  --bg-card: #fcf7f2;
 
   --text-charcoal: #252b27;
   --text-muted: #777f77;
@@ -24,6 +25,7 @@
 @theme inline {
   --color-background: var(--bg-cream);
   --color-foreground: var(--text-charcoal);
+  --color-card: var(--bg-card);
   --font-serif: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;

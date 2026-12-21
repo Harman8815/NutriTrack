@@ -252,7 +252,7 @@ export default function DashboardPage() {
         </div>
 
         {/* 3. Calorie Trends Card */}
-        <div className="flex h-[340px] flex-col justify-center rounded-2xl border border-[#E2DFD4] bg-white p-5 overflow-hidden">
+        <div className="flex h-[340px] flex-col justify-center rounded-2xl border border-[#E2DFD4] bg-card p-5 overflow-hidden">
           <div className="flex items-start justify-between shrink-0">
             <div>
               <p className="text-xs font-medium uppercase tracking-widest text-[#777F77]">
@@ -337,7 +337,7 @@ export default function DashboardPage() {
       {/* Asymmetric Nutrition Overview + Varied Supporting Widgets */}
       <section className="grid gap-6 lg:grid-cols-12">
         {/* Expressive Horizontal Nutrition Panel */}
-        <div className="rounded-2xl border border-[#E2DFD4] bg-white p-6 lg:col-span-7">
+        <div className="rounded-2xl border border-[#E2DFD4] bg-card p-6 lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-[#EAE7DC] pb-4">
             <div>
               <h2 className="font-editorial text-xl font-semibold text-[#252B27]">
@@ -436,7 +436,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E2DFD4] bg-white p-5">
+            <div className="rounded-2xl border border-[#E2DFD4] bg-card p-5">
               <div className="flex items-center justify-between text-[#777F77]">
                 <span className="text-xs font-medium">Current Weight</span>
                 <Scale size={16} />
@@ -454,7 +454,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-5">
+          <div className="flex flex-1 items-center justify-between rounded-2xl border border-[#E2DFD4] bg-card p-5">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs font-medium text-[#777F77]">
                 <Activity size={15} className="text-[#194C3B]" />
@@ -496,7 +496,7 @@ export default function DashboardPage() {
       {/* Food-Journal Meal Diary & Weekly Trend */}
       <section className="grid gap-6 lg:grid-cols-12">
         {/* Meal Diary */}
-        <div className="rounded-2xl border border-[#E2DFD4] bg-white p-6 lg:col-span-7">
+        <div className="rounded-2xl border border-[#E2DFD4] bg-card p-6 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-[#EAE7DC] pb-4">
             <div>
               <h2 className="font-editorial text-xl font-semibold text-[#252B27]">
@@ -547,7 +547,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Weekly Calorie Trend */}
-        <div className="rounded-2xl border border-[#E2DFD4] bg-white p-6 lg:col-span-5">
+        <div className="rounded-2xl border border-[#E2DFD4] bg-card p-6 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-[#EAE7DC] pb-4">
             <div>
               <h2 className="font-editorial text-xl font-semibold text-[#252B27]">
