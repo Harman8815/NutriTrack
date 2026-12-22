@@ -363,13 +363,44 @@ export async function updateProfileApi(body: Partial<UserProfile>): Promise<User
 export async function getGoalsApi(): Promise<NutritionGoals> {
   const res = await get("/goals/");
   if (!res.ok) throw new Error(res.data?.message || "Failed to load goals");
-  return res.data as NutritionGoals;
+  const data = res.data as {
+    daily_calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+  };
+  return {
+    id: "",
+    userId: "",
+    calories: data.daily_calories ?? 0,
+    protein: data.protein_g ?? 0,
+    carbs: data.carbs_g ?? 0,
+    fat: data.fat_g ?? 0,
+  };
 }
 
 export async function updateGoalsApi(body: Partial<NutritionGoals>): Promise<NutritionGoals> {
-  const res = await patch("/goals/", body);
+  const res = await patch("/goals/", {
+    daily_calories: body.calories,
+    protein_g: body.protein,
+    carbs_g: body.carbs,
+    fat_g: body.fat,
+  });
   if (!res.ok) throw new Error(res.data?.message || "Failed to update goals");
-  return res.data as NutritionGoals;
+  const data = res.data as {
+    daily_calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+  };
+  return {
+    id: "",
+    userId: "",
+    calories: data.daily_calories ?? 0,
+    protein: data.protein_g ?? 0,
+    carbs: data.carbs_g ?? 0,
+    fat: data.fat_g ?? 0,
+  };
 }
 
 export interface DailySummaryResponse {

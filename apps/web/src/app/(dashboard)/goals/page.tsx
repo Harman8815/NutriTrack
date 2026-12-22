@@ -1,19 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
-import { NutritionGoals } from "@/types/index";
 import { Button } from "@/components/ui/button";
 import { Target, Flame, Zap, Activity } from "lucide-react";
-
-const MOCK_GOALS: NutritionGoals = {
-  id: "g1",
-  userId: "u1",
-  calories: 2800,
-  protein: 160,
-  carbs: 320,
-  fat: 80,
-};
+import { getGoalsApi, updateGoalsApi } from "@/lib/api";
+import { Alert } from "@/components/ui/alert";
+import { NutritionGoals } from "@/types/index";
 
 interface GoalField {
   key: keyof NutritionGoals;
@@ -54,17 +47,64 @@ const GOAL_FIELDS: GoalField[] = [
   },
 ];
 
+const EMPTY_GOALS: NutritionGoals = {
+  id: "",
+  userId: "",
+  calories: 0,
+  protein: 0,
+  carbs: 0,
+  fat: 0,
+};
+
 export default function Goals() {
   const [editing, setEditing] = useState(false);
-  const [goals, setGoals] = useState<NutritionGoals>(MOCK_GOALS);
+  const [goals, setGoals] = useState<NutritionGoals>(EMPTY_GOALS);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const handleSave = (e: React.FormEvent) => {
+  const loadGoals = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await getGoalsApi();
+      setGoals(data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load goals.");
+      setGoals(EMPTY_GOALS);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadGoals();
+  }, [loadGoals]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEditing(false);
+    setError("");
+    try {
+      const data = await updateGoalsApi(goals);
+      setGoals(data);
+      setEditing(false);
+    } catch (err: any) {
+      setError(err.message || "Failed to save targets. Please try again.");
+    }
   };
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-gray-400">Loading targets…</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer>
+      {error && <Alert variant="destructive" className="mb-4">{error}</Alert>}
       <div className="space-y-8">
         <section className="rounded-xl border border-gray-200 bg-card p-6">
           <div className="flex items-center justify-between mb-6">
@@ -102,17 +142,20 @@ export default function Goals() {
                       type="number"
                       value={String(goals[field.key])}
                       onChange={(e) => {
-                        const val = parseInt(e.target.value);
+                        const val = parseFloat(e.target.value);
                         if (!isNaN(val)) {
                           setGoals({ ...goals, [field.key]: val });
                         }
                       }}
                       min="0"
+                      step="any"
                       className="w-32 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
                     />
                   ) : (
                     <p className="text-lg font-semibold text-gray-900">
-                      {goals[field.key]} {field.unit}
+                      {goals[field.key] > 0
+                        ? goals[field.key] + " " + field.unit
+                        : "— not set"}
                     </p>
                   )}
                 </div>
