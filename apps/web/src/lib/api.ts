@@ -348,6 +348,44 @@ export async function deleteMealApi(mealId: string): Promise<void> {
   if (!res.ok) throw new Error(res.data?.message || "Failed to delete meal");
 }
 
+export async function addMealItemApi(
+  mealId: string,
+  body: { food_id: string; quantity: number; serving_unit: string },
+): Promise<MealEntry> {
+  const res = await post(
+    `/meals/${encodeURIComponent(mealId)}/items/`,
+    body,
+  );
+  if (!res.ok) throw new Error(res.data?.message || "Failed to add meal item");
+  return res.data as MealEntry;
+}
+
+export async function updateMealItemApi(
+  mealId: string,
+  itemId: string,
+  body: { food_id?: string; quantity?: number; serving_unit?: string },
+): Promise<MealEntry> {
+  const res = await patch(
+    `/meals/${encodeURIComponent(mealId)}/items/${encodeURIComponent(itemId)}/`,
+    body,
+  );
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to update meal item");
+  return res.data as MealEntry;
+}
+
+export async function deleteMealItemApi(
+  mealId: string,
+  itemId: string,
+): Promise<MealEntry> {
+  const res = await del(
+    `/meals/${encodeURIComponent(mealId)}/items/${encodeURIComponent(itemId)}/`,
+  );
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to remove meal item");
+  return res.data as MealEntry;
+}
+
 export async function getProfileApi(): Promise<UserProfile> {
   const res = await get("/profile/");
   if (!res.ok) throw new Error(res.data?.message || "Failed to load profile");

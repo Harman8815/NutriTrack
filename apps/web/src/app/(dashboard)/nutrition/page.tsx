@@ -1,228 +1,200 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import MealLog from "@/components/dashboard/MealLog";
-import { Food, MealEntry } from "@/types/index";
+import { Food, MealEntry, MealType } from "@/types/index";
+import {
+  addMealItemApi,
+  createMealApi,
+  deleteMealItemApi,
+  getMealHistoryApi,
+  listFoodsApi,
+  updateMealItemApi,
+} from "@/lib/api";
 
-const MOCK_FOODS: Food[] = [
-  {
-    id: "f1",
-    name: "Apple",
-    servingSize: 182,
-    servingUnit: "g",
-    calories: 95,
-    protein: 0.5,
-    carbs: 25,
-    fat: 0.3,
-    category: "Fruit",
-    icon: "🍎",
-  },
-  {
-    id: "f2",
-    name: "Banana",
-    servingSize: 118,
-    servingUnit: "g",
-    calories: 105,
-    protein: 1.3,
-    carbs: 27,
-    fat: 0.4,
-    category: "Fruit",
-    icon: "🍌",
-  },
-  {
-    id: "f3",
-    name: "Chicken Breast",
-    servingSize: 100,
-    servingUnit: "g",
-    calories: 165,
-    protein: 31,
-    carbs: 0,
-    fat: 3.6,
-    category: "Protein",
-    icon: "🍗",
-  },
-  {
-    id: "f4",
-    name: "Brown Rice",
-    servingSize: 195,
-    servingUnit: "g",
-    calories: 216,
-    protein: 5,
-    carbs: 45,
-    fat: 1.8,
-    category: "Grain",
-    icon: "🍚",
-  },
-  {
-    id: "f5",
-    name: "Avocado",
-    servingSize: 150,
-    servingUnit: "g",
-    calories: 240,
-    protein: 3,
-    carbs: 13,
-    fat: 22,
-    category: "Fruit",
-    icon: "🥑",
-  },
-  {
-    id: "f6",
-    name: "Greek Yogurt",
-    servingSize: 170,
-    servingUnit: "g",
-    calories: 100,
-    protein: 17,
-    carbs: 6,
-    fat: 0.7,
-    category: "Dairy",
-    icon: "🥛",
-  },
-  {
-    id: "f7",
-    name: "Almonds",
-    servingSize: 28,
-    servingUnit: "g",
-    calories: 164,
-    protein: 6,
-    carbs: 6,
-    fat: 14,
-    category: "Nuts",
-    icon: "🌰",
-  },
-  {
-    id: "f8",
-    name: "Salmon",
-    servingSize: 100,
-    servingUnit: "g",
-    calories: 208,
-    protein: 22,
-    carbs: 0,
-    fat: 12,
-    category: "Protein",
-    icon: "🐟",
-  },
-];
+const TODAY = new Date().toISOString().slice(0, 10);
 
-const today = "2026-12-14";
-const yesterday = "2026-12-13";
+type MealRef = { mealId: string; itemId: string };
 
-const MOCK_ENTRIES: MealEntry[] = [
-  {
-    id: "m1",
-    foodId: "f3",
-    foodName: "Chicken Breast",
-    quantity: 1,
-    servingSize: 100,
-    servingUnit: "g",
-    mealType: "lunch",
-    date: today,
-    time: "12:30 PM",
-    calories: 165,
-    price: 4.5,
-    priceTag: "Premium",
-  },
-  {
-    id: "m2",
-    foodId: "f4",
-    foodName: "Brown Rice",
-    quantity: 1,
-    servingSize: 195,
-    servingUnit: "g",
-    mealType: "lunch",
-    date: today,
-    time: "12:30 PM",
-    calories: 216,
-    price: 2.0,
-    priceTag: "Budget",
-  },
-  {
-    id: "m3",
-    foodId: "f1",
-    foodName: "Apple",
-    quantity: 1,
-    servingSize: 182,
-    servingUnit: "g",
-    mealType: "snack",
-    date: today,
-    time: "3:15 PM",
-    calories: 95,
-    price: 1.25,
-    priceTag: "Standard",
-  },
-  {
-    id: "m4",
-    foodId: "f2",
-    foodName: "Banana",
-    quantity: 1,
-    servingSize: 118,
-    servingUnit: "g",
-    mealType: "breakfast",
-    date: yesterday,
-    time: "8:00 AM",
-    calories: 105,
-    price: 0.75,
-    priceTag: "Budget",
-  },
-  {
-    id: "m5",
-    foodId: "f6",
-    foodName: "Greek Yogurt",
-    quantity: 1,
-    servingSize: 170,
-    servingUnit: "g",
-    mealType: "breakfast",
-    date: yesterday,
-    time: "8:00 AM",
-    calories: 100,
-    price: 2.5,
-    priceTag: "Standard",
-  },
-  {
-    id: "m6",
-    foodId: "f8",
-    foodName: "Salmon",
-    quantity: 1,
-    servingSize: 100,
-    servingUnit: "g",
-    mealType: "dinner",
-    date: yesterday,
-    time: "7:00 PM",
-    calories: 208,
-    price: 6.0,
-    priceTag: "Premium",
-  },
-];
+function formatTime(raw: string | null | undefined): string {
+  if (!raw) return "";
+  try {
+    const d = new Date(`1970-01-01T${raw}`);
+    if (isNaN(d.getTime())) return raw;
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return raw;
+  }
+}
+
+function mapMealHistory(data: any): {
+  entries: MealEntry[];
+  mealIdByItemId: Map<string, string>;
+} {
+  const entries: MealEntry[] = [];
+  const mealIdByItemId = new Map<string, string>();
+
+  const meals = data.meals || [];
+  for (const meal of meals) {
+    const mealId = meal.id;
+    const mealType = meal.meal_type as MealType;
+    const date = meal.meal_date;
+    const items = meal.items || [];
+    for (const item of items) {
+      const itemId = item.id;
+      mealIdByItemId.set(itemId, mealId);
+      entries.push({
+        id: itemId,
+        foodId: item.food_id,
+        foodName: item.food_name,
+        quantity: Number(item.quantity ?? 1),
+        servingSize: Number(item.quantity ?? 1),
+        servingUnit: item.serving_unit,
+        mealType,
+        date,
+        time: formatTime(meal.recorded_time),
+        calories: Number((item.nutrition && item.nutrition.calories) ?? 0),
+      });
+    }
+  }
+  return { entries, mealIdByItemId };
+}
 
 export default function Nutrition() {
-  const [entries, setEntries] = useState<MealEntry[]>(MOCK_ENTRIES);
+  const [entries, setEntries] = useState<MealEntry[]>([]);
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [mealIdByItemId, setMealIdByItemId] = useState<Map<string, string>>(
+    new Map(),
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const handleAddEntry = useCallback((entryData: Omit<MealEntry, "id">) => {
-    const newEntry: MealEntry = {
-      ...entryData,
-      id: `m${Date.now()}`,
-    };
-    setEntries((prev) => [...prev, newEntry]);
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [history, foodList] = await Promise.all([
+        getMealHistoryApi(TODAY),
+        listFoodsApi({ page_size: "100" }),
+      ]);
+      const { entries: mapped, mealIdByItemId } = mapMealHistory(history);
+      setEntries(mapped);
+      setMealIdByItemId(mealIdByItemId);
+      setFoods(foodList.results);
+    } catch (err: any) {
+      setError(err.message || "Failed to load today's meals.");
+      setEntries([]);
+      setFoods([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleUpdateEntry = useCallback(
-    (id: string, updates: Partial<Omit<MealEntry, "id">>) => {
-      setEntries((prev) =>
-        prev.map((e) => (e.id === id ? { ...e, ...updates } : e)),
-      );
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
+
+  const handleAddEntry = useCallback(
+    async (entryData: Omit<MealEntry, "id">) => {
+      const date = entryData.date || TODAY;
+      const mealType = entryData.mealType;
+      const body = {
+        food_id: entryData.foodId,
+        quantity: entryData.quantity,
+        serving_unit: entryData.servingSize,
+      };
+
+      // Find an existing meal for this date + type to append to
+      let mealId: string | null = null;
+      for (const entry of entries) {
+        if (entry.date === date && entry.mealType === mealType) {
+          mealId = mealIdByItemId.get(entry.id) ?? null;
+          break;
+        }
+      }
+
+      try {
+        if (mealId) {
+          await addMealItemApi(mealId, body);
+        } else {
+          await createMealApi({
+            meal_date: date,
+            meal_type: mealType,
+            items: [body],
+          });
+        }
+        await refetch();
+      } catch (err: any) {
+        setError(err.message || "Failed to log meal.");
+      }
     },
-    [],
+    [entries, mealIdByItemId, refetch],
   );
 
-  const handleDeleteEntry = useCallback((id: string) => {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
-  }, []);
+  const handleUpdateEntry = useCallback(
+    async (id: string, updates: Partial<Omit<MealEntry, "id">>) => {
+      const mealId = mealIdByItemId.get(id);
+      if (!mealId) {
+        setError("Unable to update: meal reference missing.");
+        return;
+      }
+      try {
+        await updateMealItemApi(mealId, id, {
+          food_id: updates.foodId ?? "",
+          quantity: updates.quantity ?? 0,
+          serving_unit: updates.servingSize ?? "",
+        });
+        await refetch();
+      } catch (err: any) {
+        setError(err.message || "Failed to update meal.");
+      }
+    },
+    [mealIdByItemId, refetch],
+  );
+
+  const handleDeleteEntry = useCallback(
+    async (id: string) => {
+      const mealId = mealIdByItemId.get(id);
+      if (!mealId) {
+        setError("Unable to delete: meal reference missing.");
+        return;
+      }
+      if (
+        !window.confirm("Remove this item from the meal? This cannot be undone.")
+      ) {
+        return;
+      }
+      try {
+        await deleteMealItemApi(mealId, id);
+        await refetch();
+      } catch (err: any) {
+        setError(err.message || "Failed to remove meal item.");
+      }
+    },
+    [mealIdByItemId, refetch],
+  );
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-[#636B66]">Loading today's meals…</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer>
+      {error && (
+        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+          {error}
+        </div>
+      )}
       <MealLog
         entries={entries}
-        foods={MOCK_FOODS}
+        foods={foods}
         onAddEntry={handleAddEntry}
         onUpdateEntry={handleUpdateEntry}
         onDeleteEntry={handleDeleteEntry}
