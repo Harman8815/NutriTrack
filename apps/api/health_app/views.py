@@ -1,20 +1,24 @@
 """Shared API views for health_app."""
 
+from datetime import time
 from decimal import Decimal
-import random
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from health_app.responses import success_response
-
 from accounts.models import User
 from foods.models import Food, FoodCategory, FoodNutrition
-from meals.models import Meal, MealItem, MealType
+from health_app.responses import error_response, success_response
+from meals.models import Meal, MealItem
 from metrics.models import HealthMetric
 from profiles.models import NutritionGoal, UserProfile
+
+DEMO_SEED_NOTE = "Generated development demo data."
+LEGACY_SEED_NOTE = "Seed data."
 
 
 @api_view(["GET"])
@@ -24,18 +28,124 @@ def health(request):
     return success_response(data={"status": "ok"})
 
 
+def _seed_annual_history(user, foods: list[Food], today) -> dict[str, int]:
+    days = [today - timezone.timedelta(days=offset) for offset in range(364, -1, -1)]
+    start_date = days[0]
+    meal_types = ("breakfast", "lunch", "dinner")
+    counts = {"meals": 0, "meal_items": 0, "metrics": 0}
+
+    seeded_meals = Meal.objects.filter(
+        user=user,
+        meal_date__range=(start_date, today),
+        notes__in=(DEMO_SEED_NOTE, LEGACY_SEED_NOTE),
+    )
+    existing_meal_keys = {
+        (meal.meal_date, meal.meal_type)
+        for meal in seeded_meals.only("meal_date", "meal_type")
+    }
+    seeded_meals.filter(notes=LEGACY_SEED_NOTE).update(notes=DEMO_SEED_NOTE)
+
+    meal_times = {
+        "breakfast": time(8, 0),
+        "lunch": time(12, 30),
+        "dinner": time(19, 0),
+    }
+    new_meals = [
+        Meal(
+            user=user,
+            meal_date=day,
+            meal_type=meal_type,
+            recorded_time=meal_times[meal_type],
+            notes=DEMO_SEED_NOTE,
+        )
+        for day in days
+        for meal_type in meal_types
+        if (day, meal_type) not in existing_meal_keys
+    ]
+    Meal.objects.bulk_create(new_meals, batch_size=500)
+    counts["meals"] = len(new_meals)
+
+    if not foods:
+        raise RuntimeError("The demo food catalog is empty after seeding.")
+
+    new_items = []
+    for meal in new_meals:
+        day_index = (meal.meal_date - start_date).days
+        meal_index = meal_types.index(meal.meal_type)
+        first_food_index = (day_index * 3 + meal_index * 5) % len(foods)
+        second_food_index = (first_food_index + 4 + meal_index) % len(foods)
+        for food in (foods[first_food_index], foods[second_food_index]):
+            new_items.append(
+                MealItem(
+                    meal=meal,
+                    food=food,
+                    quantity=food.default_serving_size,
+                    serving_unit=food.default_serving_unit,
+                )
+            )
+    MealItem.objects.bulk_create(new_items, batch_size=1000)
+    counts["meal_items"] = len(new_items)
+
+    existing_metrics = HealthMetric.objects.filter(
+        user=user,
+        date__range=(start_date, today),
+        type__in=("weight", "water", "activity"),
+        notes__in=(DEMO_SEED_NOTE, LEGACY_SEED_NOTE),
+    )
+    existing_metric_keys = {
+        (metric.date, metric.type) for metric in existing_metrics.only("date", "type")
+    }
+    existing_metrics.filter(notes=LEGACY_SEED_NOTE).update(notes=DEMO_SEED_NOTE)
+
+    new_metrics = []
+    for day_index, day in enumerate(days):
+        metric_values = (
+            ("weight", Decimal("70.00") + Decimal((day_index * 17) % 40) / 10, "kg"),
+            ("water", Decimal(1500 + (day_index * 137) % 1800), "ml"),
+            ("activity", Decimal(15 + (day_index * 11) % 90), "min"),
+        )
+        for metric_type, value, unit in metric_values:
+            if (day, metric_type) not in existing_metric_keys:
+                new_metrics.append(
+                    HealthMetric(
+                        user=user,
+                        type=metric_type,
+                        value=value,
+                        unit=unit,
+                        date=day,
+                        notes=DEMO_SEED_NOTE,
+                    )
+                )
+    HealthMetric.objects.bulk_create(new_metrics, batch_size=1000)
+    counts["metrics"] = len(new_metrics)
+    return counts
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 @transaction.atomic
 def seed_development_data(request):
-    """Generate realistic development/filler data for the authenticated user.
+    """Generate a repeatable year of development data for the authenticated user.
 
     Creates a public food catalog (categories + foods with nutrition) and,
-    for the requesting user, a profile, nutrition goals, sample meals, and
-    health metrics. Existing catalog rows are reused on repeat calls.
+    for the requesting user, a profile, nutrition goals, 365 days of meals,
+    and 365 days of health metrics. Existing generated records are reused.
     """
-    user = request.user
-    created_count = 0
+    if not settings.DEBUG:
+        return error_response(
+            code="not_found",
+            message="Development data generation is only available in debug mode.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    user = User.objects.select_for_update().get(pk=request.user.pk)
+    created_counts = {
+        "categories": 0,
+        "foods": 0,
+        "meals": 0,
+        "meal_items": 0,
+        "metrics": 0,
+    }
 
     catalog_specs = [
         {
@@ -344,13 +454,15 @@ def seed_development_data(request):
 
     category_map = {}
     for spec in catalog_specs:
-        category, _ = FoodCategory.objects.get_or_create(
+        category, category_created = FoodCategory.objects.get_or_create(
             slug=spec["slug"],
             defaults={
                 "name": spec["category"],
                 "description": spec["category"] + " foods.",
             },
         )
+        if category_created:
+            created_counts["categories"] += 1
         category_map[spec["category"]] = category
         for food_spec in spec["foods"]:
             food_defaults = {
@@ -368,7 +480,7 @@ def seed_development_data(request):
                 defaults=food_defaults,
             )
             if created:
-                created_count += 1
+                created_counts["foods"] += 1
             FoodNutrition.objects.update_or_create(
                 food=food,
                 defaults=food_spec["nutrition"],
@@ -430,60 +542,24 @@ def seed_development_data(request):
     if changed:
         goal.save()
 
-    # --- Health metrics for past 7 days ---
-    today = timezone.now().date()
-    metric_specs = [
-        ("weight", Decimal("70.00"), "kg"),
-        ("water", Decimal("2200"), "ml"),
-        ("activity", Decimal("45"), "min"),
-    ]
-    for offset in range(7):
-        day = today - timezone.timedelta(days=offset)
-        for m_type, m_value, m_unit in metric_specs:
-            HealthMetric.objects.update_or_create(
-                user=user,
-                type=m_type,
-                date=day,
-                defaults={
-                    "value": m_value,
-                    "unit": m_unit,
-                    "notes": "Seed data.",
-                },
-            )
-            created_count += 1
-
-    # --- Sample meals for past 3 days ---
-    meal_index = 0
-    all_foods = list(Food.objects.filter(is_active=True))
-    for offset in range(3):
-        day = today - timezone.timedelta(days=offset)
-        for meal_type in ("breakfast", "lunch", "dinner"):
-            meal = Meal.objects.create(
-                user=user,
-                meal_date=day,
-                meal_type=meal_type,
-                notes="Seed data.",
-            )
-            if not all_foods:
-                continue
-            random.seed(meal_index)
-            meal_index += 1
-            selected = random.sample(all_foods, min(2, len(all_foods)))
-            for food in selected:
-                MealItem.objects.create(
-                    meal=meal,
-                    food=food,
-                    quantity=Decimal("100"),
-                    serving_unit="g",
-                )
-                created_count += 1
+    today = timezone.localdate()
+    history_counts = _seed_annual_history(
+        user,
+        list(Food.objects.filter(is_active=True).order_by("name", "id")),
+        today,
+    )
+    created_counts.update(history_counts)
 
     return success_response(
         data={
-            "created": created_count,
+            "created": sum(created_counts.values()),
+            "created_counts": created_counts,
+            "days": 365,
+            "from_date": (today - timezone.timedelta(days=364)).isoformat(),
+            "through_date": today.isoformat(),
             "foods": Food.objects.filter(is_active=True).count(),
         },
-        message="Development data generated successfully.",
+        message="365 days of development data generated successfully.",
     )
 
 
