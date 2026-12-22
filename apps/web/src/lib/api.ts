@@ -127,6 +127,58 @@ function del(path: string, init?: RequestInit) {
   return request(`${API_BASE_URL}${path}`, { ...init, method: "DELETE" });
 }
 
+function foodIcon(name: string, category: string | null | undefined): string {
+  const n = (name || "").toLowerCase();
+  const c = (category || "").toLowerCase();
+  const fruit = ["apple", "banana", "avocado", "strawberry", "fruit", "berry"];
+  const protein = [
+    "chicken",
+    "salmon",
+    "egg",
+    "almond",
+    "protein",
+    "beef",
+    "fish",
+    "meat",
+  ];
+  const grain = ["rice", "oat", "quinoa", "grain", "bread", "pasta"];
+  const dairy = ["yogurt", "milk", "cheese", "dairy"];
+  const vegetable = ["broccoli", "spinach", "vegetable", "carrot", "kale"];
+
+  for (const key of fruit) {
+    if (n.includes(key) || c.includes(key)) return "🍎";
+  }
+  for (const key of protein) {
+    if (n.includes(key) || c.includes(key)) return "🍗";
+  }
+  for (const key of grain) {
+    if (n.includes(key) || c.includes(key)) return "🍚";
+  }
+  for (const key of dairy) {
+    if (n.includes(key) || c.includes(key)) return "🥛";
+  }
+  for (const key of vegetable) {
+    if (n.includes(key) || c.includes(key)) return "🥦";
+  }
+  return "🍽";
+}
+
+function mapBackendFood(food: any): Food {
+  const nutrition = food.nutrition_summary || food.nutrition || {};
+  return {
+    id: food.id,
+    name: food.name,
+    servingSize: Number(food.default_serving_size ?? 100),
+    servingUnit: food.default_serving_unit ?? "g",
+    calories: Number(nutrition.calories ?? 0),
+    protein: Number(nutrition.protein_g ?? 0),
+    carbs: Number(nutrition.carbs_g ?? 0),
+    fat: Number(nutrition.fat_g ?? 0),
+    category: food.category?.name ?? "Other",
+    icon: foodIcon(food.name, food.category?.name),
+  };
+}
+
 export interface AuthResponse {
   user: User;
   tokens: { access: string; refresh: string };
@@ -199,13 +251,24 @@ export async function listFoodsApi(params?: {
   if (params?.page_size) qs.set("page_size", params.page_size);
   const res = await get(`/foods/?${qs.toString()}`);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load foods");
-  return res.data as ListFoodResponse;
+  const payload = res.data as {
+    results: any[];
+    count: number;
+    next: string | null;
+    previous: string | null;
+  };
+  return {
+    results: payload.results.map(mapBackendFood),
+    count: payload.count,
+    next: payload.next,
+    previous: payload.previous,
+  };
 }
 
 export async function getFoodApi(id: string): Promise<Food> {
   const res = await get(`/foods/${encodeURIComponent(id)}/`);
   if (!res.ok) throw new Error(res.data?.message || "Food not found");
-  return res.data as Food;
+  return mapBackendFood(res.data);
 }
 
 export interface ListCategoryResponse {

@@ -1,128 +1,66 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, Plus, ArrowUpRight, UtensilsCrossed } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Food } from "@/types/index";
+import { listCategoriesApi, listFoodsApi } from "@/lib/api";
 
-const FOODS_DATA: Food[] = [
-  {
-    id: "f1",
-    name: "Apple",
-    servingSize: 182,
-    servingUnit: "g",
-    calories: 95,
-    protein: 0.5,
-    carbs: 25,
-    fat: 0.3,
-    category: "Fruit",
-    icon: "🍎",
-  },
-  {
-    id: "f2",
-    name: "Banana",
-    servingSize: 118,
-    servingUnit: "g",
-    calories: 105,
-    protein: 1.3,
-    carbs: 27,
-    fat: 0.4,
-    category: "Fruit",
-    icon: "🍌",
-  },
-  {
-    id: "f3",
-    name: "Chicken Breast",
-    servingSize: 100,
-    servingUnit: "g",
-    calories: 165,
-    protein: 31,
-    carbs: 0,
-    fat: 3.6,
-    category: "Protein",
-    icon: "🍗",
-  },
-  {
-    id: "f4",
-    name: "Brown Rice",
-    servingSize: 195,
-    servingUnit: "g",
-    calories: 216,
-    protein: 5,
-    carbs: 45,
-    fat: 1.8,
-    category: "Grain",
-    icon: "🍚",
-  },
-  {
-    id: "f5",
-    name: "Avocado",
-    servingSize: 150,
-    servingUnit: "g",
-    calories: 240,
-    protein: 3,
-    carbs: 12,
-    fat: 22,
-    category: "Healthy Fat",
-    icon: "🥑",
-  },
-  {
-    id: "f6",
-    name: "Greek Yogurt",
-    servingSize: 170,
-    servingUnit: "g",
-    calories: 100,
-    protein: 17,
-    carbs: 6,
-    fat: 0.7,
-    category: "Dairy",
-    icon: "🥛",
-  },
-  {
-    id: "f7",
-    name: "Salmon Fillet",
-    servingSize: 150,
-    servingUnit: "g",
-    calories: 312,
-    protein: 34,
-    carbs: 0,
-    fat: 19,
-    category: "Protein",
-    icon: "🐟",
-  },
-  {
-    id: "f8",
-    name: "Steel-Cut Oats",
-    servingSize: 80,
-    servingUnit: "g",
-    calories: 300,
-    protein: 10,
-    carbs: 54,
-    fat: 5,
-    category: "Grain",
-    icon: "🥣",
-  },
-];
-
-const CATEGORIES = ["All", "Protein", "Fruit", "Grain", "Dairy", "Healthy Fat"];
+const CATEGORY_ALL = "All";
 
 export default function FoodsPage() {
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [categories, setCategories] = useState<string[]>([CATEGORY_ALL]);
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>(CATEGORY_ALL);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredFoods = useMemo(() => {
-    return FOODS_DATA.filter((food) => {
-      const matchesCategory =
-        selectedCategory === "All" || food.category === selectedCategory;
-      const matchesQuery = food.name
-        .toLowerCase()
-        .includes(query.trim().toLowerCase());
-      return matchesCategory && matchesQuery;
-    });
+  const loadFoods = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const category =
+        selectedCategory === CATEGORY_ALL ? undefined : selectedCategory;
+      const data = await listFoodsApi({
+        search: query || undefined,
+        category,
+      });
+      setFoods(data.results);
+    } catch (err: any) {
+      setError(err.message || "Failed to load foods. Please try again.");
+      setFoods([]);
+    } finally {
+      setLoading(false);
+    }
   }, [query, selectedCategory]);
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const data = await listCategoriesApi();
+      setCategories([CATEGORY_ALL, ...data.map((c) => c.name)]);
+    } catch {
+      setCategories([CATEGORY_ALL]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCategories();
+    loadFoods();
+  }, [loadCategories, loadFoods]);
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-[#636B66]">Loading foods…</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer
@@ -141,6 +79,9 @@ export default function FoodsPage() {
         <Card className="p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
+              {error && (
+                <p className="mb-2 text-xs text-[#C46A4A]">{error}</p>
+              )}
               <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C948E]"
@@ -155,7 +96,7 @@ export default function FoodsPage() {
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.map((category) => {
+              {categories.map((category) => {
                 const active = selectedCategory === category;
                 return (
                   <button
@@ -177,7 +118,7 @@ export default function FoodsPage() {
         </Card>
 
         {/* Food List */}
-        {filteredFoods.length === 0 ? (
+        {foods.length === 0 ? (
           <EmptyState
             icon={<UtensilsCrossed size={20} />}
             title="No matching foods found"
@@ -187,7 +128,7 @@ export default function FoodsPage() {
                 type="button"
                 onClick={() => {
                   setQuery("");
-                  setSelectedCategory("All");
+                  setSelectedCategory(CATEGORY_ALL);
                 }}
                 className="rounded-lg border border-[#E5E1D8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1C1F1D] hover:bg-[#F4F1EA]"
               >
@@ -212,7 +153,7 @@ export default function FoodsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F4F1EA]">
-                  {filteredFoods.map((food) => (
+                  {foods.map((food) => (
                     <tr
                       key={food.id}
                       className="transition-colors hover:bg-[#FAF8F5]"
