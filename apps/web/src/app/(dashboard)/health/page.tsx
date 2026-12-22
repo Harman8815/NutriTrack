@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Scale, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Toast } from "@/components/ui/toast";
+import { createMetricApi, deleteMetricApi, listMetricsApi } from "@/lib/api";
 
 interface WeightRecord {
   id: string;
@@ -12,39 +13,95 @@ interface WeightRecord {
   weight: number;
 }
 
-const INITIAL_RECORDS: WeightRecord[] = [
-  { id: "w1", date: "Dec 17", weight: 74.2 },
-  { id: "w2", date: "Dec 14", weight: 74.6 },
-  { id: "w3", date: "Dec 10", weight: 74.9 },
-  { id: "w4", date: "Dec 06", weight: 75.3 },
-];
+function formatDisplayDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+  });
+}
 
 export default function HealthPage() {
-  const [records, setRecords] = useState<WeightRecord[]>(INITIAL_RECORDS);
+  const [records, setRecords] = useState<WeightRecord[]>([]);
   const [newWeight, setNewWeight] = useState("");
   const [toastOpen, setToastOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const handleAddWeight = (e: React.FormEvent) => {
+  const loadWeights = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const metrics = await listMetricsApi({ type: "weight" });
+      const mapped: WeightRecord[] = metrics
+        .map((m) => ({
+          id: m.id,
+          date: m.date,
+          weight: m.value,
+        }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      setRecords(mapped);
+    } catch (err: any) {
+      setError(err.message || "Failed to load weight history.");
+      setRecords([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadWeights();
+  }, [loadWeights]);
+
+  const handleAddWeight = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseFloat(newWeight);
     if (Number.isNaN(parsed) || parsed <= 0) return;
 
-    const today = new Date().toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-    });
-    setRecords((prev) => [
-      { id: `w-${Date.now()}`, date: today, weight: parsed },
-      ...prev,
-    ]);
-    setNewWeight("");
-    setToastOpen(true);
+    setError("");
+    try {
+      await createMetricApi({
+        type: "weight",
+        value: parsed,
+        unit: "kg",
+        date: new Date().toISOString().slice(0, 10),
+      });
+      setNewWeight("");
+      await loadWeights();
+      setToastOpen(true);
+    } catch (err: any) {
+      setError(err.message || "Failed to log weight.");
+    }
   };
 
-  const latest = records[0]?.weight ?? 74.2;
+  const handleDeleteWeight = async (id: string) => {
+    if (!window.confirm("Delete this weight record?")) return;
+    try {
+      await deleteMetricApi(id);
+      await loadWeights();
+    } catch (err: any) {
+      setError(err.message || "Failed to delete weight record.");
+    }
+  };
+
+  const latest = records[0]?.weight;
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-[#636B66]">Loading weight data…</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer>
+      {error && (
+        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+          {error}
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
@@ -56,7 +113,7 @@ export default function HealthPage() {
           </CardHeader>
           <CardContent className="space-y-5">
             <p className="font-editorial tabular-nums text-4xl font-semibold text-[#252B27]">
-              {latest.toFixed(1)}{" "}
+              {latest != null ? latest.toFixed(1) : "--"}{" "}
               <span className="font-sans text-sm font-normal text-[#777F77]">kg</span>
             </p>
 
@@ -90,17 +147,37 @@ export default function HealthPage() {
             </div>
           </CardHeader>
           <CardContent className="divide-y divide-[#EAE7DC] p-0">
-            {records.map((rec) => (
-              <div
-                key={rec.id}
-                className="flex items-center justify-between px-5 py-3.5 text-sm"
-              >
-                <span className="text-[#777F77]">{rec.date}</span>
-                <span className="tabular-nums font-semibold text-[#252B27]">
-                  {rec.weight.toFixed(1)} kg
-                </span>
+            {records.length === 0 ? (
+              <div className="px-5 py-12 flex flex-col items-center justify-center text-center">
+                <EmptyState
+                  icon={<Scale size={20} />}
+                  title="No weight history"
+                  description="Your weight measurements will appear here once you log them."
+                />
               </div>
-            ))}
+            ) : (
+              records.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="flex items-center justify-between px-5 py-3.5 text-sm"
+                >
+                  <span className="text-[#777F77]">
+                    {formatDisplayDate(rec.date)}
+                  </span>
+                  <span className="tabular-nums font-semibold text-[#252B27]">
+                    {rec.weight.toFixed(1)} kg
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteWeight(rec.id)}
+                    aria-label="Delete weight record"
+                    className="rounded-md p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <span>🗑</span>
+                  </button>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       </div>

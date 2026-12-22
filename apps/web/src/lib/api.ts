@@ -502,3 +502,52 @@ export async function seedDevelopmentDataApi(): Promise<SeedResponse> {
   if (!res.ok) throw new Error(res.data?.message || "Seed failed");
   return res.data as SeedResponse;
 }
+
+export interface HealthMetricEntry {
+  id: string;
+  type: "weight" | "water" | "activity";
+  value: number;
+  unit: string;
+  date: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listMetricsApi(params?: {
+  type?: string;
+  date?: string;
+}): Promise<HealthMetricEntry[]> {
+  const qs = new URLSearchParams();
+  if (params?.type) qs.set("type", params.type);
+  if (params?.date) qs.set("date", params.date);
+  const res = await get(`/metrics/?${qs.toString()}`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load metrics");
+  return res.data as HealthMetricEntry[];
+}
+
+export async function createMetricApi(body: {
+  type: string;
+  value: number;
+  unit: string;
+  date: string;
+  notes?: string;
+}): Promise<HealthMetricEntry> {
+  const res = await post("/metrics/", body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to record metric");
+  return res.data as HealthMetricEntry;
+}
+
+export async function updateMetricApi(
+  id: string,
+  body: { value?: number; unit?: string; date?: string; notes?: string },
+): Promise<HealthMetricEntry> {
+  const res = await patch(`/metrics/${encodeURIComponent(id)}/`, body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update metric");
+  return res.data as HealthMetricEntry;
+}
+
+export async function deleteMetricApi(id: string): Promise<void> {
+  const res = await del(`/metrics/${encodeURIComponent(id)}/`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to delete metric");
+}
