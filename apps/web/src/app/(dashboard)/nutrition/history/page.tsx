@@ -1,46 +1,102 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import MealDialog from "@/components/dashboard/MealDialog";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ChevronLeft, Plus } from "lucide-react";
 import { MealEntry, MealType, Food } from "@/types/index";
+import {
+  addMealItemApi,
+  createMealApi,
+  deleteMealItemApi,
+  listFoodsApi,
+  listMealsApi,
+  updateMealItemApi,
+} from "@/lib/api";
 
 const MEAL_TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
-const MOCK_FOODS: Food[] = [
-  { id: "f1", name: "Apple", servingSize: 182, servingUnit: "g", calories: 95, protein: 0.5, carbs: 25, fat: 0.3, category: "Fruit", icon: "🍎" },
-  { id: "f2", name: "Banana", servingSize: 118, servingUnit: "g", calories: 105, protein: 1.3, carbs: 27, fat: 0.4, category: "Fruit", icon: "🍌" },
-  { id: "f3", name: "Chicken Breast", servingSize: 100, servingUnit: "g", calories: 165, protein: 31, carbs: 0, fat: 3.6, category: "Protein", icon: "🍗" },
-  { id: "f4", name: "Brown Rice", servingSize: 195, servingUnit: "g", calories: 216, protein: 5, carbs: 45, fat: 1.8, category: "Grain", icon: "🍚" },
-  { id: "f5", name: "Avocado", servingSize: 150, servingUnit: "g", calories: 240, protein: 3, carbs: 13, fat: 22, category: "Fruit", icon: "🥑" },
-  { id: "f6", name: "Greek Yogurt", servingSize: 170, servingUnit: "g", calories: 100, protein: 17, carbs: 6, fat: 0.7, category: "Dairy", icon: "🥛" },
-  { id: "f7", name: "Almonds", servingSize: 28, servingUnit: "g", calories: 164, protein: 6, carbs: 6, fat: 14, category: "Nuts", icon: "🌰" },
-  { id: "f8", name: "Salmon", servingSize: 100, servingUnit: "g", calories: 208, protein: 22, carbs: 0, fat: 12, category: "Protein", icon: "🐟" },
-];
+function formatTime(raw: string | null | undefined): string {
+  if (!raw) return "";
+  try {
+    const d = new Date(`1970-01-01T${raw}`);
+    if (isNaN(d.getTime())) return raw;
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return raw;
+  }
+}
 
-const today = "2026-12-14";
-const yesterday = "2026-12-13";
-const dayBefore = "2026-12-12";
+function mapAllMeals(data: any[]): {
+  entries: MealEntry[];
+  mealIdByItemId: Map<string, string>;
+} {
+  const entries: MealEntry[] = [];
+  const mealIdByItemId = new Map<string, string>();
 
-const MOCK_ENTRIES: MealEntry[] = [
-  { id: "m1", foodId: "f3", foodName: "Chicken Breast", quantity: 1, servingSize: 100, servingUnit: "g", mealType: "lunch", date: today, time: "12:30 PM", calories: 165, price: 4.5, priceTag: "Premium" },
-  { id: "m2", foodId: "f4", foodName: "Brown Rice", quantity: 1, servingSize: 195, servingUnit: "g", mealType: "lunch", date: today, time: "12:30 PM", calories: 216, price: 2.0, priceTag: "Budget" },
-  { id: "m3", foodId: "f1", foodName: "Apple", quantity: 1, servingSize: 182, servingUnit: "g", mealType: "snack", date: today, time: "3:15 PM", calories: 95, price: 1.25, priceTag: "Standard" },
-  { id: "m4", foodId: "f2", foodName: "Banana", quantity: 1, servingSize: 118, servingUnit: "g", mealType: "breakfast", date: yesterday, time: "8:00 AM", calories: 105, price: 0.75, priceTag: "Budget" },
-  { id: "m5", foodId: "f6", foodName: "Greek Yogurt", quantity: 1, servingSize: 170, servingUnit: "g", mealType: "breakfast", date: yesterday, time: "8:00 AM", calories: 100, price: 2.5, priceTag: "Standard" },
-  { id: "m6", foodId: "f8", foodName: "Salmon", quantity: 1, servingSize: 100, servingUnit: "g", mealType: "dinner", date: yesterday, time: "7:00 PM", calories: 208, price: 6.0, priceTag: "Premium" },
-  { id: "m7", foodId: "f3", foodName: "Chicken Breast", quantity: 1, servingSize: 100, servingUnit: "g", mealType: "dinner", date: dayBefore, time: "7:30 PM", calories: 165, price: 4.5, priceTag: "Premium" },
-  { id: "m8", foodId: "f4", foodName: "Brown Rice", quantity: 1, servingSize: 195, servingUnit: "g", mealType: "dinner", date: dayBefore, time: "7:30 PM", calories: 216, price: 2.0, priceTag: "Budget" },
-];
+  for (const meal of data) {
+    const mealId = meal.id;
+    const mealType = (meal.meal_type || "breakfast") as MealType;
+    const date = meal.meal_date;
+    const items = meal.items || [];
+    for (const item of items) {
+      const itemId = item.id;
+      mealIdByItemId.set(itemId, mealId);
+      entries.push({
+        id: itemId,
+        foodId: item.food_id,
+        foodName: item.food_name,
+        quantity: Number(item.quantity ?? 1),
+        servingSize: Number(item.quantity ?? 1),
+        servingUnit: item.serving_unit,
+        mealType,
+        date,
+        time: formatTime(meal.recorded_time),
+        calories: Number((item.nutrition && item.nutrition.calories) ?? 0),
+      });
+    }
+  }
+  return { entries, mealIdByItemId };
+}
 
 export default function MealHistory() {
-  const [entries, setEntries] = useState<MealEntry[]>(MOCK_ENTRIES);
+  const [entries, setEntries] = useState<MealEntry[]>([]);
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [mealIdByItemId, setMealIdByItemId] = useState<Map<string, string>>(
+    new Map(),
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<MealEntry | null>(null);
   const [previewEntry, setPreviewEntry] = useState<MealEntry | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [meals, foodList] = await Promise.all([
+        listMealsApi(),
+        listFoodsApi({ page_size: "100" }),
+      ]);
+      const { entries: mapped, mealIdByItemId } = mapAllMeals(meals);
+      setEntries(mapped);
+      setMealIdByItemId(mealIdByItemId);
+      setFoods(foodList.results);
+    } catch (err: any) {
+      setError(err.message || "Failed to load meal history.");
+      setEntries([]);
+      setFoods([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
 
   const grouped = useMemo(() => {
     return entries.reduce<Record<string, Record<MealType, MealEntry[]>>>(
@@ -75,22 +131,67 @@ export default function MealHistory() {
     setDialogOpen(true);
   };
 
-  const handleSave = (entryData: Omit<MealEntry, "id">) => {
-    if (editingEntry) {
-      setEntries((prev) =>
-        prev.map((e) => (e.id === editingEntry.id ? { ...e, ...entryData } : e)),
-      );
-    } else {
-      setEntries((prev) => [...prev, { ...entryData, id: `m${Date.now()}` }]);
-    }
+  const handleSave = async (
+    entryData: Omit<MealEntry, "id">,
+  ) => {
+    const body = {
+      food_id: entryData.foodId,
+      quantity: entryData.quantity,
+      serving_unit: entryData.servingSize,
+    };
+    setDialogOpen(false);
     setEditingEntry(null);
     setPreviewEntry(null);
-    setDialogOpen(false);
+
+    try {
+      if (editingEntry) {
+        const mealId = mealIdByItemId.get(editingEntry.id);
+        if (!mealId) {
+          setError("Unable to update: meal reference missing.");
+          return;
+        }
+        await updateMealItemApi(mealId, editingEntry.id, body);
+      } else {
+        await createMealApi({
+          meal_date: entryData.date,
+          meal_type: entryData.mealType,
+          items: [body],
+        });
+      }
+      await refetch();
+    } catch (err: any) {
+      setError(err.message || "Failed to save meal.");
+    }
   };
 
-  const handleDelete = (id: string) => {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
+  const handleDelete = async (id: string) => {
+    if (
+      !window.confirm("Remove this item from the meal? This cannot be undone.")
+    ) {
+      return;
+    }
+    const mealId = mealIdByItemId.get(id);
+    if (!mealId) {
+      setError("Unable to delete: meal reference missing.");
+      return;
+    }
+    try {
+      await deleteMealItemApi(mealId, id);
+      await refetch();
+    } catch (err: any) {
+      setError(err.message || "Failed to remove meal item.");
+    }
   };
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-[#636B66]">Loading meal history…</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer
@@ -104,6 +205,11 @@ export default function MealHistory() {
         </Button>
       }
     >
+      {error && (
+        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+          {error}
+        </div>
+      )}
       <Link
         href="/nutrition"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#194B38] hover:underline mb-4"
@@ -202,7 +308,6 @@ export default function MealHistory() {
                           </div>
                           <div className="ml-2 space-y-1 sm:ml-10">
                             {mealEntries.map((entry) => {
-                              const food = MOCK_FOODS.find((f) => f.id === entry.foodId);
                               return (
                                 <div
                                   key={entry.id}
@@ -216,7 +321,7 @@ export default function MealHistory() {
                                       {entry.foodName}
                                     </p>
                                     <p className="text-xs text-gray-400">
-                                      {entry.quantity} g serving
+                                      {entry.quantity} {entry.servingUnit}
                                     </p>
                                   </div>
                                   <div className="shrink-0 text-right">
@@ -274,7 +379,7 @@ export default function MealHistory() {
             setPreviewEntry(null);
           }
         }}
-        foods={MOCK_FOODS}
+        foods={foods}
         onSave={handleSave}
         editingEntry={editingEntry}
         viewEntry={previewEntry}

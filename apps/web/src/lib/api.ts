@@ -303,6 +303,12 @@ export async function getMealHistoryApi(date: string): Promise<MealHistoryRespon
   return res.data as MealHistoryResponse;
 }
 
+export async function listMealsApi(): Promise<any[]> {
+  const res = await get("/meals/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load meals");
+  return res.data as any[];
+}
+
 export interface CreateMealBody {
   meal_date: string;
   meal_type: MealType;
