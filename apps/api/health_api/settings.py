@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "meals",
     "nutrition",
     "profiles",
+    "metrics",
 ]
 
 MIDDLEWARE = [
