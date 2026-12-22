@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import {
   Card,
@@ -10,68 +10,84 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress";
+import { EmptyState } from "@/components/ui/empty-state";
+import { getDailySummaryApi } from "@/lib/api";
 
 type TimeRange = "daily" | "weekly" | "monthly";
 
-const RANGE_DATA: Record<
-  TimeRange,
-  {
-    avgCalories: number;
-    targetCalories: number;
-    proteinAvg: number;
-    carbsAvg: number;
-    fatAvg: number;
-    bars: { label: string; value: number }[];
-  }
-> = {
-  daily: {
-    avgCalories: 1680,
-    targetCalories: 2200,
-    proteinAvg: 118,
-    carbsAvg: 185,
-    fatAvg: 52,
-    bars: [
-      { label: "Breakfast", value: 420 },
-      { label: "Lunch", value: 640 },
-      { label: "Snack", value: 160 },
-      { label: "Dinner", value: 460 },
-    ],
-  },
-  weekly: {
-    avgCalories: 2016,
-    targetCalories: 2200,
-    proteinAvg: 138,
-    carbsAvg: 220,
-    fatAvg: 64,
-    bars: [
-      { label: "Mon", value: 2050 },
-      { label: "Tue", value: 2180 },
-      { label: "Wed", value: 1940 },
-      { label: "Thu", value: 2260 },
-      { label: "Fri", value: 2110 },
-      { label: "Sat", value: 1890 },
-      { label: "Sun", value: 1680 },
-    ],
-  },
-  monthly: {
-    avgCalories: 2090,
-    targetCalories: 2200,
-    proteinAvg: 142,
-    carbsAvg: 230,
-    fatAvg: 66,
-    bars: [
-      { label: "Wk 1", value: 2140 },
-      { label: "Wk 2", value: 2080 },
-      { label: "Wk 3", value: 2120 },
-      { label: "Wk 4", value: 2020 },
-    ],
-  },
-};
+function summarize(entries: Array<{ calories: number; target: number; protein: number; carbs: number; fat: number }>) {
+  const count = entries.length;
+  if (count === 0) return null;
+  const avgCalories = Math.round(entries.reduce((s, e) => s + e.calories, 0) / count);
+  const avgTarget = Math.round(entries.reduce((s, e) => s + e.target, 0) / count);
+  const avgProtein = Math.round(entries.reduce((s, e) => s + e.protein, 0) / count);
+  const avgCarbs = Math.round(entries.reduce((s, e) => s + e.carbs, 0) / count);
+  const avgFat = Math.round(entries.reduce((s, e) => s + e.fat, 0) / count);
+  return { avgCalories, avgTarget, avgProtein, avgCarbs, avgFat };
+}
 
 export default function AnalyticsPage() {
   const [range, setRange] = useState<TimeRange>("weekly");
-  const current = RANGE_DATA[range];
-  const maxBar = Math.max(...current.bars.map((b) => b.value), current.targetCalories);
+  const [history, setHistory] = useState<
+    Array<{ label: string; calories: number; target: number; protein: number; carbs: number; fat: number }>
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadHistory = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const today = new Date();
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        days.push(d.toISOString().slice(0, 10));
+      }
+      const results = await Promise.all(
+        days.map((date) => getDailySummaryApi(date)),
+      );
+      const mapped = results.map((data, idx) => ({
+        label: days[idx].split("-").slice(1).join("/"),
+        calories: data.consumed.calories ?? 0,
+        target: data.targets?.daily_calories ?? 2200,
+        protein: data.consumed.protein_g ?? 0,
+        carbs: data.consumed.carbs_g ?? 0,
+        fat: data.consumed.fat_g ?? 0,
+      }));
+      setHistory(mapped);
+    } catch (err: any) {
+      setError(err.message || "Failed to load analytics.");
+      setHistory([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const summary = summarize(history);
+  const current = range === "daily" ? history[history.length - 1] : null;
+  const stats = summary ?? {
+    avgCalories: 0,
+    avgTarget: 2200,
+    avgProtein: 0,
+    avgCarbs: 0,
+    avgFat: 0,
+  };
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-[#636B66]">Loading analytics…</p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer
@@ -94,6 +110,11 @@ export default function AnalyticsPage() {
         </div>
       }
     >
+      {error && (
+        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+          {error}
+        </div>
+      )}
       <div className="space-y-6">
         {/* Summary Metrics */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -103,11 +124,11 @@ export default function AnalyticsPage() {
                 Average Intake
               </p>
               <p className="tabular-nums mt-2 text-2xl font-semibold text-[#1C1F1D]">
-                {current.avgCalories.toLocaleString()}{" "}
+                {stats.avgCalories.toLocaleString()}{" "}
                 <span className="text-sm font-normal text-[#636B66]">kcal</span>
               </p>
               <p className="mt-1 text-xs text-[#52796F]">
-                Target: {current.targetCalories.toLocaleString()} kcal
+                Target: {stats.avgTarget.toLocaleString()} kcal
               </p>
             </CardContent>
           </Card>
@@ -116,10 +137,12 @@ export default function AnalyticsPage() {
             <CardContent className="p-5">
               <p className="text-xs font-medium text-[#636B66]">Avg Protein</p>
               <p className="tabular-nums mt-2 text-2xl font-semibold text-[#1C1F1D]">
-                {current.proteinAvg}{" "}
+                {stats.avgProtein}{" "}
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
-              <p className="mt-1 text-xs text-[#636B66]">~28% of calories</p>
+              <p className="mt-1 text-xs text-[#636B66]">
+                {range === "daily" && current ? "Today" : "7-day average"}
+              </p>
             </CardContent>
           </Card>
 
@@ -127,10 +150,12 @@ export default function AnalyticsPage() {
             <CardContent className="p-5">
               <p className="text-xs font-medium text-[#636B66]">Avg Carbs</p>
               <p className="tabular-nums mt-2 text-2xl font-semibold text-[#1C1F1D]">
-                {current.carbsAvg}{" "}
+                {stats.avgCarbs}{" "}
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
-              <p className="mt-1 text-xs text-[#636B66]">~44% of calories</p>
+              <p className="mt-1 text-xs text-[#636B66]">
+                {range === "daily" && current ? "Today" : "7-day average"}
+              </p>
             </CardContent>
           </Card>
 
@@ -138,10 +163,12 @@ export default function AnalyticsPage() {
             <CardContent className="p-5">
               <p className="text-xs font-medium text-[#636B66]">Avg Fat</p>
               <p className="tabular-nums mt-2 text-2xl font-semibold text-[#1C1F1D]">
-                {current.fatAvg}{" "}
+                {stats.avgFat}{" "}
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
-              <p className="mt-1 text-xs text-[#636B66]">~28% of calories</p>
+              <p className="mt-1 text-xs text-[#636B66]">
+                {range === "daily" && current ? "Today" : "7-day average"}
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -158,33 +185,46 @@ export default function AnalyticsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="mt-2 flex h-56 items-end justify-between gap-3">
-                {current.bars.map((bar) => {
-                  const pct = Math.max(8, Math.round((bar.value / maxBar) * 100));
-                  const over = bar.value > current.targetCalories;
-                  return (
-                    <div
-                      key={bar.label}
-                      className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                    >
-                      <span className="tabular-nums text-[11px] font-medium text-[#636B66]">
-                        {bar.value}
-                      </span>
-                      <div className="flex h-40 w-full items-end rounded-md bg-[#FAF8F5] p-1">
-                        <div
-                          className={`w-full rounded-sm transition-all ${
-                            over ? "bg-[#C88A2B]" : "bg-[#1B4332]"
-                          }`}
-                          style={{ height: `${pct}%` }}
-                        />
+              {history.length === 0 ? (
+                <EmptyState
+                  icon="📊"
+                  title="No calorie data yet"
+                  description="Log meals to see your intake trend here."
+                />
+              ) : (
+                <div className="mt-2 flex h-56 items-end justify-between gap-3">
+                  {history.map((bar) => {
+                    const maxCal = Math.max(
+                      ...history.map((h) => h.calories),
+                      stats.avgTarget,
+                    );
+                    const pct =
+                      maxCal > 0 ? Math.round((bar.calories / maxCal) * 100) : 0;
+                    const over = bar.calories > bar.target;
+                    return (
+                      <div
+                        key={bar.label}
+                        className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                      >
+                        <span className="tabular-nums text-[11px] font-medium text-[#636B66]">
+                          {bar.calories}
+                        </span>
+                        <div className="flex h-40 w-full items-end rounded-md bg-[#FAF8F5] p-1">
+                          <div
+                            className={`w-full rounded-sm transition-all ${
+                              over ? "bg-[#C88A2B]" : "bg-[#1B4332]"
+                            }`}
+                            style={{ height: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-medium text-[#636B66]">
+                          {bar.label}
+                        </span>
                       </div>
-                      <span className="text-xs font-medium text-[#636B66]">
-                        {bar.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -202,14 +242,10 @@ export default function AnalyticsPage() {
                 <div className="flex justify-between text-sm">
                   <span className="font-medium text-[#1C1F1D]">Protein</span>
                   <span className="tabular-nums text-[#636B66]">
-                    {current.proteinAvg} / 150 g
+                    {stats.avgProtein} / 150 g
                   </span>
                 </div>
-                <ProgressBar
-                  value={current.proteinAvg}
-                  max={150}
-                  color="forest"
-                />
+                <ProgressBar value={stats.avgProtein} max={150} color="forest" />
               </div>
 
               <div className="space-y-1.5">
@@ -218,20 +254,20 @@ export default function AnalyticsPage() {
                     Carbohydrates
                   </span>
                   <span className="tabular-nums text-[#636B66]">
-                    {current.carbsAvg} / 250 g
+                    {stats.avgCarbs} / 250 g
                   </span>
                 </div>
-                <ProgressBar value={current.carbsAvg} max={250} color="sage" />
+                <ProgressBar value={stats.avgCarbs} max={250} color="sage" />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex justify-between text-sm">
                   <span className="font-medium text-[#1C1F1D]">Fat</span>
                   <span className="tabular-nums text-[#636B66]">
-                    {current.fatAvg} / 70 g
+                    {stats.avgFat} / 70 g
                   </span>
                 </div>
-                <ProgressBar value={current.fatAvg} max={70} color="citrus" />
+                <ProgressBar value={stats.avgFat} max={70} color="citrus" />
               </div>
             </CardContent>
           </Card>
