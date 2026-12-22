@@ -1,0 +1,366 @@
+import type {
+  Food,
+  MealEntry,
+  MealType,
+  NutritionGoals,
+  User,
+  UserProfile,
+} from "@/types/index";
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api/v1";
+
+const TOKEN_KEY = "health_access_token";
+const REFRESH_KEY = "health_refresh_token";
+
+export function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setTokens(access: string, refresh: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(TOKEN_KEY, access);
+  localStorage.setItem(REFRESH_KEY, refresh);
+}
+
+export function clearTokens(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+export function isAuthenticated(): boolean {
+  return getAccessToken() !== null;
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refresh =
+    typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null;
+  if (!refresh) return null;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const access = (data.data as { access?: string })?.access;
+    if (access) {
+      localStorage.setItem(TOKEN_KEY, access);
+    }
+    return access ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function request(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+): Promise<{ ok: boolean; status: number; data: any }> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init.headers as Record<string, string>),
+  };
+  const token = getAccessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(input, { ...init, headers });
+
+  let data: any = null;
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+  }
+
+  if (res.status === 401 && token) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      headers.Authorization = `Bearer ${refreshed}`;
+      const retry = await fetch(input, { ...init, headers });
+      let retryData: any = null;
+      const retryContentType = retry.headers.get("content-type") || "";
+      if (retryContentType.includes("application/json")) {
+        try {
+          retryData = await retry.json();
+        } catch {
+          retryData = null;
+        }
+      }
+      return { ok: retry.ok, status: retry.status, data: retryData };
+    }
+    clearTokens();
+    return { ok: false, status: 401, data };
+  }
+
+  return { ok: res.ok, status: res.status, data };
+}
+
+function get<T = any>(path: string, init?: RequestInit) {
+  return request(`${API_BASE_URL}${path}`, { ...init, method: "GET" });
+}
+
+function post<T = any>(path: string, body: any, init?: RequestInit) {
+  return request(`${API_BASE_URL}${path}`, {
+    ...init,
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+function patch<T = any>(path: string, body: any, init?: RequestInit) {
+  return request(`${API_BASE_URL}${path}`, {
+    ...init,
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+}
+
+function del(path: string, init?: RequestInit) {
+  return request(`${API_BASE_URL}${path}`, { ...init, method: "DELETE" });
+}
+
+export interface AuthResponse {
+  user: User;
+  tokens: { access: string; refresh: string };
+}
+
+export async function loginApi(
+  emailOrUsername: string,
+  password: string,
+): Promise<AuthResponse> {
+  const res = await post("/auth/login/", {
+    email: emailOrUsername,
+    password,
+  });
+  if (!res.ok) throw new Error(res.data?.message || "Login failed");
+  const { user, tokens } = res.data;
+  setTokens(tokens.access, tokens.refresh);
+  return { user, tokens };
+}
+
+export async function registerApi(body: {
+  username: string;
+  email: string;
+  password: string;
+  first_name?: string;
+  last_name?: string;
+}): Promise<AuthResponse> {
+  const res = await post("/auth/register/", body);
+  if (!res.ok) throw new Error(res.data?.message || "Registration failed");
+  const { user, tokens } = res.data;
+  setTokens(tokens.access, tokens.refresh);
+  return { user, tokens };
+}
+
+export async function logoutApi(): Promise<void> {
+  const refresh =
+    typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null;
+  if (refresh) {
+    try {
+      await post("/auth/logout/", { refresh });
+    } catch {
+      // ignore logout failures; always clear local tokens
+    }
+  }
+  clearTokens();
+}
+
+export async function getCurrentUserApi(): Promise<User> {
+  const res = await get("/auth/me/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load user");
+  return res.data.user;
+}
+
+export interface ListFoodResponse {
+  results: Food[];
+  count: number;
+  next: string | null;
+  previous: string | null;
+}
+
+export async function listFoodsApi(params?: {
+  search?: string;
+  category?: string;
+  page?: string;
+  page_size?: string;
+}): Promise<ListFoodResponse> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.category) qs.set("category", params.category);
+  if (params?.page) qs.set("page", params.page);
+  if (params?.page_size) qs.set("page_size", params.page_size);
+  const res = await get(`/foods/?${qs.toString()}`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load foods");
+  return res.data as ListFoodResponse;
+}
+
+export async function getFoodApi(id: string): Promise<Food> {
+  const res = await get(`/foods/${encodeURIComponent(id)}/`);
+  if (!res.ok) throw new Error(res.data?.message || "Food not found");
+  return res.data as Food;
+}
+
+export interface ListCategoryResponse {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+}
+
+export async function listCategoriesApi(): Promise<ListCategoryResponse[]> {
+  const res = await get("/foods/categories/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load categories");
+  return res.data as ListCategoryResponse[];
+}
+
+export interface MealHistoryResponse {
+  date: string;
+  meals: MealEntry[];
+  daily_totals: {
+    calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+    has_missing_values: boolean;
+    missing_fields: string[];
+  };
+}
+
+export async function getMealHistoryApi(date: string): Promise<MealHistoryResponse> {
+  const res = await get(`/meals/daily/?date=${encodeURIComponent(date)}`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load meal history");
+  return res.data as MealHistoryResponse;
+}
+
+export interface CreateMealBody {
+  meal_date: string;
+  meal_type: MealType;
+  recorded_time?: string | null;
+  notes?: string;
+  items: {
+    food_id: string;
+    quantity: number;
+    serving_unit: string;
+  }[];
+}
+
+export async function createMealApi(body: CreateMealBody): Promise<MealEntry> {
+  const res = await post("/meals/", body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to create meal");
+  return res.data as MealEntry;
+}
+
+export interface UpdateMealBody {
+  meal_date?: string;
+  meal_type?: MealType;
+  recorded_time?: string | null;
+  notes?: string;
+  items?: {
+    id?: string;
+    food_id: string;
+    quantity: number;
+    serving_unit: string;
+  }[];
+}
+
+export async function updateMealApi(
+  mealId: string,
+  body: UpdateMealBody,
+): Promise<MealEntry> {
+  const res = await patch(`/meals/${encodeURIComponent(mealId)}/`, body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update meal");
+  return res.data as MealEntry;
+}
+
+export async function deleteMealApi(mealId: string): Promise<void> {
+  const res = await del(`/meals/${encodeURIComponent(mealId)}/`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to delete meal");
+}
+
+export async function getProfileApi(): Promise<UserProfile> {
+  const res = await get("/profile/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load profile");
+  return res.data as UserProfile;
+}
+
+export async function updateProfileApi(body: Partial<UserProfile>): Promise<UserProfile> {
+  const res = await patch("/profile/", body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update profile");
+  return res.data as UserProfile;
+}
+
+export async function getGoalsApi(): Promise<NutritionGoals> {
+  const res = await get("/goals/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load goals");
+  return res.data as NutritionGoals;
+}
+
+export async function updateGoalsApi(body: Partial<NutritionGoals>): Promise<NutritionGoals> {
+  const res = await patch("/goals/", body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update goals");
+  return res.data as NutritionGoals;
+}
+
+export interface DailySummaryResponse {
+  date: string;
+  meal_count: number;
+  item_count: number;
+  consumed: {
+    calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+    has_missing_values: boolean;
+    missing_fields: string[];
+  };
+  targets: {
+    daily_calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+  } | null;
+  remaining: {
+    calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+  } | null;
+  exceeded: {
+    calories: number | null;
+    protein_g: number | null;
+    carbs_g: number | null;
+    fat_g: number | null;
+  } | null;
+  bmi: {
+    value: number;
+    category: string;
+    height_cm: number;
+    weight_kg: number;
+    unit: string;
+  } | null;
+}
+
+export async function getDailySummaryApi(date: string): Promise<DailySummaryResponse> {
+  const res = await get(`/dashboard/daily-summary/?date=${encodeURIComponent(date)}`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load daily summary");
+  return res.data as DailySummaryResponse;
+}
+
+export interface SeedResponse {
+  created: number;
+  message: string;
+}
+
+export async function seedDevelopmentDataApi(): Promise<SeedResponse> {
+  const res = await post("/dev/seed/", {});
+  if (!res.ok) throw new Error(res.data?.message || "Seed failed");
+  return res.data as SeedResponse;
+}
