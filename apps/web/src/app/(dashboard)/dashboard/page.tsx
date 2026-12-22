@@ -1,7 +1,7 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -22,66 +22,182 @@ import {
 } from "recharts";
 import { Alert } from "@/components/ui/alert";
 import { ProgressBar } from "@/components/ui/progress";
+import {
+  getDailySummaryApi,
+  getMealHistoryApi,
+} from "@/lib/api";
 
-const DAILY_CALORIES = {
-  consumed: 1680,
-  target: 2200,
+type Macro = {
+  name: string;
+  consumed: number | null;
+  target: number | null;
+  unit: string;
+  color: "forest" | "sage" | "citrus";
 };
 
-const MACROS = [
-  { name: "Protein", consumed: 118, target: 150, unit: "g", color: "forest" as const },
-  { name: "Carbohydrates", consumed: 185, target: 250, unit: "g", color: "sage" as const },
-  { name: "Fat", consumed: 52, target: 70, unit: "g", color: "citrus" as const },
-];
-
-const MEAL_JOURNAL = [
+const MACRO_CONFIG: Macro[] = [
+  { name: "Protein", consumed: null, target: null, unit: "g", color: "forest" },
   {
-    type: "Breakfast",
-    time: "08:15 AM",
-    calories: 420,
-    image: "/images/meal-breakfast.jpg",
-    summary: "Steel-cut oatmeal with blueberries, blackberries & Greek yogurt",
-    serving: "1 bowl (360g)",
+    name: "Carbohydrates",
+    consumed: null,
+    target: null,
+    unit: "g",
+    color: "sage",
   },
-  {
-    type: "Lunch",
-    time: "12:45 PM",
-    calories: 640,
-    image: "/images/meal-lunch.jpg",
-    summary: "Grilled herb chicken & tri-color quinoa salad with baby spinach",
-    serving: "1 plate (450g)",
-  },
-  {
-    type: "Dinner",
-    time: "07:00 PM",
-    calories: 460,
-    image: "/images/meal-dinner.jpg",
-    summary: "Baked wild salmon fillet with steamed broccolini & lemon",
-    serving: "1 fillet (280g)",
-  },
-];
-
-const WEEKLY_CALORIES = [
-  { day: "Mon", calories: 2050, target: 2200 },
-  { day: "Tue", calories: 2180, target: 2200 },
-  { day: "Wed", calories: 1940, target: 2200 },
-  { day: "Thu", calories: 2260, target: 2200 },
-  { day: "Fri", calories: 2110, target: 2200 },
-  { day: "Sat", calories: 1890, target: 2200 },
-  { day: "Sun", calories: 1680, target: 2200 },
+  { name: "Fat", consumed: null, target: null, unit: "g", color: "citrus" },
 ];
 
 export default function DashboardPage() {
-  const remaining = Math.max(0, DAILY_CALORIES.target - DAILY_CALORIES.consumed);
-  const caloriePct = Math.min(
-    100,
-    Math.round((DAILY_CALORIES.consumed / DAILY_CALORIES.target) * 100)
-  );
+  const [summary, setSummary] = useState<{
+    consumed: number;
+    target: number;
+    remaining: number;
+    caloriesPct: number;
+    macros: Macro[];
+    mealCount: number;
+    bmi: { value: number; category: string } | null;
+  } | null>(null);
+  const [todayMeals, setTodayMeals] = useState<
+    Array<{
+      type: string;
+      time: string;
+      calories: number;
+      summary: string;
+      serving: string;
+    }>
+  >([]);
+  const [weekly, setWeekly] = useState<
+    Array<{ day: string; calories: number; target: number }>
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const todayISO = new Date().toISOString().slice(0, 10);
+
+  const loadToday = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [summaryData, mealsData] = await Promise.all([
+        getDailySummaryApi(todayISO),
+        getMealHistoryApi(todayISO),
+      ]);
+
+      const consumed = summaryData.consumed.calories ?? 0;
+      const target = summaryData.targets?.daily_calories ?? 2200;
+      const remaining = Math.max(0, target - consumed);
+      const caloriesPct = target > 0 ? Math.round((consumed / target) * 100) : 0;
+
+      const macros: Macro[] = MACRO_CONFIG.map((m) => {
+        let consumedVal: number | null = null;
+        let targetVal: number | null = null;
+        if (m.name === "Protein") {
+          consumedVal = summaryData.consumed.protein_g ?? null;
+          targetVal = summaryData.targets?.protein_g ?? null;
+        } else if (m.name === "Carbohydrates") {
+          consumedVal = summaryData.consumed.carbs_g ?? null;
+          targetVal = summaryData.targets?.carbs_g ?? null;
+        } else if (m.name === "Fat") {
+          consumedVal = summaryData.consumed.fat_g ?? null;
+          targetVal = summaryData.targets?.fat_g ?? null;
+        }
+        return { ...m, consumed: consumedVal, target: targetVal };
+      });
+
+      setSummary({
+        consumed,
+        target,
+        remaining,
+        caloriesPct,
+        macros,
+        mealCount: summaryData.meal_count,
+        bmi: summaryData.bmi
+          ? { value: summaryData.bmi.value, category: summaryData.bmi.category }
+          : null,
+      });
+
+      const meals = (mealsData.meals || []).map((meal: any) => {
+        const items = meal.items || [];
+        const summaryText = items
+          .map((it: any) => it.food_name)
+          .filter(Boolean)
+          .join(", ");
+        const serving = items.length
+          ? items.length + " item" + (items.length > 1 ? "s" : "")
+          : "";
+        return {
+          type: meal.meal_type.charAt(0).toUpperCase() + meal.meal_type.slice(1),
+          time: meal.recorded_time || "",
+          calories: (meal.nutrition_totals && meal.nutrition_totals.calories) || 0,
+          summary: summaryText || "No items",
+          serving,
+        };
+      });
+      setTodayMeals(meals);
+    } catch (err: any) {
+      setError(err.message || "Failed to load today's data.");
+    } finally {
+      setLoading(false);
+    }
+  }, [todayISO]);
+
+  const loadWeekly = useCallback(async () => {
+    try {
+      const today = new Date();
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        days.push(d.toISOString().slice(0, 10));
+      }
+      const results = await Promise.all(
+        days.map((date) => getDailySummaryApi(date))
+      );
+      const weeklyData = results.map((data, idx) => ({
+        day: days[idx]
+          .split("-")
+          .slice(1)
+          .join("/"),
+        calories: data.consumed.calories ?? 0,
+        target: data.targets?.daily_calories ?? 2200,
+      }));
+      setWeekly(weeklyData);
+    } catch {
+      // weekly trend is non-critical; leave empty
+    }
+  }, []);
+
+  useEffect(() => {
+    loadToday();
+    loadWeekly();
+  }, [loadToday, loadWeekly]);
+
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <section className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#F6F4ED] p-6">
+            <p className="text-sm text-[#636B66]">Loading today&apos;s nutrition…</p>
+          </div>
+          <div className="flex h-[340px] flex-col rounded-2xl border border-[#E2DFD4] bg-[#F6F4ED] p-5">
+            <p className="text-sm text-[#636B66]">Loading calendar…</p>
+          </div>
+          <div className="flex h-[340px] flex-col rounded-2xl border border-[#E2DFD4] bg-card p-5">
+            <p className="text-sm text-[#636B66]">Loading trends…</p>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const remaining = summary!.remaining;
+  const caloriePct = summary!.caloriesPct;
   const todayLabel = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
   });
+
   const [calendarDate, setCalendarDate] = useState(new Date());
 
   const prevMonth = () => {
@@ -133,6 +249,8 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {error && <Alert variant="destructive">{error}</Alert>}
+
       {/* Editorial Hero Section */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-3">
 
@@ -160,7 +278,7 @@ export default function DashboardPage() {
               <p className="mt-4 text-sm leading-relaxed text-white/80">
                 You&apos;ve logged{" "}
                 <span className="font-semibold text-white">
-                  {DAILY_CALORIES.consumed.toLocaleString()} kcal
+                  {summary!.consumed.toLocaleString()} kcal
                 </span>{" "}
                 so far today, leaving{" "}
                 <span className="font-semibold text-[#C5D9A8]">
@@ -241,14 +359,13 @@ export default function DashboardPage() {
                     : isToday(day)
                       ? "bg-[#194C3B] font-semibold text-white"
                       : "text-[#454B43] hover:bg-[#E2DFD4]"
-                    }`}
+                  }`}
                 >
                   {day}
                 </button>
               ))}
             </div>
           </div>
-
         </div>
 
         {/* 3. Calorie Trends Card */}
@@ -270,19 +387,18 @@ export default function DashboardPage() {
                     className={`rounded-full px-4 py-2 text-xs font-medium transition-colors ${period === "7D"
                       ? "bg-[#194C3B] text-white"
                       : "bg-[#F6F4ED] text-[#777F77] hover:bg-[#EAE7DC]"
-                      }`}
+                  }`}
                   >
                     {period}
                   </button>
                 ))}
               </div>
-              {/* <Activity size={20} className="shrink-0 text-[#194C3B]" /> */}
             </div>
           </div>
 
           <div className="mt-5 shrink-0">
             <p className="text-3xl font-semibold tabular-nums text-[#252B27]">
-              {DAILY_CALORIES.consumed.toLocaleString()}
+              {summary!.consumed.toLocaleString()}
               <span className="ml-1 text-sm font-normal text-[#777F77]">
                 kcal
               </span>
@@ -292,11 +408,12 @@ export default function DashboardPage() {
             </p>
           </div>
 
-
-
           <div className="mt-4 flex-1 min-h-0 overflow-hidden">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={WEEKLY_CALORIES} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart
+                data={weekly.length ? weekly : [{ day: "Today", calories: summary!.consumed, target: summary!.target }]}
+                margin={{ top: 5, right: 10, left: 0, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="calorieFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#194C3B" stopOpacity="0.2" />
@@ -322,11 +439,9 @@ export default function DashboardPage() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-
         </div>
 
       </section>
-
 
       {/* Contextual Alert */}
       <Alert variant="info" title="Hydration & Protein">
@@ -361,9 +476,9 @@ export default function DashboardPage() {
                 Consumed
               </p>
               <p className="font-editorial tabular-nums mt-1 text-4xl font-semibold text-[#252B27]">
-                {DAILY_CALORIES.consumed.toLocaleString()}
+                {summary!.consumed.toLocaleString()}
                 <span className="ml-1.5 font-sans text-sm font-normal text-[#777F77]">
-                  / {DAILY_CALORIES.target.toLocaleString()} kcal
+                  / {summary!.target.toLocaleString()} kcal
                 </span>
               </p>
             </div>
@@ -377,8 +492,8 @@ export default function DashboardPage() {
 
           <div className="mt-4">
             <ProgressBar
-              value={DAILY_CALORIES.consumed}
-              max={DAILY_CALORIES.target}
+              value={summary!.consumed}
+              max={summary!.target}
               color="forest"
             />
             <p className="mt-1.5 text-right text-[11px] text-[#777F77]">
@@ -387,8 +502,10 @@ export default function DashboardPage() {
           </div>
 
           <div className="mt-6 grid gap-5 border-t border-[#EAE7DC] pt-5 sm:grid-cols-3">
-            {MACROS.map((macro) => {
-              const pct = Math.round((macro.consumed / macro.target) * 100);
+            {summary!.macros.map((macro) => {
+              const consumed = macro.consumed ?? 0;
+              const target = macro.target ?? 0;
+              const pct = target > 0 ? Math.round((consumed / target) * 100) : 0;
               return (
                 <div key={macro.name} className="space-y-2">
                   <div className="flex items-baseline justify-between">
@@ -400,16 +517,16 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <p className="tabular-nums text-lg font-semibold text-[#252B27]">
-                    {macro.consumed}
+                    {consumed}
                     <span className="text-xs font-normal text-[#777F77]">
                       {" "}
-                      / {macro.target}
+                      / {target}
                       {macro.unit}
                     </span>
                   </p>
                   <ProgressBar
-                    value={macro.consumed}
-                    max={macro.target}
+                    value={consumed}
+                    max={target}
                     color={macro.color}
                     size="sm"
                   />
@@ -442,7 +559,7 @@ export default function DashboardPage() {
                 <Scale size={16} />
               </div>
               <p className="font-editorial tabular-nums mt-3 text-2xl font-semibold text-[#252B27]">
-                74.2 <span className="font-sans text-xs font-normal text-[#777F77]">kg</span>
+                {summary!.bmi?.weight_kg ?? 74.2} <span className="font-sans text-xs font-normal text-[#777F77]">kg</span>
               </p>
               <p className="mt-1 text-xs text-[#194C3B]">-0.4 kg this week</p>
               <Link
@@ -480,7 +597,7 @@ export default function DashboardPage() {
                 Health Goals
               </div>
               <p className="font-editorial text-xl font-semibold">
-                3 of 4 weekly targets on track
+                {summary!.mealCount} meals logged today
               </p>
             </div>
             <Link
@@ -515,34 +632,53 @@ export default function DashboardPage() {
           </div>
 
           <div className="mt-4 divide-y divide-[#EAE7DC]">
-            {MEAL_JOURNAL.map((meal) => (
-              <div
-                key={meal.type}
-                className="flex items-center gap-4 py-4 first:pt-2 last:pb-0"
-              >
-                <img
-                  src={meal.image}
-                  alt={meal.type}
-                  className="h-16 w-16 shrink-0 rounded-xl border border-[#E2DFD4] object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-[#252B27]">
-                      {meal.type}
-                    </h3>
-                    <span className="tabular-nums text-sm font-semibold text-[#194C3B]">
-                      {meal.calories} kcal
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-[#777F77]">
-                    {meal.summary}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#777F77]">
-                    {meal.time} · {meal.serving}
-                  </p>
+            {todayMeals.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
+                <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-[#EDF2E8] text-[#315C43]">
+                  <Flame size={28} />
                 </div>
+                <h3 className="font-serif text-xl font-semibold text-[#193C2D]">
+                  No meals logged today
+                </h3>
+                <p className="mt-2 max-w-xs text-sm text-gray-500">
+                  Log your first meal to start tracking today&apos;s nutrition.
+                </p>
+                <Link
+                  href="/nutrition"
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-[#D9DFD3] bg-card px-4 py-2 text-sm font-medium text-[#194B38] hover:bg-[#F0F4EC]"
+                >
+                  <Plus size={14} className="mr-1" />
+                  Log first meal
+                </Link>
               </div>
-            ))}
+            ) : (
+              todayMeals.map((meal) => (
+                <div
+                  key={meal.type + meal.time}
+                  className="flex items-center gap-4 py-4 first:pt-2 last:pb-0"
+                >
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F0F1E8] text-[#527054]">
+                    <Flame size={16} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[#252B27]">
+                        {meal.type}
+                      </h3>
+                      <span className="tabular-nums text-sm font-semibold text-[#194C3B]">
+                        {meal.calories} kcal
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[#777F77]">
+                      {meal.summary}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#777F77]">
+                      {meal.time} · {meal.serving}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -554,18 +690,19 @@ export default function DashboardPage() {
                 Weekly Trend
               </h2>
               <p className="text-xs text-[#777F77]">
-                Daily intake vs. 2,200 kcal target
+                Daily intake vs. target
               </p>
             </div>
             <Flame size={16} className="text-[#194C3B]" />
           </div>
 
           <div className="mt-6 flex h-52 items-end justify-between gap-2.5">
-            {WEEKLY_CALORIES.map((item) => {
-              const heightPct = Math.min(
-                100,
-                Math.round((item.calories / 2400) * 100)
+            {weekly.map((item) => {
+              const maxCal = Math.max(
+                ...weekly.map((w) => w.calories),
+                summary!.target
               );
+              const heightPct = maxCal > 0 ? Math.round((item.calories / maxCal) * 100) : 0;
               const overTarget = item.calories > item.target;
 
               return (
@@ -594,7 +731,12 @@ export default function DashboardPage() {
           <div className="mt-5 flex items-center justify-between rounded-xl bg-[#F6F4ED] px-4 py-2.5 text-xs text-[#777F77]">
             <span>7-day average</span>
             <span className="tabular-nums font-semibold text-[#252B27]">
-              2,016 kcal / day
+              {weekly.length
+                ? Math.round(
+                    weekly.reduce((sum, w) => sum + w.calories, 0) /
+                      weekly.length
+                  ).toLocaleString() + " kcal / day"
+                : "--"}
             </span>
           </div>
         </div>
