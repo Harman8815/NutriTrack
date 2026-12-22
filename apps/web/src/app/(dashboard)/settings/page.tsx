@@ -43,10 +43,10 @@ export default function SettingsPage() {
       ]);
       setName(user.name);
       setEmail(user.email);
-      if (profile.height != null) setHeightCm(String(profile.height));
-      if (profile.weight != null) setWeightKg(String(profile.weight));
-      if (profile.age != null) setAge(String(profile.age));
-      if (goals.calories != null)
+      if (profile.height > 0) setHeightCm(String(profile.height));
+      if (profile.weight > 0) setWeightKg(String(profile.weight));
+      if (profile.age > 0) setAge(String(profile.age));
+      if (goals.calories > 0)
         setCalorieTarget(String(goals.calories));
     } catch (err: any) {
       setError(err.message || "Failed to load profile.");

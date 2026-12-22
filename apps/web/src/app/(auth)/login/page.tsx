@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { loginApi } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 
+const DEMO_CREDENTIALS = {
+  email: "demo@healthtrack.local",
+  password: "HealthTrackDemo2026!",
+};
+
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -21,8 +26,10 @@ export default function Login() {
       await loginApi(email, password);
       router.push("/dashboard");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Login failed. Please try again.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Login failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -80,6 +87,21 @@ export default function Login() {
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>
+
+          {process.env.NODE_ENV === "development" && (
+            <button
+              type="button"
+              onClick={() => {
+                setEmail(DEMO_CREDENTIALS.email);
+                setPassword(DEMO_CREDENTIALS.password);
+                setError("");
+              }}
+              disabled={loading}
+              className="w-full rounded-lg border border-emerald-600 py-3 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Fill demo credentials
+            </button>
+          )}
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-500">

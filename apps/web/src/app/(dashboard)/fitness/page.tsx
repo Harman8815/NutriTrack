@@ -103,27 +103,26 @@ export default function FitnessPage() {
 
             <ProgressBar value={consumedMl} max={DAILY_TARGET_ML} color="forest" />
 
-            {records.length === 0 ? (
+            {records.length === 0 && (
               <EmptyState
                 icon={<Droplets size={20} />}
                 title="No water logged today"
                 description="Log your first glass to start tracking hydration."
               />
-            ) : (
-              <div className="flex flex-wrap gap-2.5 pt-2">
-                {[250, 500, 750].map((ml) => (
-                  <button
-                    key={ml}
-                    type="button"
-                    onClick={() => addWater(ml)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2DFD4] bg-[#F6F4ED] px-3.5 py-2 text-sm font-medium text-[#252B27] transition-colors hover:bg-[#EAE7DC]"
-                  >
-                    <Plus size={14} className="text-[#194C3B]" />
-                    {ml} ml
-                  </button>
-                ))}
-              </div>
             )}
+            <div className="flex flex-wrap gap-2.5 pt-2">
+              {[250, 500, 750].map((ml) => (
+                <button
+                  key={ml}
+                  type="button"
+                  onClick={() => addWater(ml)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2DFD4] bg-[#F6F4ED] px-3.5 py-2 text-sm font-medium text-[#252B27] transition-colors hover:bg-[#EAE7DC]"
+                >
+                  <Plus size={14} className="text-[#194C3B]" />
+                  {ml} ml
+                </button>
+              ))}
+            </div>
           </CardContent>
         </Card>
       </div>

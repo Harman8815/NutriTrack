@@ -40,7 +40,8 @@ export default function AnalyticsPage() {
     try {
       const today = new Date();
       const days: string[] = [];
-      for (let i = 6; i >= 0; i--) {
+      const daysToLoad = range === "daily" ? 1 : range === "weekly" ? 7 : 30;
+      for (let i = daysToLoad - 1; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);
         days.push(d.toISOString().slice(0, 10));
@@ -63,7 +64,7 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [range]);
 
   useEffect(() => {
     loadHistory();

@@ -12,6 +12,48 @@ const API_BASE_URL =
 
 const TOKEN_KEY = "health_access_token";
 const REFRESH_KEY = "health_refresh_token";
+export const AUTH_STATE_CHANGE_EVENT = "health-auth-state-change";
+
+function notifyAuthStateChange(): void {
+  window.dispatchEvent(new Event(AUTH_STATE_CHANGE_EVENT));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeApiResponse(response: unknown): unknown {
+  if (!isRecord(response)) return response;
+
+  if (response.success === false && isRecord(response.error)) {
+    return {
+      message:
+        typeof response.error.message === "string"
+          ? response.error.message
+          : "Request failed",
+      code: response.error.code,
+      details: response.error.details,
+    };
+  }
+
+  if (response.success !== true || !("data" in response)) return response;
+
+  const pagination =
+    isRecord(response.meta) && isRecord(response.meta.pagination)
+      ? response.meta.pagination
+      : null;
+  if (Array.isArray(response.data) && pagination) {
+    return {
+      results: response.data,
+      count: pagination.count,
+      next: pagination.next == null ? null : String(pagination.next),
+      previous:
+        pagination.previous == null ? null : String(pagination.previous),
+    };
+  }
+
+  return response.data;
+}
 
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -22,12 +64,14 @@ export function setTokens(access: string, refresh: string): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(TOKEN_KEY, access);
   localStorage.setItem(REFRESH_KEY, refresh);
+  notifyAuthStateChange();
 }
 
 export function clearTokens(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  notifyAuthStateChange();
 }
 
 export function isAuthenticated(): boolean {
@@ -46,12 +90,13 @@ async function refreshAccessToken(): Promise<string | null> {
       body: JSON.stringify({ refresh }),
     });
     if (!res.ok) return null;
-    const data = await res.json();
-    const access = (data.data as { access?: string })?.access;
-    if (access) {
+    const data = normalizeApiResponse(await res.json());
+    if (isRecord(data) && typeof data.access === "string") {
+      const access = data.access;
       localStorage.setItem(TOKEN_KEY, access);
+      return access;
     }
-    return access ?? null;
+    return null;
   } catch {
     return null;
   }
@@ -70,37 +115,35 @@ async function request(
 
   const res = await fetch(input, { ...init, headers });
 
-  let data: any = null;
-  const contentType = res.headers.get("content-type") || "";
-  if (contentType.includes("application/json")) {
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
-    }
-  }
+  const data = await readResponseData(res);
 
   if (res.status === 401 && token) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       headers.Authorization = `Bearer ${refreshed}`;
       const retry = await fetch(input, { ...init, headers });
-      let retryData: any = null;
-      const retryContentType = retry.headers.get("content-type") || "";
-      if (retryContentType.includes("application/json")) {
-        try {
-          retryData = await retry.json();
-        } catch {
-          retryData = null;
-        }
-      }
-      return { ok: retry.ok, status: retry.status, data: retryData };
+      return {
+        ok: retry.ok,
+        status: retry.status,
+        data: await readResponseData(retry),
+      };
     }
     clearTokens();
     return { ok: false, status: 401, data };
   }
 
   return { ok: res.ok, status: res.status, data };
+}
+
+async function readResponseData(response: Response): Promise<any> {
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) return null;
+
+  try {
+    return normalizeApiResponse(await response.json());
+  } catch {
+    return null;
+  }
 }
 
 function get<T = any>(path: string, init?: RequestInit) {
@@ -185,6 +228,60 @@ export interface AuthResponse {
   tokens: { access: string; refresh: string };
 }
 
+interface BackendAuthUser {
+  id: string;
+  username: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  date_joined?: string;
+}
+
+interface BackendAuthPayload {
+  user?: BackendAuthUser;
+  tokens?: { access?: string; refresh?: string };
+}
+
+function unwrapApiData<T>(response: unknown): T {
+  if (
+    response !== null &&
+    typeof response === "object" &&
+    "data" in response
+  ) {
+    return (response as { data: T }).data;
+  }
+  return response as T;
+}
+
+function parseAuthResponse(response: unknown): AuthResponse {
+  const payload = unwrapApiData<BackendAuthPayload>(response);
+  const backendUser = payload?.user;
+  const access = payload?.tokens?.access;
+  const refresh = payload?.tokens?.refresh;
+
+  if (
+    !backendUser ||
+    typeof access !== "string" ||
+    typeof refresh !== "string"
+  ) {
+    throw new Error("The server returned an incomplete authentication response.");
+  }
+
+  const name = [backendUser.first_name, backendUser.last_name]
+    .filter(Boolean)
+    .join(" ");
+
+  return {
+    user: {
+      id: backendUser.id,
+      name: name || backendUser.username,
+      email: backendUser.email,
+      createdAt: backendUser.date_joined ?? "",
+    },
+    tokens: { access, refresh },
+  };
+}
+
 export async function loginApi(
   emailOrUsername: string,
   password: string,
@@ -193,8 +290,12 @@ export async function loginApi(
     email: emailOrUsername,
     password,
   });
-  if (!res.ok) throw new Error(res.data?.message || "Login failed");
-  const { user, tokens } = res.data;
+  if (!res.ok) {
+    throw new Error(
+      res.data?.error?.message || res.data?.message || "Login failed",
+    );
+  }
+  const { user, tokens } = parseAuthResponse(res.data);
   setTokens(tokens.access, tokens.refresh);
   return { user, tokens };
 }
@@ -207,8 +308,12 @@ export async function registerApi(body: {
   last_name?: string;
 }): Promise<AuthResponse> {
   const res = await post("/auth/register/", body);
-  if (!res.ok) throw new Error(res.data?.message || "Registration failed");
-  const { user, tokens } = res.data;
+  if (!res.ok) {
+    throw new Error(
+      res.data?.error?.message || res.data?.message || "Registration failed",
+    );
+  }
+  const { user, tokens } = parseAuthResponse(res.data);
   setTokens(tokens.access, tokens.refresh);
   return { user, tokens };
 }
@@ -228,15 +333,12 @@ export async function logoutApi(): Promise<void> {
 
 export async function getCurrentUserApi(): Promise<User> {
   const res = await get("/auth/me/");
-  if (!res.ok) throw new Error(res.data?.message || "Failed to load user");
-  const data = res.data.user as {
-    id: string;
-    username: string;
-    email: string;
-    first_name?: string;
-    last_name?: string;
-    date_joined?: string;
-  };
+  if (!res.ok) {
+    throw new Error(
+      res.data?.error?.message || res.data?.message || "Failed to load user",
+    );
+  }
+  const data = unwrapApiData<BackendAuthUser>(res.data);
   const first = data.first_name ?? "";
   const last = data.last_name ?? "";
   return {
@@ -254,7 +356,7 @@ export async function updateCurrentUserApi(body: {
 }): Promise<User> {
   const res = await patch("/auth/me/", body);
   if (!res.ok) throw new Error(res.data?.message || "Failed to update user");
-  const data = res.data.user as {
+  const data = res.data as {
     id: string;
     username: string;
     email: string;
@@ -437,14 +539,14 @@ export async function getProfileApi(): Promise<UserProfile> {
   const res = await get("/profile/");
   if (!res.ok) throw new Error(res.data?.message || "Failed to load profile");
   const data = res.data as {
-    id: string;
+    id?: string;
     height_cm?: number | null;
     weight_kg?: number | null;
     age?: number | null;
     activity_level?: string;
   };
   return {
-    id: data.id,
+    id: data.id ?? "",
     name: "",
     email: "",
     height: data.height_cm ?? 0,
@@ -463,14 +565,14 @@ export async function updateProfileApi(body: Partial<UserProfile>): Promise<User
   });
   if (!res.ok) throw new Error(res.data?.message || "Failed to update profile");
   const data = res.data as {
-    id: string;
+    id?: string;
     height_cm?: number | null;
     weight_kg?: number | null;
     age?: number | null;
     activity_level?: string;
   };
   return {
-    id: data.id,
+    id: data.id ?? "",
     name: "",
     email: "",
     height: data.height_cm ?? 0,
@@ -565,12 +667,26 @@ export interface DailySummaryResponse {
 export async function getDailySummaryApi(date: string): Promise<DailySummaryResponse> {
   const res = await get(`/dashboard/daily-summary/?date=${encodeURIComponent(date)}`);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load daily summary");
+  if (!res.data?.consumed || typeof res.data.consumed !== "object") {
+    throw new Error("The server returned a daily summary without consumed nutrition.");
+  }
   return res.data as DailySummaryResponse;
 }
 
 export interface SeedResponse {
   created: number;
   message: string;
+  created_counts: {
+    categories: number;
+    foods: number;
+    meals: number;
+    meal_items: number;
+    metrics: number;
+  };
+  days: number;
+  from_date: string;
+  through_date: string;
+  foods: number;
 }
 
 export async function seedDevelopmentDataApi(): Promise<SeedResponse> {

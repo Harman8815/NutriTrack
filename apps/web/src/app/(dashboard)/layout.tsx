@@ -1,16 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import SideBar from "@/components/layout/SideBar";
 import Header from "@/components/layout/Header";
+import { AUTH_STATE_CHANGE_EVENT, isAuthenticated } from "@/lib/api";
+
+function subscribeToAuthState(onChange: () => void) {
+  window.addEventListener(AUTH_STATE_CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+
+  return () => {
+    window.removeEventListener(AUTH_STATE_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 export default function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const authorized = useSyncExternalStore(
+    subscribeToAuthState,
+    isAuthenticated,
+    () => false,
+  );
+
+  useEffect(() => {
+    if (!authorized && !isAuthenticated()) {
+      router.replace("/login");
+    }
+  }, [authorized, router]);
+
+  if (!authorized) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#FAF8F5] text-sm text-[#636B66]">
+        Checking your session…
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1F1D]">

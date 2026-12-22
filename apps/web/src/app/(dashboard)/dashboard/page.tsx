@@ -25,6 +25,7 @@ import { ProgressBar } from "@/components/ui/progress";
 import {
   getDailySummaryApi,
   getMealHistoryApi,
+  seedDevelopmentDataApi,
 } from "@/lib/api";
 
 type Macro = {
@@ -75,6 +76,8 @@ export default function DashboardPage() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [seeding, setSeeding] = useState(false);
+  const [seedMessage, setSeedMessage] = useState("");
   const [calendarDate, setCalendarDate] = useState(new Date());
 
   const todayISO = new Date().toISOString().slice(0, 10);
@@ -176,6 +179,27 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const generateDemoData = async () => {
+    setSeeding(true);
+    setError("");
+    setSeedMessage("");
+    try {
+      const result = await seedDevelopmentDataApi();
+      setSeedMessage(
+        `${result.message} ${result.foods} foods are available in the catalog.`,
+      );
+      await Promise.all([loadToday(), loadWeekly()]);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to generate development data.",
+      );
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   useEffect(() => {
     loadToday();
     loadWeekly();
@@ -199,8 +223,25 @@ export default function DashboardPage() {
     );
   }
 
-  const remaining = summary!.remaining;
-  const caloriePct = summary!.caloriesPct;
+  if (!summary) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 py-12">
+        <Alert variant="destructive" title="Unable to load your dashboard">
+          {error || "Dashboard data is not available right now."}
+        </Alert>
+        <button
+          type="button"
+          onClick={loadToday}
+          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const remaining = summary.remaining;
+  const caloriePct = summary.caloriesPct;
   const todayLabel = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
@@ -257,6 +298,17 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {error && <Alert variant="destructive">{error}</Alert>}
+      {seedMessage && <Alert variant="success">{seedMessage}</Alert>}
+      {process.env.NODE_ENV === "development" && (
+        <button
+          type="button"
+          onClick={generateDemoData}
+          disabled={seeding}
+          className="rounded-lg border border-[#194C3B] px-4 py-2 text-sm font-medium text-[#194C3B] transition-colors hover:bg-[#E9EEE5] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {seeding ? "Generating demo data…" : "Generate 365 days of demo data"}
+        </button>
+      )}
 
       {/* Editorial Hero Section */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -285,7 +337,7 @@ export default function DashboardPage() {
               <p className="mt-4 text-sm leading-relaxed text-white/80">
                 You&apos;ve logged{" "}
                 <span className="font-semibold text-white">
-                  {summary!.consumed.toLocaleString()} kcal
+                  {summary.consumed.toLocaleString()} kcal
                 </span>{" "}
                 so far today, leaving{" "}
                 <span className="font-semibold text-[#C5D9A8]">
@@ -405,7 +457,7 @@ export default function DashboardPage() {
 
           <div className="mt-5 shrink-0">
             <p className="text-3xl font-semibold tabular-nums text-[#252B27]">
-              {summary!.consumed.toLocaleString()}
+              {summary.consumed.toLocaleString()}
               <span className="ml-1 text-sm font-normal text-[#777F77]">
                 kcal
               </span>
@@ -418,7 +470,7 @@ export default function DashboardPage() {
           <div className="mt-4 flex-1 min-h-0 overflow-hidden">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={weekly.length ? weekly : [{ day: "Today", calories: summary!.consumed, target: summary!.target }]}
+                data={weekly.length ? weekly : [{ day: "Today", calories: summary.consumed, target: summary.target }]}
                 margin={{ top: 5, right: 10, left: 0, bottom: 0 }}
               >
                 <defs>
@@ -483,9 +535,9 @@ export default function DashboardPage() {
                 Consumed
               </p>
               <p className="font-editorial tabular-nums mt-1 text-4xl font-semibold text-[#252B27]">
-                {summary!.consumed.toLocaleString()}
+                {summary.consumed.toLocaleString()}
                 <span className="ml-1.5 font-sans text-sm font-normal text-[#777F77]">
-                  / {summary!.target.toLocaleString()} kcal
+                  / {summary.target.toLocaleString()} kcal
                 </span>
               </p>
             </div>
@@ -499,8 +551,8 @@ export default function DashboardPage() {
 
           <div className="mt-4">
             <ProgressBar
-              value={summary!.consumed}
-              max={summary!.target}
+              value={summary.consumed}
+              max={summary.target}
               color="forest"
             />
             <p className="mt-1.5 text-right text-[11px] text-[#777F77]">
@@ -509,7 +561,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="mt-6 grid gap-5 border-t border-[#EAE7DC] pt-5 sm:grid-cols-3">
-            {summary!.macros.map((macro) => {
+            {summary.macros.map((macro) => {
               const consumed = macro.consumed ?? 0;
               const target = macro.target ?? 0;
               const pct = target > 0 ? Math.round((consumed / target) * 100) : 0;
@@ -566,7 +618,7 @@ export default function DashboardPage() {
                 <Scale size={16} />
               </div>
               <p className="font-editorial tabular-nums mt-3 text-2xl font-semibold text-[#252B27]">
-                {summary!.bmi?.weight_kg ?? 74.2} <span className="font-sans text-xs font-normal text-[#777F77]">kg</span>
+                {summary.bmi?.weight_kg ?? 74.2} <span className="font-sans text-xs font-normal text-[#777F77]">kg</span>
               </p>
               <p className="mt-1 text-xs text-[#194C3B]">-0.4 kg this week</p>
               <Link
@@ -604,7 +656,7 @@ export default function DashboardPage() {
                 Health Goals
               </div>
               <p className="font-editorial text-xl font-semibold">
-                {summary!.mealCount} meals logged today
+                {summary.mealCount} meals logged today
               </p>
             </div>
             <Link
@@ -707,7 +759,7 @@ export default function DashboardPage() {
             {weekly.map((item) => {
               const maxCal = Math.max(
                 ...weekly.map((w) => w.calories),
-                summary!.target
+                summary.target
               );
               const heightPct = maxCal > 0 ? Math.round((item.calories / maxCal) * 100) : 0;
               const overTarget = item.calories > item.target;
