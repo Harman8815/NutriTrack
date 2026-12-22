@@ -15,8 +15,6 @@ import {
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
-type MealRef = { mealId: string; itemId: string };
-
 function formatTime(raw: string | null | undefined): string {
   if (!raw) return "";
   try {
@@ -102,7 +100,7 @@ export default function Nutrition() {
       const body = {
         food_id: entryData.foodId,
         quantity: entryData.quantity,
-        serving_unit: entryData.servingSize,
+        serving_unit: String(entryData.servingSize),
       };
 
       // Find an existing meal for this date + type to append to
@@ -143,7 +141,7 @@ export default function Nutrition() {
         await updateMealItemApi(mealId, id, {
           food_id: updates.foodId ?? "",
           quantity: updates.quantity ?? 0,
-          serving_unit: updates.servingSize ?? "",
+          serving_unit: String(updates.servingSize ?? ""),
         });
         await refetch();
       } catch (err: any) {
@@ -179,7 +177,7 @@ export default function Nutrition() {
     return (
       <PageContainer>
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-sm text-[#636B66]">Loading today's meals…</p>
+          <p className="text-sm text-[#636B66]">Loading today&apos;s meals…</p>
         </div>
       </PageContainer>
     );

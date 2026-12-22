@@ -53,6 +53,7 @@ export interface Food {
   fat: number;
   category: string;
   icon: string;
+  description?: string;
 }
 
 export interface MealEntry {

@@ -39,7 +39,7 @@ export default function AnalyticsPage() {
     setError("");
     try {
       const today = new Date();
-      const days = [];
+      const days: string[] = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);

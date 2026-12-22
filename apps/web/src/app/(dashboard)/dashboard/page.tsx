@@ -55,7 +55,11 @@ export default function DashboardPage() {
     caloriesPct: number;
     macros: Macro[];
     mealCount: number;
-    bmi: { value: number; category: string } | null;
+    bmi: {
+      value: number;
+      category: string;
+      weight_kg: number;
+    } | null;
   } | null>(null);
   const [todayMeals, setTodayMeals] = useState<
     Array<{
@@ -71,6 +75,7 @@ export default function DashboardPage() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [calendarDate, setCalendarDate] = useState(new Date());
 
   const todayISO = new Date().toISOString().slice(0, 10);
 
@@ -112,7 +117,11 @@ export default function DashboardPage() {
         macros,
         mealCount: summaryData.meal_count,
         bmi: summaryData.bmi
-          ? { value: summaryData.bmi.value, category: summaryData.bmi.category }
+          ? {
+              value: summaryData.bmi.value,
+              category: summaryData.bmi.category,
+              weight_kg: summaryData.bmi.weight_kg,
+            }
           : null,
       });
 
@@ -144,7 +153,7 @@ export default function DashboardPage() {
   const loadWeekly = useCallback(async () => {
     try {
       const today = new Date();
-      const days = [];
+      const days: string[] = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);
@@ -197,8 +206,6 @@ export default function DashboardPage() {
     month: "long",
     day: "numeric",
   });
-
-  const [calendarDate, setCalendarDate] = useState(new Date());
 
   const prevMonth = () => {
     setCalendarDate((d) => {

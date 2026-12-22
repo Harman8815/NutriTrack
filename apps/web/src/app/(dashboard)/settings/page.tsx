@@ -14,6 +14,7 @@ import {
   getCurrentUserApi,
   getGoalsApi,
   getProfileApi,
+  updateCurrentUserApi,
   updateGoalsApi,
   updateProfileApi,
 } from "@/lib/api";
@@ -40,13 +41,13 @@ export default function SettingsPage() {
         getProfileApi(),
         getGoalsApi(),
       ]);
-      setName(user.first_name || user.username);
+      setName(user.name);
       setEmail(user.email);
-      if (profile.height_cm != null) setHeightCm(String(profile.height_cm));
-      if (profile.weight_kg != null) setWeightKg(String(profile.weight_kg));
+      if (profile.height != null) setHeightCm(String(profile.height));
+      if (profile.weight != null) setWeightKg(String(profile.weight));
       if (profile.age != null) setAge(String(profile.age));
-      if (goals.daily_calories != null)
-        setCalorieTarget(String(goals.daily_calories));
+      if (goals.calories != null)
+        setCalorieTarget(String(goals.calories));
     } catch (err: any) {
       setError(err.message || "Failed to load profile.");
     } finally {
@@ -73,16 +74,23 @@ export default function SettingsPage() {
     setSaved(false);
     setError("");
     try {
+      const [firstName, ...rest] = name.trim().split(/\s+/);
       await Promise.all([
+        updateCurrentUserApi({
+          first_name: firstName ?? "",
+          last_name: rest.join(" ") ?? "",
+          email,
+        }),
         updateProfileApi({
-          height_cm: heightCm ? parseFloat(heightCm) : null,
-          weight_kg: weightKg ? parseFloat(weightKg) : null,
+          height: heightCm ? parseFloat(heightCm) : undefined,
+          weight: weightKg ? parseFloat(weightKg) : undefined,
           age: age ? parseInt(age, 10) : undefined,
         }),
         updateGoalsApi({
-          daily_calories: calorieTarget ? parseFloat(calorieTarget) : null,
+          calories: calorieTarget ? parseFloat(calorieTarget) : undefined,
         }),
       ]);
+      await loadData();
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err: any) {

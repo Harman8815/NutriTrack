@@ -176,6 +176,7 @@ function mapBackendFood(food: any): Food {
     fat: Number(nutrition.fat_g ?? 0),
     category: food.category?.name ?? "Other",
     icon: foodIcon(food.name, food.category?.name),
+    description: food.description ?? "",
   };
 }
 
@@ -228,7 +229,47 @@ export async function logoutApi(): Promise<void> {
 export async function getCurrentUserApi(): Promise<User> {
   const res = await get("/auth/me/");
   if (!res.ok) throw new Error(res.data?.message || "Failed to load user");
-  return res.data.user;
+  const data = res.data.user as {
+    id: string;
+    username: string;
+    email: string;
+    first_name?: string;
+    last_name?: string;
+    date_joined?: string;
+  };
+  const first = data.first_name ?? "";
+  const last = data.last_name ?? "";
+  return {
+    id: data.id,
+    name: (first + " " + last).trim() || data.username,
+    email: data.email,
+    createdAt: data.date_joined ?? "",
+  };
+}
+
+export async function updateCurrentUserApi(body: {
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+}): Promise<User> {
+  const res = await patch("/auth/me/", body);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update user");
+  const data = res.data.user as {
+    id: string;
+    username: string;
+    email: string;
+    first_name?: string;
+    last_name?: string;
+    date_joined?: string;
+  };
+  const first = data.first_name ?? "";
+  const last = data.last_name ?? "";
+  return {
+    id: data.id,
+    name: (first + " " + last).trim() || data.username,
+    email: data.email,
+    createdAt: data.date_joined ?? "",
+  };
 }
 
 export interface ListFoodResponse {
@@ -395,13 +436,48 @@ export async function deleteMealItemApi(
 export async function getProfileApi(): Promise<UserProfile> {
   const res = await get("/profile/");
   if (!res.ok) throw new Error(res.data?.message || "Failed to load profile");
-  return res.data as UserProfile;
+  const data = res.data as {
+    id: string;
+    height_cm?: number | null;
+    weight_kg?: number | null;
+    age?: number | null;
+    activity_level?: string;
+  };
+  return {
+    id: data.id,
+    name: "",
+    email: "",
+    height: data.height_cm ?? 0,
+    weight: data.weight_kg ?? 0,
+    age: data.age ?? 0,
+    activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+  };
 }
 
 export async function updateProfileApi(body: Partial<UserProfile>): Promise<UserProfile> {
-  const res = await patch("/profile/", body);
+  const res = await patch("/profile/", {
+    height_cm: body.height,
+    weight_kg: body.weight,
+    age: body.age,
+    activity_level: body.activityLevel,
+  });
   if (!res.ok) throw new Error(res.data?.message || "Failed to update profile");
-  return res.data as UserProfile;
+  const data = res.data as {
+    id: string;
+    height_cm?: number | null;
+    weight_kg?: number | null;
+    age?: number | null;
+    activity_level?: string;
+  };
+  return {
+    id: data.id,
+    name: "",
+    email: "",
+    height: data.height_cm ?? 0,
+    weight: data.weight_kg ?? 0,
+    age: data.age ?? 0,
+    activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+  };
 }
 
 export async function getGoalsApi(): Promise<NutritionGoals> {

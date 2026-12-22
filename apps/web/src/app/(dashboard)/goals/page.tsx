@@ -153,7 +153,7 @@ export default function Goals() {
                     />
                   ) : (
                     <p className="text-lg font-semibold text-gray-900">
-                      {goals[field.key] > 0
+                      {Number(goals[field.key]) > 0
                         ? goals[field.key] + " " + field.unit
                         : "— not set"}
                     </p>

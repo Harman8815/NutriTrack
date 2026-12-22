@@ -137,7 +137,7 @@ export default async function FoodDetailPage({
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full " + macro.color + " rounded-full transition-all duration-700"
+                        className={`h-full ${macro.color} rounded-full transition-all duration-700`}
                         style={{ width: `${percentage}%` }}
                       />
                     </div>

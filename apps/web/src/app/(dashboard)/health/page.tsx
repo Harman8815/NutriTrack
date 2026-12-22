@@ -5,6 +5,7 @@ import { Scale, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Toast } from "@/components/ui/toast";
+import { EmptyState } from "@/components/ui/empty-state";
 import { createMetricApi, deleteMetricApi, listMetricsApi } from "@/lib/api";
 
 interface WeightRecord {

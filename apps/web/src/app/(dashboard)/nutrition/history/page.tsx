@@ -8,7 +8,6 @@ import Link from "next/link";
 import { ChevronLeft, Plus } from "lucide-react";
 import { MealEntry, MealType, Food } from "@/types/index";
 import {
-  addMealItemApi,
   createMealApi,
   deleteMealItemApi,
   listFoodsApi,
@@ -137,7 +136,7 @@ export default function MealHistory() {
     const body = {
       food_id: entryData.foodId,
       quantity: entryData.quantity,
-      serving_unit: entryData.servingSize,
+      serving_unit: String(entryData.servingSize),
     };
     setDialogOpen(false);
     setEditingEntry(null);
