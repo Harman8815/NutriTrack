@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import {
   Card,
@@ -9,22 +9,90 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  getCurrentUserApi,
+  getGoalsApi,
+  getProfileApi,
+  updateGoalsApi,
+  updateProfileApi,
+} from "@/lib/api";
+import { Alert } from "@/components/ui/alert";
 
 export default function SettingsPage() {
-  const [name, setName] = useState("Alex Morgan");
-  const [email, setEmail] = useState("alex.morgan@example.com");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [units, setUnits] = useState<"metric" | "imperial">("metric");
-  const [calorieTarget, setCalorieTarget] = useState("2200");
+  const [calorieTarget, setCalorieTarget] = useState("");
+  const [heightCm, setHeightCm] = useState("");
+  const [weightKg, setWeightKg] = useState("");
+  const [age, setAge] = useState("");
+
   const [saved, setSaved] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  const loadData = async () => {
+    try {
+      const [user, profile, goals] = await Promise.all([
+        getCurrentUserApi(),
+        getProfileApi(),
+        getGoalsApi(),
+      ]);
+      setName(user.first_name || user.username);
+      setEmail(user.email);
+      if (profile.height_cm != null) setHeightCm(String(profile.height_cm));
+      if (profile.weight_kg != null) setWeightKg(String(profile.weight_kg));
+      if (profile.age != null) setAge(String(profile.age));
+      if (goals.daily_calories != null)
+        setCalorieTarget(String(goals.daily_calories));
+    } catch (err: any) {
+      setError(err.message || "Failed to load profile.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-sm text-[#636B66]">Loading profile…</p>
+        </div>
+      </PageContainer>
+    );
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaved(false);
+    setError("");
+    try {
+      await Promise.all([
+        updateProfileApi({
+          height_cm: heightCm ? parseFloat(heightCm) : null,
+          weight_kg: weightKg ? parseFloat(weightKg) : null,
+          age: age ? parseInt(age, 10) : undefined,
+        }),
+        updateGoalsApi({
+          daily_calories: calorieTarget ? parseFloat(calorieTarget) : null,
+        }),
+      ]);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err: any) {
+      setError(err.message || "Failed to save changes. Please try again.");
+    }
   };
 
   return (
     <PageContainer>
+      {error && <Alert variant="destructive">{error}</Alert>}
       <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
@@ -91,6 +159,44 @@ export default function SettingsPage() {
                 ))}
               </div>
             </div>
+
+            <div className="grid gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#636B66]">
+                  Height (cm)
+                </label>
+                <input
+                  type="number"
+                  value={heightCm}
+                  onChange={(e) => setHeightCm(e.target.value)}
+                  step="0.1"
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#636B66]">
+                  Weight (kg)
+                </label>
+                <input
+                  type="number"
+                  value={weightKg}
+                  onChange={(e) => setWeightKg(e.target.value)}
+                  step="0.1"
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#636B66]">
+                  Age
+                </label>
+                <input
+                  type="number"
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -132,12 +238,14 @@ export default function SettingsPage() {
                   Changes apply immediately
                 </span>
               )}
-              <button
-                type="submit"
-                className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143326]"
-              >
-                Save Changes
-              </button>
+              {error ? null : (
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143326]"
+                >
+                  Save Changes
+                </button>
+              )}
             </div>
           </CardContent>
         </Card>
