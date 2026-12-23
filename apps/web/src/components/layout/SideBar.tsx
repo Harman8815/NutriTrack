@@ -11,7 +11,7 @@ import {
   Scale,
   Droplets,
   Activity,
-  User,
+  UserRound,
   Target,
   Settings,
   PanelLeftClose,
@@ -56,7 +56,7 @@ const navigation: NavGroup[] = [
   {
     title: "Account",
     items: [
-      { label: "Profile", href: "/settings?tab=profile", icon: User },
+      { label: "Profile", href: "/profile", icon: UserRound },
       { label: "Health Goals", href: "/goals", icon: Target },
       { label: "Settings", href: "/settings", icon: Settings },
     ],
@@ -194,7 +194,7 @@ export default function SideBar({
         {/* Account Footer */}
         <div className="border-t border-[#E5E1D8] p-3">
           <Link
-            href="/settings"
+            href="/profile"
             onClick={onCloseMobile}
             className={`flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-[#F4F1EA] ${
               collapsed ? "justify-center" : ""

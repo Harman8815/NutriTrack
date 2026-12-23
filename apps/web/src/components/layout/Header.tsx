@@ -14,6 +14,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/health": "Weight Tracking",
   "/fitness": "Water Tracking",
   "/activity": "Activity Tracking",
+  "/profile": "Profile",
   "/goals": "Health Goals",
   "/settings": "Settings & Profile",
 };
@@ -25,6 +26,7 @@ interface HeaderProps {
 export default function Header({ onOpenMobileMenu }: HeaderProps) {
   const pathname = usePathname();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const pageTitle =
     PAGE_TITLES[pathname] ??
@@ -126,14 +128,36 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
           )}
         </div>
 
-        {/* Profile */}
-        <Link
-          href="/settings"
-          aria-label="Account settings"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#1B4332] transition-colors hover:bg-[#E8F0EB]"
-        >
-          <User size={17} />
-        </Link>
+        {/* Profile menu */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowProfileMenu((prev) => !prev)}
+            aria-label="Open profile menu"
+            aria-expanded={showProfileMenu}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#174B38] text-white transition-colors hover:bg-[#236849]"
+          >
+            <User size={17} />
+          </button>
+          {showProfileMenu && (
+            <div className="absolute right-0 mt-2 w-48 rounded-xl border border-[#E9E5DC] bg-white p-1.5 shadow-lg">
+              <Link
+                href="/profile"
+                onClick={() => setShowProfileMenu(false)}
+                className="block rounded-lg px-3 py-2 text-sm font-medium text-[#202521] hover:bg-[#F1F4EE]"
+              >
+                View Profile
+              </Link>
+              <Link
+                href="/settings"
+                onClick={() => setShowProfileMenu(false)}
+                className="block rounded-lg px-3 py-2 text-sm text-[#6F756F] hover:bg-[#F1F4EE] hover:text-[#202521]"
+              >
+                Settings
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
