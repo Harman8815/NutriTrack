@@ -17,6 +17,7 @@ import {
   updateCurrentUserApi,
   updateGoalsApi,
   updateProfileApi,
+  updateProfileImageApi,
 } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 
@@ -34,6 +35,13 @@ export default function SettingsPage() {
 
   const [saved, setSaved] = useState(false);
 
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [avatarSaved, setAvatarSaved] = useState(false);
+
   const loadData = async () => {
     try {
       const [user, profile, goals] = await Promise.all([
@@ -43,6 +51,7 @@ export default function SettingsPage() {
       ]);
       setName(user.name);
       setEmail(user.email);
+      setAvatarUrl(profile.avatar_url ?? "");
       if (profile.height > 0) setHeightCm(String(profile.height));
       if (profile.weight > 0) setWeightKg(String(profile.weight));
       if (profile.age > 0) setAge(String(profile.age));
@@ -98,9 +107,146 @@ export default function SettingsPage() {
     }
   };
 
+  const handleChangeImage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setUploading(true);
+    try {
+      if (file) {
+        const formData = new FormData();
+        formData.append("image", file);
+        await updateProfileImageApi(formData);
+      } else if (imageUrlInput.trim()) {
+        await updateProfileImageApi({ image_url: imageUrlInput.trim() });
+      } else {
+        throw new Error("Select an image file or enter an image URL.");
+      }
+      const updated = await getProfileApi();
+      setAvatarUrl(updated.avatar_url ?? "");
+      setFile(null);
+      setImageUrlInput("");
+      setAvatarPreview("");
+      URL.revokeObjectURL(avatarPreview);
+      setAvatarSaved(true);
+      setTimeout(() => setAvatarSaved(false), 2500);
+    } catch (err: any) {
+      setError(err.message || "Failed to update avatar. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      setError("Please select a valid image file.");
+      return;
+    }
+    setError("");
+    setFile(f);
+    setImageUrlInput("");
+    setAvatarPreview(URL.createObjectURL(f));
+  };
+
   return (
     <PageContainer>
       {error && <Alert variant="destructive">{error}</Alert>}
+      <Card className="lg:col-span-12">
+        <CardHeader>
+          <div>
+            <CardTitle>Profile Picture</CardTitle>
+            <CardDescription>
+              Upload a new image or enter an image URL for your avatar.
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form onSubmit={handleChangeImage} className="grid gap-4 lg:grid-cols-4 items-start">
+            <div className="lg:col-span-2 space-y-2">
+              <label className="block text-xs font-medium text-[#636B66]">
+                Current avatar
+              </label>
+              <div className="mt-1.5">
+                {avatarUrl || avatarPreview ? (
+                  <img
+                    src={avatarPreview || avatarUrl}
+                    alt="Avatar"
+                    className="h-24 w-24 rounded-full object-cover border border-[#E5E1D8]"
+                  />
+                ) : (
+                  <div className="h-24 w-24 rounded-full border border-[#E5E1D8] bg-[#F4F1EA] flex items-center justify-center text-[#999D94] text-xl">
+                    👤
+                  </div>
+                )}
+                {avatarSaved && (
+                  <p className="mt-2 text-xs text-[#1B4332]">
+                    Avatar updated
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-2 space-y-3">
+              <div>
+                <label
+                  htmlFor="image-url"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
+                  Image URL
+                </label>
+                <input
+                  id="image-url"
+                  type="url"
+                  value={imageUrlInput}
+                  onChange={(e) => {
+                    setImageUrlInput(e.target.value);
+                    setFile(null);
+                    setAvatarPreview("");
+                  }}
+                  placeholder="https://example.com/avatar.jpg"
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="image-file"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
+                  Or upload an image
+                </label>
+                <input
+                  id="image-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="mt-1.5 block w-full text-sm text-[#636B66] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#E8F0EB] file:text-[#1B4332] hover:file:bg-[#E0ECEB]"
+                />
+                {file && (
+                  <p className="mt-1 text-xs text-[#1B4332]">
+                    {file.name} (will be converted to WebP)
+                  </p>
+                )}
+              </div>
+              <div className="pt-2">
+                {avatarSaved ? (
+                  <span className="text-xs font-medium text-[#1B4332]">
+                    Avatar updated
+                  </span>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={uploading}
+                    className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-60 hover:bg-[#143326]"
+                  >
+                    {uploading ? "Updating…" : "Change image"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
       <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
