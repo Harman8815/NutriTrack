@@ -72,6 +72,22 @@ class UserProfile(models.Model):
         null=True,
         blank=True,
     )
+    date_of_birth = models.DateField(null=True, blank=True)
+    location = models.CharField(max_length=150, blank=True, default="")
+    bio = models.TextField(max_length=500, blank=True, default="")
+    target_weight_kg = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal("20.00")),
+            MaxValueValidator(Decimal("500.00")),
+        ],
+        help_text="Target weight in kilograms (kg).",
+    )
+    dietary_preferences = models.JSONField(default=list, blank=True)
+    allergies = models.JSONField(default=list, blank=True)
     avatar_url = models.URLField(
         blank=True,
         default="",
