@@ -22,7 +22,8 @@ export default function FitnessPage() {
     setLoading(true);
     setError("");
     try {
-      const metrics = await listMetricsApi({ type: "water", date: TODAY });
+      const data = await listMetricsApi({ type: "water", date: TODAY, page_size: "100" });
+      const metrics = data.results;
       const mapped = metrics
         .map((m) => ({
           id: m.id,
