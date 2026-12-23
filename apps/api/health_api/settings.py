@@ -138,6 +138,20 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Media storage for user-uploaded images (served by runserver in DEBUG only)
+MEDIA_URL = os.environ.get("MEDIA_URL", "/media/")
+MEDIA_ROOT = BASE_DIR / os.environ.get("MEDIA_ROOT", "media")
+
+# API response cache (file-based, no external service required)
+API_CACHE_TTL = int(os.environ.get("API_CACHE_TTL", "300"))
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": BASE_DIR / os.environ.get("CACHE_LOCATION", "cache"),
+        "TIMEOUT": API_CACHE_TTL,
+    }
+}
+
 # CORS configuration (environment-driven)
 CORS_ALLOWED_ORIGINS = _env_list(
     "CORS_ALLOWED_ORIGINS",
