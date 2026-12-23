@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getDailySummaryApi, listFoodsApi, loginApi } from "./api";
+import { clearApiCache, getDailySummaryApi, listFoodsApi, loginApi } from "./api";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -10,6 +10,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  clearApiCache();
 });
 
 describe("API response handling", () => {

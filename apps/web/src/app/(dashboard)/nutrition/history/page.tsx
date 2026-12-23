@@ -76,11 +76,11 @@ export default function MealHistory() {
     setLoading(true);
     setError("");
     try {
-      const [meals, foodList] = await Promise.all([
-        listMealsApi(),
+      const [mealsResponse, foodList] = await Promise.all([
+        listMealsApi({ page_size: "100" }),
         listFoodsApi({ page_size: "100" }),
       ]);
-      const { entries: mapped, mealIdByItemId } = mapAllMeals(meals);
+      const { entries: mapped, mealIdByItemId } = mapAllMeals(mealsResponse.results);
       setEntries(mapped);
       setMealIdByItemId(mealIdByItemId);
       setFoods(foodList.results);
