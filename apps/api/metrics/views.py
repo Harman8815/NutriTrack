@@ -7,6 +7,8 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from health_app.cache import cache_get
+from health_app.pagination import StandardResultsPagination
 from health_app.responses import success_response
 from metrics.models import HealthMetric, MetricType
 from metrics.serializers import HealthMetricSerializer
@@ -27,6 +29,7 @@ def _get_owned_metric(request, metric_id: str) -> HealthMetric:
     return metric
 
 
+@cache_get()
 class HealthMetricListCreateView(APIView):
     """List user health metrics or create a new one."""
 
@@ -52,8 +55,10 @@ class HealthMetricListCreateView(APIView):
             queryset = queryset.filter(date=raw_date)
 
         queryset = queryset.order_by("-date", "-created_at")
-        serializer = HealthMetricSerializer(queryset, many=True)
-        return success_response(data=serializer.data)
+        paginator = StandardResultsPagination()
+        page = paginator.paginate_queryset(queryset, request)
+        serializer = HealthMetricSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
         serializer = HealthMetricSerializer(data=request.data)
@@ -66,6 +71,7 @@ class HealthMetricListCreateView(APIView):
         )
 
 
+@cache_get()
 class HealthMetricDetailView(APIView):
     """Retrieve, update, or delete an owned health metric."""
 

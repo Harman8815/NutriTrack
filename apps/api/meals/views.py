@@ -9,6 +9,8 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from health_app.cache import cache_get
+from health_app.pagination import StandardResultsPagination
 from health_app.permissions import IsOwner
 from health_app.responses import success_response
 from meals.models import Meal, MealItem, MealType
@@ -44,6 +46,7 @@ def _get_owned_meal(request, meal_id: str) -> Meal:
     return meal
 
 
+@cache_get()
 class MealListCreateView(APIView):
     """List user's meals (with optional date/meal_type filters) or create a meal atomically."""
 
@@ -79,8 +82,10 @@ class MealListCreateView(APIView):
                 )
             queryset = queryset.filter(meal_type=meal_type)
 
-        serializer = MealReadSerializer(queryset, many=True)
-        return success_response(data=serializer.data)
+        paginator = StandardResultsPagination()
+        page = paginator.paginate_queryset(queryset, request)
+        serializer = MealReadSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
         serializer = MealWriteSerializer(
@@ -96,6 +101,7 @@ class MealListCreateView(APIView):
         )
 
 
+@cache_get()
 class DailyMealHistoryView(APIView):
     """Return the authenticated user's meals and daily totals for a requested date."""
 
@@ -120,6 +126,7 @@ class DailyMealHistoryView(APIView):
         )
 
 
+@cache_get()
 class MealDetailView(APIView):
     """Retrieve, update, or delete an owned meal."""
 

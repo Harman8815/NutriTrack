@@ -14,10 +14,12 @@ from foods.serializers import (
     FoodDetailSerializer,
     FoodListSerializer,
 )
+from health_app.cache import cache_get
 from health_app.pagination import StandardResultsPagination
 from health_app.responses import success_response
 
 
+@cache_get()
 class FoodListView(ListAPIView):
     """Paginated food catalog endpoint with predictable search and category filtering."""
 
@@ -60,6 +62,7 @@ class FoodListView(ListAPIView):
         return queryset
 
 
+@cache_get()
 class FoodDetailView(APIView):
     """Retrieve full food attributes, serving basis, and nutrition preview."""
 
@@ -82,6 +85,7 @@ class FoodDetailView(APIView):
         return success_response(data=FoodDetailSerializer(food).data)
 
 
+@cache_get()
 class FoodCategoryListView(APIView):
     """Return available food categories for catalog filtering."""
 
