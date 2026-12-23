@@ -72,6 +72,12 @@ class UserProfile(models.Model):
         null=True,
         blank=True,
     )
+    avatar_url = models.URLField(
+        blank=True,
+        default="",
+        max_length=500,
+        help_text="Public URL of the user's avatar image (WebP for uploads).",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

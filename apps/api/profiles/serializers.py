@@ -22,11 +22,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "age",
             "biological_sex",
             "activity_level",
+            "avatar_url",
             "units",
             "bmi",
             "updated_at",
         )
-        read_only_fields = ("units", "bmi", "updated_at")
+        read_only_fields = ("units", "bmi", "updated_at", "avatar_url")
         extra_kwargs = {
             "height_cm": {
                 "required": False,
