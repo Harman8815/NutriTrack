@@ -86,6 +86,7 @@ export interface UserProfile {
   weight: number; // kg
   age: number;
   activityLevel: "sedentary" | "light" | "moderate" | "active" | "very_active";
+  avatar_url?: string;
 }
 
 export interface NutritionGoals {

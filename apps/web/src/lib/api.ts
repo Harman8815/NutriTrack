@@ -52,7 +52,11 @@ function normalizeApiResponse(response: unknown): unknown {
     };
   }
 
-  return response.data;
+  const unwrapped = response.data;
+  if (isRecord(unwrapped) && typeof response.message === "string") {
+    return { ...unwrapped, message: response.message };
+  }
+  return unwrapped;
 }
 
 export function getAccessToken(): string | null {
@@ -76,6 +80,50 @@ export function clearTokens(): void {
 
 export function isAuthenticated(): boolean {
   return getAccessToken() !== null;
+}
+
+// In-memory TTL cache for GET API responses (shared across the page lifetime).
+interface CacheEntry {
+  data: unknown;
+  expiry: number;
+}
+const API_CACHE = new Map<string, CacheEntry>();
+const API_CACHE_TTL_MS = 60 * 1000;
+
+function getCached<T>(url: string): T | null {
+  const entry = API_CACHE.get(url);
+  if (!entry) return null;
+  if (Date.now() > entry.expiry) {
+    API_CACHE.delete(url);
+    return null;
+  }
+  return entry.data as T;
+}
+
+function setCached(url: string, data: unknown): void {
+  API_CACHE.set(url, { data, expiry: Date.now() + API_CACHE_TTL_MS });
+}
+
+export function clearApiCache(): void {
+  API_CACHE.clear();
+}
+
+function invalidateCacheFor(url: string): void {
+  const base = url.split("?")[0];
+  const parts = base.split("/").filter(Boolean);
+  let prefix = "";
+  let sawApi = false;
+  let sawV1 = false;
+  for (const part of parts) {
+    prefix += "/" + part;
+    if (part === "api") sawApi = true;
+    else if (sawApi && part === "v1") sawV1 = true;
+    else if (sawV1) break;
+  }
+  if (!prefix) return;
+  for (const key of API_CACHE.keys()) {
+    if (key.startsWith(prefix)) API_CACHE.delete(key);
+  }
 }
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -106,22 +154,33 @@ async function request(
   input: RequestInfo | URL,
   init: RequestInit = {},
 ): Promise<{ ok: boolean; status: number; data: any }> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(init.headers as Record<string, string>),
-  };
+  const url = String(input);
+  const isFormData =
+    typeof FormData !== "undefined" && init.body instanceof FormData;
+  const isGet = (init.method || "GET").toUpperCase() === "GET";
+
+  if (isGet) {
+    const cached = getCached(url);
+    if (cached !== null) {
+      return { ok: true, status: 200, data: cached };
+    }
+  }
+
+  const headers: Record<string, string> = {};
+  if (!isFormData) headers["Content-Type"] = "application/json";
   const token = getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
+  const mergedHeaders = { ...headers, ...(init.headers as Record<string, string>) };
 
-  const res = await fetch(input, { ...init, headers });
+  const res = await fetch(url, { ...init, headers: mergedHeaders });
 
   const data = await readResponseData(res);
 
   if (res.status === 401 && token) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      headers.Authorization = `Bearer ${refreshed}`;
-      const retry = await fetch(input, { ...init, headers });
+      mergedHeaders.Authorization = `Bearer ${refreshed}`;
+      const retry = await fetch(url, { ...init, headers: mergedHeaders });
       return {
         ok: retry.ok,
         status: retry.status,
@@ -131,6 +190,9 @@ async function request(
     clearTokens();
     return { ok: false, status: 401, data };
   }
+
+  if (isGet && res.ok) setCached(url, data);
+  if (!isGet && res.ok) invalidateCacheFor(url);
 
   return { ok: res.ok, status: res.status, data };
 }
@@ -151,18 +213,22 @@ function get<T = any>(path: string, init?: RequestInit) {
 }
 
 function post<T = any>(path: string, body: any, init?: RequestInit) {
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
   return request(`${API_BASE_URL}${path}`, {
     ...init,
     method: "POST",
-    body: JSON.stringify(body),
+    body: isFormData ? body : JSON.stringify(body),
   });
 }
 
 function patch<T = any>(path: string, body: any, init?: RequestInit) {
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
   return request(`${API_BASE_URL}${path}`, {
     ...init,
     method: "PATCH",
-    body: JSON.stringify(body),
+    body: isFormData ? body : JSON.stringify(body),
   });
 }
 
@@ -375,7 +441,7 @@ export async function updateCurrentUserApi(body: {
 }
 
 export interface ListFoodResponse {
-  results: Food[];
+  results: any[];
   count: number;
   next: string | null;
   previous: string | null;
@@ -446,10 +512,27 @@ export async function getMealHistoryApi(date: string): Promise<MealHistoryRespon
   return res.data as MealHistoryResponse;
 }
 
-export async function listMealsApi(): Promise<any[]> {
-  const res = await get("/meals/");
+export async function listMealsApi(params?: {
+  page?: string;
+  page_size?: string;
+}): Promise<ListFoodResponse> {
+  const qs = new URLSearchParams();
+  if (params?.page) qs.set("page", params.page);
+  if (params?.page_size) qs.set("page_size", params.page_size);
+  const res = await get(`/meals/?${qs.toString()}`);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load meals");
-  return res.data as any[];
+  const payload = res.data as {
+    results: any[];
+    count: number;
+    next: string | null;
+    previous: string | null;
+  };
+  return {
+    results: payload.results,
+    count: payload.count,
+    next: payload.next,
+    previous: payload.previous,
+  };
 }
 
 export interface CreateMealBody {
@@ -544,6 +627,7 @@ export async function getProfileApi(): Promise<UserProfile> {
     weight_kg?: number | null;
     age?: number | null;
     activity_level?: string;
+    avatar_url?: string | null;
   };
   return {
     id: data.id ?? "",
@@ -553,6 +637,7 @@ export async function getProfileApi(): Promise<UserProfile> {
     weight: data.weight_kg ?? 0,
     age: data.age ?? 0,
     activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+    avatar_url: data.avatar_url ?? undefined,
   };
 }
 
@@ -570,6 +655,7 @@ export async function updateProfileApi(body: Partial<UserProfile>): Promise<User
     weight_kg?: number | null;
     age?: number | null;
     activity_level?: string;
+    avatar_url?: string | null;
   };
   return {
     id: data.id ?? "",
@@ -579,6 +665,36 @@ export async function updateProfileApi(body: Partial<UserProfile>): Promise<User
     weight: data.weight_kg ?? 0,
     age: data.age ?? 0,
     activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+    avatar_url: data.avatar_url ?? undefined,
+  };
+}
+
+export async function updateProfileImageApi(
+  body: FormData | { image_url: string },
+): Promise<UserProfile> {
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
+  const res = await patch("/profile/image/", body, {
+    headers: isFormData ? {} : { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update avatar");
+  const data = res.data as {
+    id?: string;
+    height_cm?: number | null;
+    weight_kg?: number | null;
+    age?: number | null;
+    activity_level?: string;
+    avatar_url?: string | null;
+  };
+  return {
+    id: data.id ?? "",
+    name: "",
+    email: "",
+    height: data.height_cm ?? 0,
+    weight: data.weight_kg ?? 0,
+    age: data.age ?? 0,
+    activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+    avatar_url: data.avatar_url ?? undefined,
   };
 }
 
@@ -709,13 +825,28 @@ export interface HealthMetricEntry {
 export async function listMetricsApi(params?: {
   type?: string;
   date?: string;
-}): Promise<HealthMetricEntry[]> {
+  page?: string;
+  page_size?: string;
+}): Promise<ListFoodResponse> {
   const qs = new URLSearchParams();
   if (params?.type) qs.set("type", params.type);
   if (params?.date) qs.set("date", params.date);
+  if (params?.page) qs.set("page", params.page);
+  if (params?.page_size) qs.set("page_size", params.page_size);
   const res = await get(`/metrics/?${qs.toString()}`);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load metrics");
-  return res.data as HealthMetricEntry[];
+  const payload = res.data as {
+    results: any[];
+    count: number;
+    next: string | null;
+    previous: string | null;
+  };
+  return {
+    results: payload.results,
+    count: payload.count,
+    next: payload.next,
+    previous: payload.previous,
+  };
 }
 
 export async function createMetricApi(body: {
