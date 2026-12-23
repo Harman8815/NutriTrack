@@ -17,6 +17,7 @@ venv/
 env/
 db.sqlite3
 *.log
+apps/api/cache/
 
 # IDE
 .idea/
