@@ -64,6 +64,7 @@ class FoodListSerializer(serializers.ModelSerializer):
         source="nutrition", read_only=True
     )
     supported_units = serializers.SerializerMethodField()
+    is_favorite = serializers.SerializerMethodField()
 
     class Meta:
         model = Food
@@ -71,6 +72,9 @@ class FoodListSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "brand",
+            "cuisine",
+            "dietary_type",
+            "source",
             "category",
             "default_serving_size",
             "default_serving_unit",
@@ -78,10 +82,14 @@ class FoodListSerializer(serializers.ModelSerializer):
             "ml_equivalent",
             "supported_units",
             "nutrition_summary",
+            "is_favorite",
         )
 
     def get_supported_units(self, obj: Food) -> list[str]:
         return get_supported_units_for_food(obj)
+
+    def get_is_favorite(self, obj: Food) -> bool:
+        return bool(getattr(obj, "is_favorite", False))
 
 
 class FoodDetailSerializer(serializers.ModelSerializer):
@@ -97,6 +105,9 @@ class FoodDetailSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "brand",
+            "cuisine",
+            "dietary_type",
+            "source",
             "category",
             "default_serving_size",
             "default_serving_unit",
