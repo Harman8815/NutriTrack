@@ -19,6 +19,7 @@ from meals.serializers import (
     MealItemPatchSerializer,
     MealReadSerializer,
     MealWriteSerializer,
+    save_meal_item_snapshot,
 )
 from nutrition.aggregators import get_daily_nutrition_totals
 from nutrition.views import parse_date_param
@@ -198,12 +199,14 @@ class MealItemAddView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        MealItem.objects.create(
+        meal_item = MealItem(
             meal=meal,
             food=data["food"],
             quantity=data["quantity"],
             serving_unit=data["serving_unit"],
         )
+        save_meal_item_snapshot(meal_item)
+        meal_item.save()
         _invalidate_meal_caches(request, meal.meal_date)
         refreshed = _get_owned_meal(request, meal_id)
         return success_response(
@@ -238,6 +241,7 @@ class MealItemDetailView(APIView):
         item.food = data["food"]
         item.quantity = data["quantity"]
         item.serving_unit = data["serving_unit"]
+        save_meal_item_snapshot(item)
         item.save()
         _invalidate_meal_caches(request, meal.meal_date)
 
