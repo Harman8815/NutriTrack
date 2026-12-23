@@ -72,6 +72,17 @@ def cache_api_response(timeout=None):
     return decorator
 
 
+def invalidate_cache_entry(url_name: str, user, path: str) -> None:
+    """Delete a single cached API response entry for a user and path."""
+
+    user_key = (
+        f"u{user.pk}"
+        if getattr(user, "pk", None) and getattr(user, "is_authenticated", False)
+        else "anon"
+    )
+    cache.delete(f"api:{url_name}:{user_key}:{path}")
+
+
 def cache_get(timeout=None):
     """Decorator for APIView classes: caches GET/HEAD responses on dispatch."""
 

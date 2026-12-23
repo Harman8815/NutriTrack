@@ -9,7 +9,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
-from health_app.cache import cache_get
+from health_app.cache import cache_get, invalidate_cache_entry
 from health_app.pagination import StandardResultsPagination
 from health_app.permissions import IsOwner
 from health_app.responses import success_response
@@ -44,6 +44,16 @@ def _get_owned_meal(request, meal_id: str) -> Meal:
     if not permission.has_object_permission(request, None, meal):
         raise NotFound("Meal not found.")
     return meal
+
+
+def _invalidate_meal_caches(request, meal_date) -> None:
+    """Clear backend cache entries that reflect mutated meal data."""
+
+    invalidate_cache_entry(
+        "meal-daily-history",
+        request.user,
+        f"/api/v1/meals/daily/?date={meal_date.isoformat()}",
+    )
 
 
 @cache_get()
@@ -94,6 +104,7 @@ class MealListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         meal = serializer.save()
+        _invalidate_meal_caches(request, meal.meal_date)
         return success_response(
             data=MealReadSerializer(meal).data,
             message="Meal logged successfully.",
@@ -145,6 +156,7 @@ class MealDetailView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         updated_meal = serializer.save()
+        _invalidate_meal_caches(request, updated_meal.meal_date)
         return success_response(
             data=MealReadSerializer(updated_meal).data,
             message="Meal updated successfully.",
@@ -160,6 +172,7 @@ class MealDetailView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         updated_meal = serializer.save()
+        _invalidate_meal_caches(request, updated_meal.meal_date)
         return success_response(
             data=MealReadSerializer(updated_meal).data,
             message="Meal updated successfully.",
@@ -167,7 +180,9 @@ class MealDetailView(APIView):
 
     def delete(self, request, meal_id: str):
         meal = _get_owned_meal(request, meal_id)
+        meal_date = meal.meal_date
         meal.delete()
+        _invalidate_meal_caches(request, meal_date)
         return success_response(data=None, message="Meal deleted successfully.")
 
 
@@ -189,6 +204,7 @@ class MealItemAddView(APIView):
             quantity=data["quantity"],
             serving_unit=data["serving_unit"],
         )
+        _invalidate_meal_caches(request, meal.meal_date)
         refreshed = _get_owned_meal(request, meal_id)
         return success_response(
             data=MealReadSerializer(refreshed).data,
@@ -212,7 +228,7 @@ class MealItemDetailView(APIView):
 
     @transaction.atomic
     def patch(self, request, meal_id: str, item_id: str):
-        _, item = self._get_item(request, meal_id, item_id)
+        meal, item = self._get_item(request, meal_id, item_id)
         serializer = MealItemPatchSerializer(
             instance=item, data=request.data, partial=True
         )
@@ -223,6 +239,7 @@ class MealItemDetailView(APIView):
         item.quantity = data["quantity"]
         item.serving_unit = data["serving_unit"]
         item.save()
+        _invalidate_meal_caches(request, meal.meal_date)
 
         refreshed = _get_owned_meal(request, meal_id)
         return success_response(
@@ -237,7 +254,9 @@ class MealItemDetailView(APIView):
     @transaction.atomic
     def delete(self, request, meal_id: str, item_id: str):
         meal, item = self._get_item(request, meal_id, item_id)
+        meal_date = meal.meal_date
         item.delete()
+        _invalidate_meal_caches(request, meal_date)
         refreshed = _get_owned_meal(request, str(meal.id))
         return success_response(
             data=MealReadSerializer(refreshed).data,

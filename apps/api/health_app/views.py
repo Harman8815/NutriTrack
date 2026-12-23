@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from accounts.models import User
 from foods.models import Food, FoodCategory, FoodNutrition
+from health_app.cache import invalidate_cache_entry
 from health_app.responses import error_response, success_response
 from meals.models import Meal, MealItem
 from metrics.models import HealthMetric
@@ -549,6 +550,12 @@ def seed_development_data(request):
         today,
     )
     created_counts.update(history_counts)
+
+    invalidate_cache_entry(
+        "meal-daily-history",
+        request.user,
+        f"/api/v1/meals/daily/?date={today.isoformat()}",
+    )
 
     return success_response(
         data={
