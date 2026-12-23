@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Scale, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
 import { createMetricApi, deleteMetricApi, listMetricsApi } from "@/lib/api";
 
 interface WeightRecord {
@@ -27,12 +28,27 @@ export default function HealthPage() {
   const [toastOpen, setToastOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [count, setCount] = useState(0);
+  const [hasPrevious, setHasPrevious] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
+
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(count / pageSize)), [
+    count,
+    pageSize,
+  ]);
 
   const loadWeights = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const metrics = await listMetricsApi({ type: "weight" });
+      const data = await listMetricsApi({
+        type: "weight",
+        page: String(page),
+        page_size: String(pageSize),
+      });
+      const metrics = data.results;
       const mapped: WeightRecord[] = metrics
         .map((m) => ({
           id: m.id,
@@ -41,13 +57,19 @@ export default function HealthPage() {
         }))
         .sort((a, b) => b.date.localeCompare(a.date));
       setRecords(mapped);
+      setCount(data.count);
+      setHasPrevious(!!data.previous);
+      setHasNext(!!data.next);
     } catch (err: any) {
       setError(err.message || "Failed to load weight history.");
       setRecords([]);
+      setCount(0);
+      setHasPrevious(false);
+      setHasNext(false);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, pageSize]);
 
   useEffect(() => {
     loadWeights();
@@ -178,6 +200,18 @@ export default function HealthPage() {
                   </button>
                 </div>
               ))
+            )}
+
+            {count > 0 && (
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                count={count}
+                pageSize={pageSize}
+                hasPrevious={hasPrevious}
+                hasNext={hasNext}
+                onChange={setPage}
+              />
             )}
           </CardContent>
         </Card>
