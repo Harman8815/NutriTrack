@@ -447,6 +447,35 @@ export interface ListFoodResponse {
   previous: string | null;
 }
 
+export interface PaginatedResponse<T> {
+  results: T[];
+  count: number;
+  next: string | null;
+  previous: string | null;
+}
+
+interface BackendMealItem {
+  id: string;
+  food_id: string;
+  food_name: string;
+  quantity: string | number;
+  serving_unit: string;
+  nutrition?: {
+    calories: number | null;
+  };
+}
+
+export interface BackendMealRecord {
+  id: string;
+  meal_date: string;
+  meal_type: MealType;
+  recorded_time: string | null;
+  notes: string;
+  items: BackendMealItem[];
+  created_at: string;
+  updated_at: string;
+}
+
 export async function listFoodsApi(params?: {
   search?: string;
   category?: string;
@@ -515,14 +544,14 @@ export async function getMealHistoryApi(date: string): Promise<MealHistoryRespon
 export async function listMealsApi(params?: {
   page?: string;
   page_size?: string;
-}): Promise<ListFoodResponse> {
+}): Promise<PaginatedResponse<BackendMealRecord>> {
   const qs = new URLSearchParams();
   if (params?.page) qs.set("page", params.page);
   if (params?.page_size) qs.set("page_size", params.page_size);
   const res = await get(`/meals/?${qs.toString()}`);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load meals");
   const payload = res.data as {
-    results: any[];
+    results: BackendMealRecord[];
     count: number;
     next: string | null;
     previous: string | null;
@@ -827,7 +856,7 @@ export async function listMetricsApi(params?: {
   date?: string;
   page?: string;
   page_size?: string;
-}): Promise<ListFoodResponse> {
+}): Promise<PaginatedResponse<HealthMetricEntry>> {
   const qs = new URLSearchParams();
   if (params?.type) qs.set("type", params.type);
   if (params?.date) qs.set("date", params.date);
@@ -836,7 +865,7 @@ export async function listMetricsApi(params?: {
   const res = await get(`/metrics/?${qs.toString()}`);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load metrics");
   const payload = res.data as {
-    results: any[];
+    results: HealthMetricEntry[];
     count: number;
     next: string | null;
     previous: string | null;
