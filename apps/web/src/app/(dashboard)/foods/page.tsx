@@ -1,23 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Plus, ArrowUpRight, UtensilsCrossed } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
 import { Food } from "@/types/index";
 import { listCategoriesApi, listFoodsApi } from "@/lib/api";
 
 const CATEGORY_ALL = "All";
+const DEFAULT_PAGE_SIZE = 20;
 
 export default function FoodsPage() {
   const [foods, setFoods] = useState<Food[]>([]);
   const [categories, setCategories] = useState<string[]>([CATEGORY_ALL]);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>(CATEGORY_ALL);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [count, setCount] = useState(0);
+  const [hasPrevious, setHasPrevious] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(count / pageSize)), [
+    count,
+    pageSize,
+  ]);
 
   const loadFoods = useCallback(async () => {
     setLoading(true);
@@ -28,15 +40,23 @@ export default function FoodsPage() {
       const data = await listFoodsApi({
         search: query || undefined,
         category,
+        page: String(page),
+        page_size: String(pageSize),
       });
       setFoods(data.results);
+      setCount(data.count);
+      setHasPrevious(!!data.previous);
+      setHasNext(!!data.next);
     } catch (err: any) {
       setError(err.message || "Failed to load foods. Please try again.");
       setFoods([]);
+      setCount(0);
+      setHasPrevious(false);
+      setHasNext(false);
     } finally {
       setLoading(false);
     }
-  }, [query, selectedCategory]);
+  }, [query, selectedCategory, page, pageSize]);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -51,6 +71,15 @@ export default function FoodsPage() {
     loadCategories();
     loadFoods();
   }, [loadCategories, loadFoods]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategory]);
+
+  const resetPagination = () => setPage(1);
 
   if (loading) {
     return (
@@ -129,6 +158,7 @@ export default function FoodsPage() {
                 onClick={() => {
                   setQuery("");
                   setSelectedCategory(CATEGORY_ALL);
+                  setPage(1);
                 }}
                 className="rounded-lg border border-[#E5E1D8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1C1F1D] hover:bg-[#F4F1EA]"
               >
@@ -200,6 +230,18 @@ export default function FoodsPage() {
               </table>
             </div>
           </Card>
+        )}
+
+        {count > 0 && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            count={count}
+            pageSize={pageSize}
+            hasPrevious={hasPrevious}
+            hasNext={hasNext}
+            onChange={setPage}
+          />
         )}
       </div>
     </PageContainer>
