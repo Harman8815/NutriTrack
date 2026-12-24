@@ -167,6 +167,7 @@ export default function SideBar({
                       href={item.href}
                       onClick={onCloseMobile}
                       title={collapsed ? item.label : undefined}
+                      aria-current={active ? "page" : undefined}
                       className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
                         active
                           ? "bg-[#E9EEE5] text-[#194C3B]"
