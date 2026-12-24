@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, Plus, ArrowUpRight, UtensilsCrossed } from "lucide-react";
+import { Search, Plus, ArrowUpRight, UtensilsCrossed, Heart } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Food } from "@/types/index";
-import { listCategoriesApi, listFoodsApi } from "@/lib/api";
+import { listCategoriesApi, listFoodsApi, setFoodFavoriteApi } from "@/lib/api";
 
 const CATEGORY_ALL = "All";
 const DEFAULT_PAGE_SIZE = 20;
@@ -23,6 +23,11 @@ export default function FoodsPage() {
   const [count, setCount] = useState(0);
   const [hasPrevious, setHasPrevious] = useState(false);
   const [hasNext, setHasNext] = useState(false);
+  const [dietaryType, setDietaryType] = useState("all");
+  const [sort, setSort] = useState("name");
+  const [highProtein, setHighProtein] = useState(false);
+  const [lowCalorie, setLowCalorie] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,6 +45,11 @@ export default function FoodsPage() {
       const data = await listFoodsApi({
         search: query || undefined,
         category,
+        dietary_type: dietaryType === "all" ? undefined : dietaryType,
+        high_protein: highProtein ? "1" : undefined,
+        low_calorie: lowCalorie ? "1" : undefined,
+        favorites: favoritesOnly ? "1" : undefined,
+        sort,
         page: String(page),
         page_size: String(pageSize),
       });
@@ -56,7 +66,7 @@ export default function FoodsPage() {
     } finally {
       setLoading(false);
     }
-  }, [query, selectedCategory, page, pageSize]);
+  }, [query, selectedCategory, dietaryType, highProtein, lowCalorie, favoritesOnly, sort, page, pageSize]);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -77,9 +87,14 @@ export default function FoodsPage() {
   }, [query]);
   useEffect(() => {
     setPage(1);
-  }, [selectedCategory]);
+  }, [selectedCategory, dietaryType, highProtein, lowCalorie, favoritesOnly, sort]);
 
   const resetPagination = () => setPage(1);
+
+  const toggleFavorite = async (foodId: string, favorite: boolean) => {
+    await setFoodFavoriteApi(foodId, favorite);
+    await loadFoods();
+  };
 
   if (loading) {
     return (
@@ -124,7 +139,7 @@ export default function FoodsPage() {
               />
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {categories.map((category) => {
                 const active = selectedCategory === category;
                 return (
@@ -142,6 +157,31 @@ export default function FoodsPage() {
                   </button>
                 );
               })}
+              <select
+                value={dietaryType}
+                onChange={(event) => setDietaryType(event.target.value)}
+                className="rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#636B66]"
+                aria-label="Dietary type"
+              >
+                <option value="all">All diets</option>
+                <option value="vegetarian">Vegetarian</option>
+                <option value="vegan">Vegan</option>
+                <option value="non_vegetarian">Non-vegetarian</option>
+              </select>
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+                className="rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#636B66]"
+                aria-label="Sort foods"
+              >
+                <option value="name">Name</option>
+                <option value="calories_desc">Calories high to low</option>
+                <option value="protein_desc">Protein high to low</option>
+                <option value="recent">Recently added</option>
+              </select>
+              <button type="button" onClick={() => setHighProtein((value) => !value)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${highProtein ? "bg-[#1B4332] text-white" : "bg-[#F4F1EA] text-[#636B66]"}`}>High protein</button>
+              <button type="button" onClick={() => setLowCalorie((value) => !value)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${lowCalorie ? "bg-[#1B4332] text-white" : "bg-[#F4F1EA] text-[#636B66]"}`}>Low calorie</button>
+              <button type="button" onClick={() => setFavoritesOnly((value) => !value)} className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${favoritesOnly ? "bg-[#1B4332] text-white" : "bg-[#F4F1EA] text-[#636B66]"}`}><Heart size={12} /> Favorites</button>
             </div>
           </div>
         </Card>
@@ -158,6 +198,11 @@ export default function FoodsPage() {
                 onClick={() => {
                   setQuery("");
                   setSelectedCategory(CATEGORY_ALL);
+                  setDietaryType("all");
+                  setSort("name");
+                  setHighProtein(false);
+                  setLowCalorie(false);
+                  setFavoritesOnly(false);
                   setPage(1);
                 }}
                 className="rounded-lg border border-[#E5E1D8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1C1F1D] hover:bg-[#F4F1EA]"
@@ -179,6 +224,7 @@ export default function FoodsPage() {
                     <th className="px-4 py-3 text-right">Protein</th>
                     <th className="px-4 py-3 text-right">Carbs</th>
                     <th className="px-4 py-3 text-right">Fat</th>
+                    <th className="px-3 py-3 text-center">Favorite</th>
                     <th className="px-5 py-3 text-right">Details</th>
                   </tr>
                 </thead>
@@ -215,6 +261,16 @@ export default function FoodsPage() {
                       </td>
                       <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
                         {food.fat}g
+                      </td>
+                      <td className="px-3 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(food.id, !food.isFavorite)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#8C948E] transition-colors hover:bg-[#F4F1EA] hover:text-[#A34F46]"
+                          aria-label={food.isFavorite ? "Remove from favorites" : "Add to favorites"}
+                        >
+                          <Heart size={16} fill={food.isFavorite ? "currentColor" : "none"} />
+                        </button>
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <Link
