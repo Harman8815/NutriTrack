@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getDailySummaryApi } from "@/lib/api";
+import { getDailySummaryApi, getGoalsApi } from "@/lib/api";
+import type { NutritionGoals } from "@/types";
 
 type TimeRange = "daily" | "weekly" | "monthly";
 
@@ -33,6 +34,14 @@ export default function AnalyticsPage() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [goals, setGoals] = useState<NutritionGoals>({
+    id: "",
+    userId: "",
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+  });
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -46,9 +55,11 @@ export default function AnalyticsPage() {
         d.setDate(d.getDate() - i);
         days.push(d.toISOString().slice(0, 10));
       }
-      const results = await Promise.all(
-        days.map((date) => getDailySummaryApi(date)),
-      );
+      const [results, savedGoals] = await Promise.all([
+        Promise.all(days.map((date) => getDailySummaryApi(date))),
+        getGoalsApi(),
+      ]);
+      setGoals(savedGoals);
       const mapped = results.map((data, idx) => ({
         label: days[idx].split("-").slice(1).join("/"),
         calories: data.consumed.calories ?? 0,
@@ -142,7 +153,7 @@ export default function AnalyticsPage() {
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
               <p className="mt-1 text-xs text-[#636B66]">
-                {range === "daily" && current ? "Today" : "7-day average"}
+                {range === "daily" && current ? "Today" : range === "weekly" ? "7-day average" : "30-day average"}
               </p>
             </CardContent>
           </Card>
@@ -155,7 +166,7 @@ export default function AnalyticsPage() {
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
               <p className="mt-1 text-xs text-[#636B66]">
-                {range === "daily" && current ? "Today" : "7-day average"}
+                {range === "daily" && current ? "Today" : range === "weekly" ? "7-day average" : "30-day average"}
               </p>
             </CardContent>
           </Card>
@@ -168,7 +179,7 @@ export default function AnalyticsPage() {
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
               <p className="mt-1 text-xs text-[#636B66]">
-                {range === "daily" && current ? "Today" : "7-day average"}
+                {range === "daily" && current ? "Today" : range === "weekly" ? "7-day average" : "30-day average"}
               </p>
             </CardContent>
           </Card>
@@ -243,10 +254,10 @@ export default function AnalyticsPage() {
                 <div className="flex justify-between text-sm">
                   <span className="font-medium text-[#1C1F1D]">Protein</span>
                   <span className="tabular-nums text-[#636B66]">
-                    {stats.avgProtein} / 150 g
+                    {stats.avgProtein} / {goals.protein || 150} g
                   </span>
                 </div>
-                <ProgressBar value={stats.avgProtein} max={150} color="forest" />
+                <ProgressBar value={stats.avgProtein} max={goals.protein || 150} color="forest" />
               </div>
 
               <div className="space-y-1.5">
@@ -255,20 +266,20 @@ export default function AnalyticsPage() {
                     Carbohydrates
                   </span>
                   <span className="tabular-nums text-[#636B66]">
-                    {stats.avgCarbs} / 250 g
+                    {stats.avgCarbs} / {goals.carbs || 250} g
                   </span>
                 </div>
-                <ProgressBar value={stats.avgCarbs} max={250} color="sage" />
+                <ProgressBar value={stats.avgCarbs} max={goals.carbs || 250} color="sage" />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex justify-between text-sm">
                   <span className="font-medium text-[#1C1F1D]">Fat</span>
                   <span className="tabular-nums text-[#636B66]">
-                    {stats.avgFat} / 70 g
+                    {stats.avgFat} / {goals.fat || 70} g
                   </span>
                 </div>
-                <ProgressBar value={stats.avgFat} max={70} color="citrus" />
+                <ProgressBar value={stats.avgFat} max={goals.fat || 70} color="citrus" />
               </div>
             </CardContent>
           </Card>
