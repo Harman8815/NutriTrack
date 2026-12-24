@@ -19,6 +19,7 @@ from meals.serializers import (
     MealItemPatchSerializer,
     MealReadSerializer,
     MealWriteSerializer,
+    save_meal_item_snapshot,
 )
 from nutrition.aggregators import get_daily_nutrition_totals
 from nutrition.views import parse_date_param
@@ -186,6 +187,96 @@ class MealDetailView(APIView):
         return success_response(data=None, message="Meal deleted successfully.")
 
 
+class DuplicateMealView(APIView):
+    """Create a copy of an owned meal on an optional target date."""
+
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, meal_id: str):
+        source = _get_owned_meal(request, meal_id)
+        target_date = parse_date_param(
+            request.data.get("meal_date"),
+            default_today=False,
+        ) if request.data.get("meal_date") else source.meal_date
+
+        duplicated = Meal.objects.create(
+            user=request.user,
+            meal_date=target_date,
+            meal_type=request.data.get("meal_type", source.meal_type),
+            recorded_time=request.data.get("recorded_time", source.recorded_time),
+            notes=request.data.get("notes", source.notes),
+        )
+
+        copied_items = []
+        for source_item in source.items.all():
+            copied = MealItem(
+                meal=duplicated,
+                food=source_item.food,
+                quantity=source_item.quantity,
+                serving_unit=source_item.serving_unit,
+            )
+            save_meal_item_snapshot(copied)
+            copied_items.append(copied)
+        MealItem.objects.bulk_create(copied_items)
+
+        _invalidate_meal_caches(request, target_date)
+        refreshed = _get_owned_meal(request, str(duplicated.id))
+        return success_response(
+            data=MealReadSerializer(refreshed).data,
+            message="Meal duplicated successfully.",
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class CopyDayMealsView(APIView):
+    """Copy every owned meal from a source date to a target date."""
+
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request):
+        source_date = parse_date_param(request.data.get("source_date"), default_today=False)
+        target_date = parse_date_param(request.data.get("target_date"), default_today=False)
+        if source_date is None:
+            raise ValidationError({"source_date": ["Source date is required."]})
+        if target_date is None:
+            raise ValidationError({"target_date": ["Target date is required."]})
+        source_meals = Meal.objects.filter(
+            user=request.user,
+            meal_date=source_date,
+        ).prefetch_related("items__food__category", "items__food__nutrition")
+
+        copied_count = 0
+        for source in source_meals:
+            copied = Meal.objects.create(
+                user=request.user,
+                meal_date=target_date,
+                meal_type=source.meal_type,
+                recorded_time=source.recorded_time,
+                notes=source.notes,
+            )
+            copied_items = []
+            for source_item in source.items.all():
+                meal_item = MealItem(
+                    meal=copied,
+                    food=source_item.food,
+                    quantity=source_item.quantity,
+                    serving_unit=source_item.serving_unit,
+                )
+                save_meal_item_snapshot(meal_item)
+                copied_items.append(meal_item)
+            MealItem.objects.bulk_create(copied_items)
+            copied_count += 1
+
+        _invalidate_meal_caches(request, target_date)
+        return success_response(
+            data={"copied_meals": copied_count, "source_date": source_date.isoformat(), "target_date": target_date.isoformat()},
+            message="Day meals copied successfully.",
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
 class MealItemAddView(APIView):
     """Add a new item to an existing owned meal."""
 
@@ -198,12 +289,14 @@ class MealItemAddView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        MealItem.objects.create(
+        meal_item = MealItem(
             meal=meal,
             food=data["food"],
             quantity=data["quantity"],
             serving_unit=data["serving_unit"],
         )
+        save_meal_item_snapshot(meal_item)
+        meal_item.save()
         _invalidate_meal_caches(request, meal.meal_date)
         refreshed = _get_owned_meal(request, meal_id)
         return success_response(
@@ -238,6 +331,7 @@ class MealItemDetailView(APIView):
         item.food = data["food"]
         item.quantity = data["quantity"]
         item.serving_unit = data["serving_unit"]
+        save_meal_item_snapshot(item)
         item.save()
         _invalidate_meal_caches(request, meal.meal_date)
 

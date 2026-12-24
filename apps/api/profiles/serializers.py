@@ -22,6 +22,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "age",
             "biological_sex",
             "activity_level",
+            "date_of_birth",
+            "location",
+            "bio",
+            "target_weight_kg",
+            "dietary_preferences",
+            "allergies",
             "avatar_url",
             "units",
             "bmi",
@@ -49,6 +55,17 @@ class UserProfileSerializer(serializers.ModelSerializer):
             },
             "biological_sex": {"required": False, "allow_null": True},
             "activity_level": {"required": False, "allow_null": True},
+            "date_of_birth": {"required": False, "allow_null": True},
+            "location": {"required": False, "allow_blank": True, "max_length": 150},
+            "bio": {"required": False, "allow_blank": True, "max_length": 500},
+            "target_weight_kg": {
+                "required": False,
+                "allow_null": True,
+                "min_value": Decimal("20.00"),
+                "max_value": Decimal("500.00"),
+            },
+            "dietary_preferences": {"required": False},
+            "allergies": {"required": False},
         }
 
     def get_bmi(self, obj: UserProfile) -> dict | None:
@@ -56,6 +73,24 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     def get_units(self, obj: UserProfile) -> dict[str, str]:
         return {"height": "cm", "weight": "kg"}
+
+    def validate_dietary_preferences(self, value):
+        return self._validate_string_list(value, "dietary preferences")
+
+    def validate_allergies(self, value):
+        return self._validate_string_list(value, "allergies")
+
+    def _validate_string_list(self, value, field_name: str):
+        if not isinstance(value, list):
+            raise serializers.ValidationError(f"{field_name} must be a list.")
+        cleaned = []
+        for item in value:
+            if not isinstance(item, str):
+                raise serializers.ValidationError(f"{field_name} must contain only strings.")
+            item = item.strip()
+            if item:
+                cleaned.append(item)
+        return list(dict.fromkeys(cleaned))
 
 
 class NutritionGoalSerializer(serializers.ModelSerializer):

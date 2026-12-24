@@ -31,6 +31,12 @@ class UserProfileView(APIView):
                     "age": None,
                     "biological_sex": None,
                     "activity_level": None,
+                    "date_of_birth": None,
+                    "location": "",
+                    "bio": "",
+                    "target_weight_kg": None,
+                    "dietary_preferences": [],
+                    "allergies": [],
                     "avatar_url": "",
                     "units": {"height": "cm", "weight": "kg"},
                     "bmi": None,
@@ -96,6 +102,16 @@ class UserProfileImageView(APIView):
         return success_response(
             data=UserProfileSerializer(profile).data,
             message="Avatar image updated successfully.",
+        )
+
+    def delete(self, request):
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        remove_avatar_file(profile.avatar_url)
+        profile.avatar_url = ""
+        profile.save(update_fields=["avatar_url"])
+        return success_response(
+            data=UserProfileSerializer(profile).data,
+            message="Avatar image removed successfully.",
         )
 
 
