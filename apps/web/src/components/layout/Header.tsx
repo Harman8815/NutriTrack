@@ -101,6 +101,7 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
             type="button"
             onClick={() => setShowNotifications((prev) => !prev)}
             aria-label="Notifications"
+            aria-expanded={showNotifications}
             className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D]"
           >
             <Bell size={17} />
