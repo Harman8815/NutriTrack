@@ -18,6 +18,7 @@ import {
   updateGoalsApi,
   updateProfileApi,
   updateProfileImageApi,
+  removeProfileImageApi,
 } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 
@@ -32,6 +33,12 @@ export default function SettingsPage() {
   const [heightCm, setHeightCm] = useState("");
   const [weightKg, setWeightKg] = useState("");
   const [age, setAge] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [location, setLocation] = useState("");
+  const [bio, setBio] = useState("");
+  const [targetWeightKg, setTargetWeightKg] = useState("");
+  const [dietaryPreferences, setDietaryPreferences] = useState("");
+  const [allergies, setAllergies] = useState("");
 
   const [saved, setSaved] = useState(false);
 
@@ -55,6 +62,14 @@ export default function SettingsPage() {
       if (profile.height > 0) setHeightCm(String(profile.height));
       if (profile.weight > 0) setWeightKg(String(profile.weight));
       if (profile.age > 0) setAge(String(profile.age));
+      setDateOfBirth(profile.dateOfBirth ?? "");
+      setLocation(profile.location ?? "");
+      setBio(profile.bio ?? "");
+      if (profile.targetWeight && profile.targetWeight > 0) {
+        setTargetWeightKg(String(profile.targetWeight));
+      }
+      setDietaryPreferences((profile.dietaryPreferences ?? []).join(", "));
+      setAllergies((profile.allergies ?? []).join(", "));
       if (goals.calories > 0)
         setCalorieTarget(String(goals.calories));
     } catch (err: any) {
@@ -94,6 +109,18 @@ export default function SettingsPage() {
           height: heightCm ? parseFloat(heightCm) : undefined,
           weight: weightKg ? parseFloat(weightKg) : undefined,
           age: age ? parseInt(age, 10) : undefined,
+          dateOfBirth: dateOfBirth || undefined,
+          location,
+          bio,
+          targetWeight: targetWeightKg ? parseFloat(targetWeightKg) : undefined,
+          dietaryPreferences: dietaryPreferences
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+          allergies: allergies
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
         }),
         updateGoalsApi({
           calories: calorieTarget ? parseFloat(calorieTarget) : undefined,
@@ -131,6 +158,24 @@ export default function SettingsPage() {
       setTimeout(() => setAvatarSaved(false), 2500);
     } catch (err: any) {
       setError(err.message || "Failed to update avatar. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemoveImage = async () => {
+    setError("");
+    setUploading(true);
+    try {
+      await removeProfileImageApi();
+      setAvatarUrl("");
+      setFile(null);
+      setImageUrlInput("");
+      setAvatarPreview("");
+      setAvatarSaved(true);
+      setTimeout(() => setAvatarSaved(false), 2500);
+    } catch (err: any) {
+      setError(err.message || "Failed to remove avatar. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -234,6 +279,7 @@ export default function SettingsPage() {
                     Avatar updated
                   </span>
                 ) : (
+                  <div className="flex flex-wrap gap-2">
                   <button
                     type="submit"
                     disabled={uploading}
@@ -241,6 +287,17 @@ export default function SettingsPage() {
                   >
                     {uploading ? "Updating…" : "Change image"}
                   </button>
+                  {(avatarUrl || avatarPreview) && (
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={handleRemoveImage}
+                      className="rounded-lg border border-[#D8DED3] bg-white px-4 py-2 text-sm font-medium text-[#8A3B32] transition-colors disabled:opacity-60 hover:bg-[#FFF8F6]"
+                    >
+                      Remove image
+                    </button>
+                  )}
+                  </div>
                 )}
               </div>
             </div>
@@ -340,6 +397,21 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
+                <label
+                  htmlFor="date-of-birth"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
+                  Date of Birth
+                </label>
+                <input
+                  id="date-of-birth"
+                  type="date"
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
                 <label className="block text-xs font-medium text-[#636B66]">
                   Age
                 </label>
@@ -347,6 +419,69 @@ export default function SettingsPage() {
                   type="number"
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="target-weight" className="block text-xs font-medium text-[#636B66]">
+                  Target Weight (kg)
+                </label>
+                <input
+                  id="target-weight"
+                  type="number"
+                  step="0.1"
+                  value={targetWeightKg}
+                  onChange={(e) => setTargetWeightKg(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="profile-location" className="block text-xs font-medium text-[#636B66]">
+                  Location
+                </label>
+                <input
+                  id="profile-location"
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="profile-bio" className="block text-xs font-medium text-[#636B66]">
+                  Short Bio
+                </label>
+                <textarea
+                  id="profile-bio"
+                  value={bio}
+                  maxLength={500}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="mt-1.5 min-h-24 w-full resize-y rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="dietary-preferences" className="block text-xs font-medium text-[#636B66]">
+                  Dietary Preferences
+                </label>
+                <input
+                  id="dietary-preferences"
+                  type="text"
+                  value={dietaryPreferences}
+                  onChange={(e) => setDietaryPreferences(e.target.value)}
+                  placeholder="Vegetarian, high protein"
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="allergies" className="block text-xs font-medium text-[#636B66]">
+                  Food Allergies
+                </label>
+                <input
+                  id="allergies"
+                  type="text"
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
+                  placeholder="Peanuts, dairy"
                   className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>

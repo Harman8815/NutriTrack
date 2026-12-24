@@ -736,6 +736,18 @@ function SelectedProfileTab({
             value={data.user.createdAt ? dateLabel(data.user.createdAt) : "Not available"}
           />
           <DetailRow
+            label="Date of birth"
+            value={data.profile.dateOfBirth ? dateLabel(data.profile.dateOfBirth, { year: "numeric", month: "long", day: "numeric" }) : "Not set"}
+          />
+          <DetailRow
+            label="Location"
+            value={data.profile.location || "Not set"}
+          />
+          <DetailRow
+            label="Short bio"
+            value={data.profile.bio || "Not provided"}
+          />
+          <DetailRow
             label="Account status"
             value="Active"
           />
@@ -773,6 +785,10 @@ function SelectedProfileTab({
             <DetailRow
               label="Age"
               value={data.profile.age > 0 ? `${data.profile.age} years` : "Not set"}
+            />
+            <DetailRow
+              label="Target weight"
+              value={data.profile.targetWeight && data.profile.targetWeight > 0 ? `${data.profile.targetWeight} kg` : "Not set"}
             />
             <DetailRow
               label="Activity level"
@@ -837,24 +853,42 @@ function SelectedProfileTab({
     );
   }
 
+  const preferences = data.profile.dietaryPreferences ?? [];
+  const allergies = data.profile.allergies ?? [];
   return (
     <ProfileSection icon={Apple} title="Dietary Preferences">
-      <div className="rounded-xl border border-dashed border-[#D8DED3] bg-[#FAFBF8] px-5 py-8 text-center">
-        <Apple size={26} className="mx-auto text-[#789274]" />
-        <h3 className="mt-3 text-sm font-semibold text-[#39443D]">
-          No dietary preferences saved
-        </h3>
-        <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-[#777D77]">
-          Dietary preferences are not available in your profile data yet. Your
-          food and meal records remain available in the nutrition section.
-        </p>
-        <Link
-          href="/nutrition"
-          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#D8DED3] bg-white px-4 py-2.5 text-sm font-semibold text-[#174B38] hover:bg-[#F3F7F1]"
-        >
-          Go to meal log <ArrowRight size={15} />
-        </Link>
-      </div>
+      {preferences.length === 0 && allergies.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[#D8DED3] bg-[#FAFBF8] px-5 py-8 text-center">
+          <Apple size={26} className="mx-auto text-[#789274]" />
+          <h3 className="mt-3 text-sm font-semibold text-[#39443D]">
+            No dietary preferences saved
+          </h3>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-[#777D77]">
+            Add preferences and allergies from settings to personalize your food choices.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F2] p-4">
+            <p className="text-xs font-medium text-[#6F756F]">Preferences</p>
+            <p className="mt-2 text-sm font-semibold text-[#202521]">
+              {preferences.length ? preferences.join(", ") : "None specified"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F2] p-4">
+            <p className="text-xs font-medium text-[#6F756F]">Allergies</p>
+            <p className="mt-2 text-sm font-semibold text-[#202521]">
+              {allergies.length ? allergies.join(", ") : "None specified"}
+            </p>
+          </div>
+        </div>
+      )}
+      <Link
+        href="/settings"
+        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#174B38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#236849]"
+      >
+        Manage preferences <Pencil size={15} />
+      </Link>
     </ProfileSection>
   );
 }

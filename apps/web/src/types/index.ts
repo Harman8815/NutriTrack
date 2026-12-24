@@ -86,6 +86,12 @@ export interface UserProfile {
   weight: number; // kg
   age: number;
   activityLevel: "sedentary" | "light" | "moderate" | "active" | "very_active";
+  dateOfBirth?: string;
+  location?: string;
+  bio?: string;
+  targetWeight?: number;
+  dietaryPreferences?: string[];
+  allergies?: string[];
   avatar_url?: string;
 }
 
