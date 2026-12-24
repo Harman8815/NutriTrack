@@ -67,6 +67,40 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
 
+class PasswordChangeSerializer(serializers.Serializer):
+    """Validate and apply a password change for the authenticated account."""
+
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["current_password"]):
+            raise serializers.ValidationError(
+                {"current_password": ["The current password is incorrect."]}
+            )
+        password_validation.validate_password(attrs["new_password"], user)
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        user.set_password(self.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        return user
+
+
+class AccountDeletionSerializer(serializers.Serializer):
+    """Require password confirmation before deleting an account."""
+
+    password = serializers.CharField(write_only=True)
+
+    def validate_password(self, value):
+        user = self.context["request"].user
+        if not user.check_password(value):
+            raise serializers.ValidationError("Password is incorrect.")
+        return value
+
+
 class LoginSerializer(serializers.Serializer):
     """Authenticate a user by email or username and password."""
 
