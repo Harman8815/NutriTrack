@@ -52,6 +52,10 @@ export interface Food {
   carbs: number;
   fat: number;
   category: string;
+  cuisine?: string;
+  dietaryType?: string;
+  source?: string;
+  isFavorite?: boolean;
   icon: string;
   description?: string;
 }

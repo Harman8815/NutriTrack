@@ -6,7 +6,9 @@ import MealLog from "@/components/dashboard/MealLog";
 import { Food, MealEntry, MealType } from "@/types/index";
 import {
   addMealItemApi,
+  copyDayMealsApi,
   createMealApi,
+  duplicateMealApi,
   deleteMealItemApi,
   getMealHistoryApi,
   listFoodsApi,
@@ -67,6 +69,7 @@ export default function Nutrition() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [copyTargetDate, setCopyTargetDate] = useState(TODAY);
 
   const refetch = useCallback(async () => {
     setLoading(true);
@@ -173,6 +176,36 @@ export default function Nutrition() {
     [mealIdByItemId, refetch],
   );
 
+  const handleDuplicateEntry = useCallback(
+    async (itemId: string) => {
+      const mealId = mealIdByItemId.get(itemId);
+      if (!mealId) {
+        setError("Unable to duplicate: meal reference missing.");
+        return;
+      }
+      try {
+        await duplicateMealApi(mealId, copyTargetDate);
+        await refetch();
+      } catch (err: any) {
+        setError(err.message || "Failed to duplicate meal.");
+      }
+    },
+    [copyTargetDate, mealIdByItemId, refetch],
+  );
+
+  const handleCopyDay = useCallback(async () => {
+    if (!copyTargetDate) {
+      setError("Choose a target date before copying meals.");
+      return;
+    }
+    try {
+      await copyDayMealsApi(TODAY, copyTargetDate);
+      await refetch();
+    } catch (err: any) {
+      setError(err.message || "Failed to copy today's meals.");
+    }
+  }, [copyTargetDate, refetch]);
+
   if (loading) {
     return (
       <PageContainer>
@@ -196,6 +229,10 @@ export default function Nutrition() {
         onAddEntry={handleAddEntry}
         onUpdateEntry={handleUpdateEntry}
         onDeleteEntry={handleDeleteEntry}
+        onDuplicateEntry={handleDuplicateEntry}
+        onCopyDay={handleCopyDay}
+        copyTargetDate={copyTargetDate}
+        onCopyTargetDateChange={setCopyTargetDate}
       />
     </PageContainer>
   );

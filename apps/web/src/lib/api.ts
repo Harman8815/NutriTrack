@@ -284,6 +284,10 @@ function mapBackendFood(food: any): Food {
     carbs: Number(nutrition.carbs_g ?? 0),
     fat: Number(nutrition.fat_g ?? 0),
     category: food.category?.name ?? "Other",
+    cuisine: food.cuisine ?? "",
+    dietaryType: food.dietary_type ?? "",
+    source: food.source ?? "verified",
+    isFavorite: Boolean(food.is_favorite),
     icon: foodIcon(food.name, food.category?.name),
     description: food.description ?? "",
   };
@@ -479,12 +483,26 @@ export interface BackendMealRecord {
 export async function listFoodsApi(params?: {
   search?: string;
   category?: string;
+  cuisine?: string;
+  dietary_type?: string;
+  source?: string;
+  high_protein?: string;
+  low_calorie?: string;
+  favorites?: string;
+  sort?: string;
   page?: string;
   page_size?: string;
 }): Promise<ListFoodResponse> {
   const qs = new URLSearchParams();
   if (params?.search) qs.set("search", params.search);
   if (params?.category) qs.set("category", params.category);
+  if (params?.cuisine) qs.set("cuisine", params.cuisine);
+  if (params?.dietary_type) qs.set("dietary_type", params.dietary_type);
+  if (params?.source) qs.set("source", params.source);
+  if (params?.high_protein) qs.set("high_protein", params.high_protein);
+  if (params?.low_calorie) qs.set("low_calorie", params.low_calorie);
+  if (params?.favorites) qs.set("favorites", params.favorites);
+  if (params?.sort) qs.set("sort", params.sort);
   if (params?.page) qs.set("page", params.page);
   if (params?.page_size) qs.set("page_size", params.page_size);
   const res = await get(`/foods/?${qs.toString()}`);
@@ -602,6 +620,32 @@ export async function updateMealApi(
   const res = await patch(`/meals/${encodeURIComponent(mealId)}/`, body);
   if (!res.ok) throw new Error(res.data?.message || "Failed to update meal");
   return res.data as MealEntry;
+}
+
+export async function setFoodFavoriteApi(foodId: string, favorite: boolean): Promise<{ is_favorite: boolean }> {
+  const res = favorite
+    ? await post(`/foods/${encodeURIComponent(foodId)}/favorite/`, {})
+    : await del(`/foods/${encodeURIComponent(foodId)}/favorite/`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update favorite");
+  return res.data as { is_favorite: boolean };
+}
+
+export async function duplicateMealApi(mealId: string, mealDate?: string): Promise<BackendMealRecord> {
+  const res = await post(
+    `/meals/${encodeURIComponent(mealId)}/duplicate/`,
+    mealDate ? { meal_date: mealDate } : {},
+  );
+  if (!res.ok) throw new Error(res.data?.message || "Failed to duplicate meal");
+  return res.data as BackendMealRecord;
+}
+
+export async function copyDayMealsApi(sourceDate: string, targetDate: string): Promise<{ copied_meals: number }> {
+  const res = await post("/meals/copy-day/", {
+    source_date: sourceDate,
+    target_date: targetDate,
+  });
+  if (!res.ok) throw new Error(res.data?.message || "Failed to copy day meals");
+  return res.data as { copied_meals: number };
 }
 
 export async function deleteMealApi(mealId: string): Promise<void> {

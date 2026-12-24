@@ -15,6 +15,7 @@ import {
   Utensils,
   Pencil,
   Trash2,
+  Copy,
 } from "lucide-react";
 
 import { MealEntry, MealType, Food } from "@/types/index";
@@ -68,6 +69,10 @@ interface MealLogProps {
     entry: Partial<Omit<MealEntry, "id">>
   ) => void;
   onDeleteEntry: (id: string) => void;
+  onDuplicateEntry: (id: string) => void;
+  onCopyDay: () => void;
+  copyTargetDate: string;
+  onCopyTargetDateChange: (date: string) => void;
 }
 
 export default function MealLog({
@@ -76,6 +81,10 @@ export default function MealLog({
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
+  onDuplicateEntry,
+  onCopyDay,
+  copyTargetDate,
+  onCopyTargetDateChange,
 }: MealLogProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] =
@@ -188,6 +197,7 @@ export default function MealLog({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={openAddDialog}
               className="rounded-full bg-[#D4D65C] text-[#193C2D] hover:bg-[#e0e477]"
@@ -195,6 +205,22 @@ export default function MealLog({
               <Plus size={16} className="mr-1" />
               Add a meal
             </Button>
+            <input
+              type="date"
+              value={copyTargetDate}
+              onChange={(event) => onCopyTargetDateChange(event.target.value)}
+              aria-label="Copy day target date"
+              className="h-9 rounded-full border border-white/20 bg-white/10 px-3 text-xs text-white outline-none"
+            />
+            <Button
+              type="button"
+              onClick={onCopyDay}
+              className="rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              <Copy size={15} className="mr-1" />
+              Copy day
+            </Button>
+            </div>
           </div>
         </div>
       </section>
@@ -400,6 +426,15 @@ export default function MealLog({
                                   className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
                                 >
                                   <Pencil size={14} />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => onDuplicateEntry(entry.id)}
+                                  aria-label="Duplicate food entry"
+                                  className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
+                                >
+                                  <Copy size={14} />
                                 </button>
 
                                 <button
