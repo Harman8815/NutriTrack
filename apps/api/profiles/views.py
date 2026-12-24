@@ -104,6 +104,16 @@ class UserProfileImageView(APIView):
             message="Avatar image updated successfully.",
         )
 
+    def delete(self, request):
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        remove_avatar_file(profile.avatar_url)
+        profile.avatar_url = ""
+        profile.save(update_fields=["avatar_url"])
+        return success_response(
+            data=UserProfileSerializer(profile).data,
+            message="Avatar image removed successfully.",
+        )
+
 
 @cache_get()
 class NutritionGoalView(APIView):
