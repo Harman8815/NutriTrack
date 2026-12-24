@@ -64,3 +64,26 @@ class FoodCatalogApiTests(TestCase):
         missing_res = self.client.get("/api/v1/foods/not-a-real-id/")
         self.assertEqual(missing_res.status_code, 404)
         self.assertFalse(missing_res.json()["success"])
+
+    def test_metadata_filters_and_favorite_management(self):
+        self.apple.cuisine = "American"
+        self.apple.dietary_type = "vegetarian"
+        self.apple.source = "verified"
+        self.apple.save(update_fields=["cuisine", "dietary_type", "source"])
+
+        filtered = self.client.get(
+            "/api/v1/foods/?cuisine=American&dietary_type=vegetarian&sort=calories_desc"
+        )
+        self.assertEqual(filtered.status_code, 200)
+
+        favorite = self.client.put(
+            f"/api/v1/foods/{self.apple.id}/favorite/",
+            {},
+            format="json",
+        )
+        self.assertEqual(favorite.status_code, 200)
+        self.assertTrue(favorite.json()["data"]["is_favorite"])
+
+        removed = self.client.delete(f"/api/v1/foods/{self.apple.id}/favorite/")
+        self.assertEqual(removed.status_code, 200)
+        self.assertFalse(removed.json()["data"]["is_favorite"])

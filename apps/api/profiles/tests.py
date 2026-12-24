@@ -54,3 +54,30 @@ class ProfileAndGoalsApiTests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["data"]["daily_calories"], 2200.0)
+
+    def test_profile_personal_and_health_fields(self):
+        res = self.client.patch(
+            "/api/v1/profile/",
+            {
+                "date_of_birth": "1996-05-10",
+                "location": "London",
+                "bio": "Building sustainable nutrition habits.",
+                "target_weight_kg": 68,
+                "dietary_preferences": ["vegetarian", "high protein"],
+                "allergies": ["peanuts"],
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.json()["data"]
+        self.assertEqual(data["location"], "London")
+        self.assertEqual(data["target_weight_kg"], 68.0)
+        self.assertEqual(data["dietary_preferences"], ["vegetarian", "high protein"])
+
+    def test_profile_rejects_non_list_preferences(self):
+        res = self.client.patch(
+            "/api/v1/profile/",
+            {"dietary_preferences": "vegetarian"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
