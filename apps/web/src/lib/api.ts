@@ -647,17 +647,22 @@ export async function deleteMealItemApi(
   return res.data as MealEntry;
 }
 
-export async function getProfileApi(): Promise<UserProfile> {
-  const res = await get("/profile/");
-  if (!res.ok) throw new Error(res.data?.message || "Failed to load profile");
-  const data = res.data as {
-    id?: string;
-    height_cm?: number | null;
-    weight_kg?: number | null;
-    age?: number | null;
-    activity_level?: string;
-    avatar_url?: string | null;
-  };
+type ProfileResponse = {
+  id?: string;
+  height_cm?: number | null;
+  weight_kg?: number | null;
+  age?: number | null;
+  activity_level?: string;
+  date_of_birth?: string | null;
+  location?: string;
+  bio?: string;
+  target_weight_kg?: number | null;
+  dietary_preferences?: string[];
+  allergies?: string[];
+  avatar_url?: string | null;
+};
+
+function mapProfileResponse(data: ProfileResponse): UserProfile {
   return {
     id: data.id ?? "",
     name: "",
@@ -666,8 +671,20 @@ export async function getProfileApi(): Promise<UserProfile> {
     weight: data.weight_kg ?? 0,
     age: data.age ?? 0,
     activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+    dateOfBirth: data.date_of_birth ?? undefined,
+    location: data.location ?? "",
+    bio: data.bio ?? "",
+    targetWeight: data.target_weight_kg ?? 0,
+    dietaryPreferences: data.dietary_preferences ?? [],
+    allergies: data.allergies ?? [],
     avatar_url: data.avatar_url ?? undefined,
   };
+}
+
+export async function getProfileApi(): Promise<UserProfile> {
+  const res = await get("/profile/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to load profile");
+  return mapProfileResponse(res.data as ProfileResponse);
 }
 
 export async function updateProfileApi(body: Partial<UserProfile>): Promise<UserProfile> {
@@ -676,26 +693,21 @@ export async function updateProfileApi(body: Partial<UserProfile>): Promise<User
     weight_kg: body.weight,
     age: body.age,
     activity_level: body.activityLevel,
+    date_of_birth: body.dateOfBirth,
+    location: body.location,
+    bio: body.bio,
+    target_weight_kg: body.targetWeight,
+    dietary_preferences: body.dietaryPreferences,
+    allergies: body.allergies,
   });
   if (!res.ok) throw new Error(res.data?.message || "Failed to update profile");
-  const data = res.data as {
-    id?: string;
-    height_cm?: number | null;
-    weight_kg?: number | null;
-    age?: number | null;
-    activity_level?: string;
-    avatar_url?: string | null;
-  };
-  return {
-    id: data.id ?? "",
-    name: "",
-    email: "",
-    height: data.height_cm ?? 0,
-    weight: data.weight_kg ?? 0,
-    age: data.age ?? 0,
-    activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
-    avatar_url: data.avatar_url ?? undefined,
-  };
+  return mapProfileResponse(res.data as ProfileResponse);
+}
+
+export async function removeProfileImageApi(): Promise<UserProfile> {
+  const res = await del("/profile/image/");
+  if (!res.ok) throw new Error(res.data?.message || "Failed to remove avatar");
+  return mapProfileResponse(res.data as ProfileResponse);
 }
 
 export async function updateProfileImageApi(
@@ -707,24 +719,7 @@ export async function updateProfileImageApi(
     headers: isFormData ? {} : { "Content-Type": "application/json" },
   });
   if (!res.ok) throw new Error(res.data?.message || "Failed to update avatar");
-  const data = res.data as {
-    id?: string;
-    height_cm?: number | null;
-    weight_kg?: number | null;
-    age?: number | null;
-    activity_level?: string;
-    avatar_url?: string | null;
-  };
-  return {
-    id: data.id ?? "",
-    name: "",
-    email: "",
-    height: data.height_cm ?? 0,
-    weight: data.weight_kg ?? 0,
-    age: data.age ?? 0,
-    activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
-    avatar_url: data.avatar_url ?? undefined,
-  };
+  return mapProfileResponse(res.data as ProfileResponse);
 }
 
 export async function getGoalsApi(): Promise<NutritionGoals> {
