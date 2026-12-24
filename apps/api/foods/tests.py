@@ -2,15 +2,24 @@
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
+
+User = get_user_model()
 
 from foods.models import Food, FoodCategory, FoodNutrition
 
 
 class FoodCatalogApiTests(TestCase):
     def setUp(self):
+        self.user = User.objects.create_user(
+            username="food-user",
+            email="food@example.com",
+            password="Password123!",
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
         fruit = FoodCategory.objects.create(name="Fruit", slug="fruit")
         protein = FoodCategory.objects.create(name="Protein", slug="protein")
 
