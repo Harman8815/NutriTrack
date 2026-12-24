@@ -24,6 +24,7 @@ services:
     image: health-app-backend:${HEALTH_BACKEND_TAG:-latest}
     restart: unless-stopped
     environment:
+      DJANGO_SETTINGS_MODULE: health_api.settings
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-insecure-key-set-DJANGO_SECRET_KEY-in-env}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
