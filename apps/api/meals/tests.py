@@ -102,3 +102,56 @@ class MealApiTests(TestCase):
         self.assertEqual(
             other_client.delete(f"/api/v1/meals/{meal_id}/").status_code, 404
         )
+
+    def test_catalog_edit_does_not_rewrite_historical_nutrition(self):
+        create_res = self.client.post(
+            "/api/v1/meals/",
+            {
+                "meal_date": "2026-12-09",
+                "meal_type": "breakfast",
+                "items": [
+                    {"food_id": str(self.oats.id), "quantity": 50, "serving_unit": "g"},
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(create_res.status_code, 201)
+
+        nutrition = self.oats.nutrition
+        nutrition.calories = Decimal(999)
+        nutrition.save(update_fields=["calories"])
+
+        meal_id = create_res.json()["data"]["id"]
+        detail_res = self.client.get(f"/api/v1/meals/{meal_id}/")
+        self.assertEqual(detail_res.status_code, 200)
+        item = detail_res.json()["data"]["items"][0]
+        self.assertEqual(item["nutrition"]["calories"], 190.0)
+
+    def test_duplicate_meal_and_copy_day(self):
+        create_res = self.client.post(
+            "/api/v1/meals/",
+            {
+                "meal_date": "2026-12-09",
+                "meal_type": "lunch",
+                "items": [
+                    {"food_id": str(self.oats.id), "quantity": 40, "serving_unit": "g"},
+                ],
+            },
+            format="json",
+        )
+        meal_id = create_res.json()["data"]["id"]
+
+        duplicate_res = self.client.post(
+            f"/api/v1/meals/{meal_id}/duplicate/",
+            {"meal_date": "2026-12-10"},
+            format="json",
+        )
+        self.assertEqual(duplicate_res.status_code, 201)
+
+        copy_res = self.client.post(
+            "/api/v1/meals/copy-day/",
+            {"source_date": "2026-12-09", "target_date": "2026-12-11"},
+            format="json",
+        )
+        self.assertEqual(copy_res.status_code, 201)
+        self.assertEqual(copy_res.json()["data"]["copied_meals"], 1)
