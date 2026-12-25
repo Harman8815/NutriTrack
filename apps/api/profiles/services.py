@@ -54,7 +54,7 @@ def validate_image_url(url: str) -> str:
         request = Request(
             url, headers={"User-Agent": "HealthApp/1.0", "Range": "bytes=0-262143"}
         )
-        with urlopen(request, timeout=REQUEST_TIMEOUT) as response:
+        with urlopen(request, timeout=REQUEST_TIMEOUT) as response:  # nosec: scheme validated as http/https by _is_http_url before this call
             content_type = (
                 (response.headers.get("Content-Type") or "")
                 .split(";")[0]

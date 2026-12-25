@@ -25,7 +25,7 @@ class CreateDemoUserCommandTests(TestCase):
         User.objects.create_user(
             username=DEMO_EMAIL,
             email=DEMO_EMAIL,
-            password="DifferentPassword123!",
+            password="DifferentPassword123!",  # nosec: test-only credential
         )
 
         with self.assertRaises(CommandError):
@@ -50,7 +50,7 @@ class AccountSecurityApiTests(TestCase):
         self.user = User.objects.create_user(
             username="security-user",
             email="security@example.com",
-            password="OldPassword123!",
+            password="OldPassword123!",  # nosec: test-only credential
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
@@ -58,14 +58,14 @@ class AccountSecurityApiTests(TestCase):
     def test_password_change_requires_and_accepts_current_password(self):
         rejected = self.client.post(
             "/api/v1/auth/password/change/",
-            {"current_password": "wrong", "new_password": "NewPassword123!"},
+            {"current_password": "wrong", "new_password": "NewPassword123!"},  # nosec: test-only credentials
             format="json",
         )
         self.assertEqual(rejected.status_code, 400)
 
         accepted = self.client.post(
             "/api/v1/auth/password/change/",
-            {"current_password": "OldPassword123!", "new_password": "NewPassword123!"},
+            {"current_password": "OldPassword123!", "new_password": "NewPassword123!"},  # nosec: test-only credentials
             format="json",
         )
         self.assertEqual(accepted.status_code, 200)
@@ -75,14 +75,14 @@ class AccountSecurityApiTests(TestCase):
     def test_account_deletion_requires_password_confirmation(self):
         rejected = self.client.post(
             "/api/v1/auth/delete/",
-            {"password": "wrong"},
+            {"password": "wrong"},  # nosec: test-only credential
             format="json",
         )
         self.assertEqual(rejected.status_code, 400)
 
         accepted = self.client.post(
             "/api/v1/auth/delete/",
-            {"password": "OldPassword123!"},
+            {"password": "OldPassword123!"},  # nosec: test-only credential
             format="json",
         )
         self.assertEqual(accepted.status_code, 200)

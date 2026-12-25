@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from accounts.models import User
 
 DEMO_EMAIL = "demo@healthtrack.local"
-DEMO_PASSWORD = "HealthTrackDemo2026!"
+DEMO_PASSWORD = "HealthTrackDemo2026!"  # nosec: development-only demo credential
 
 
 class Command(BaseCommand):

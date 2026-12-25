@@ -16,7 +16,7 @@ class FoodCatalogApiTests(TestCase):
         self.user = User.objects.create_user(
             username="food-user",
             email="food@example.com",
-            password="Password123!",
+            password="Password123!",  # nosec: test-only credential
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)

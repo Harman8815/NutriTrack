@@ -21,7 +21,7 @@ class DevelopmentDataSeedTests(TestCase):
         self.user = User.objects.create_user(
             username="seed-test",
             email="seed-test@example.com",
-            password="NotARealPassword123!",
+            password="NotARealPassword123!",  # nosec: test-only credential
         )
         self.client.force_authenticate(user=self.user)
 
