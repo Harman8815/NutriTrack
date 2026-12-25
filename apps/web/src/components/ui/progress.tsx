@@ -4,6 +4,7 @@ interface ProgressBarProps {
   value: number;
   max: number;
   color?: "forest" | "sage" | "citrus" | "amber" | "terracotta";
+  auto?: boolean;
   size?: "sm" | "md";
   className?: string;
 }
@@ -16,15 +17,23 @@ const COLOR_MAP: Record<NonNullable<ProgressBarProps["color"]>, string> = {
   terracotta: "bg-[#B84A39]",
 };
 
+function autoColor(pct: number): NonNullable<ProgressBarProps["color"]> {
+  if (pct >= 100) return "terracotta";
+  if (pct >= 80) return "amber";
+  return "forest";
+}
+
 export function ProgressBar({
   value,
   max,
-  color = "forest",
+  color,
+  auto = false,
   size = "md",
   className = "",
 }: ProgressBarProps) {
   const safeMax = max > 0 ? max : 1;
   const pct = Math.min(100, Math.max(0, (value / safeMax) * 100));
+  const resolvedColor = auto ? autoColor(pct) : color ?? "forest";
 
   return (
     <div
@@ -37,7 +46,7 @@ export function ProgressBar({
       aria-valuemax={max}
     >
       <div
-        className={`h-full rounded-full transition-all duration-300 ${COLOR_MAP[color]}`}
+        className={`h-full rounded-full transition-all duration-300 ${COLOR_MAP[resolvedColor]}`}
         style={{ width: `${pct}%` }}
       />
     </div>
