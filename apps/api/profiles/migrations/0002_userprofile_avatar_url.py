@@ -4,15 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('profiles', '0001_initial'),
+        ("profiles", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='userprofile',
-            name='avatar_url',
-            field=models.URLField(blank=True, default='', help_text="Public URL of the user's avatar image (WebP for uploads).", max_length=500),
+            model_name="userprofile",
+            name="avatar_url",
+            field=models.URLField(
+                blank=True,
+                default="",
+                help_text="Public URL of the user's avatar image (WebP for uploads).",
+                max_length=500,
+            ),
         ),
     ]

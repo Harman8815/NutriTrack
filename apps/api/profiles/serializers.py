@@ -86,7 +86,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
         cleaned = []
         for item in value:
             if not isinstance(item, str):
-                raise serializers.ValidationError(f"{field_name} must contain only strings.")
+                raise serializers.ValidationError(
+                    f"{field_name} must contain only strings."
+                )
             item = item.strip()
             if item:
                 cleaned.append(item)

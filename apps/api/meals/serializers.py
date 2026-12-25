@@ -31,10 +31,18 @@ def _empty_calc_result() -> dict:
 def _snapshot_item_nutrition(item: MealItem) -> dict:
     """Build snapshot calculation data without consulting mutable food records."""
     return {
-        "calories": float(item.calories_snapshot) if item.calories_snapshot is not None else None,
-        "protein_g": float(item.protein_snapshot_g) if item.protein_snapshot_g is not None else None,
-        "carbs_g": float(item.carbs_snapshot_g) if item.carbs_snapshot_g is not None else None,
-        "fat_g": float(item.fat_snapshot_g) if item.fat_snapshot_g is not None else None,
+        "calories": float(item.calories_snapshot)
+        if item.calories_snapshot is not None
+        else None,
+        "protein_g": float(item.protein_snapshot_g)
+        if item.protein_snapshot_g is not None
+        else None,
+        "carbs_g": float(item.carbs_snapshot_g)
+        if item.carbs_snapshot_g is not None
+        else None,
+        "fat_g": float(item.fat_snapshot_g)
+        if item.fat_snapshot_g is not None
+        else None,
         "_raw_values": {
             "calories": item.calories_snapshot,
             "protein_g": item.protein_snapshot_g,
@@ -76,7 +84,9 @@ def save_meal_item_snapshot(item: MealItem) -> None:
     """Persist the nutrition and food identity represented at logging time."""
     item.food_name_snapshot = item.food.name
     try:
-        calculated = calculate_item_nutrition(item.food, item.quantity, item.serving_unit)
+        calculated = calculate_item_nutrition(
+            item.food, item.quantity, item.serving_unit
+        )
     except UnitConversionError:
         item.calories_snapshot = None
         item.protein_snapshot_g = None

@@ -91,9 +91,8 @@ def cache_api_response(timeout=None, version_key=None):
                 return response
 
             response = view_func(request, *args, **kwargs)
-            if (
-                getattr(response, "status_code", 200) == 200
-                and isinstance(getattr(response, "data", None), dict)
+            if getattr(response, "status_code", 200) == 200 and isinstance(
+                getattr(response, "data", None), dict
             ):
                 cache.set(cache_key, response.data, timeout)
             return response

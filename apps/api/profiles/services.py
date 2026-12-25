@@ -17,7 +17,14 @@ from django.core.files.storage import default_storage
 from PIL import Image
 from rest_framework.exceptions import ValidationError
 
-IMAGE_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff")
+IMAGE_CONTENT_TYPES = (
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/bmp",
+    "image/tiff",
+)
 MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024
 REQUEST_TIMEOUT = 15
 
@@ -39,12 +46,21 @@ def validate_image_url(url: str) -> str:
     if not _is_http_url(url):
         raise ValidationError({"image_url": ["Only http/https URLs are accepted."]})
     if len(url) > 500:
-        raise ValidationError({"image_url": ["Image URL cannot exceed 500 characters."]})
+        raise ValidationError(
+            {"image_url": ["Image URL cannot exceed 500 characters."]}
+        )
 
     try:
-        request = Request(url, headers={"User-Agent": "HealthApp/1.0", "Range": "bytes=0-262143"})
+        request = Request(
+            url, headers={"User-Agent": "HealthApp/1.0", "Range": "bytes=0-262143"}
+        )
         with urlopen(request, timeout=REQUEST_TIMEOUT) as response:
-            content_type = (response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            content_type = (
+                (response.headers.get("Content-Type") or "")
+                .split(";")[0]
+                .strip()
+                .lower()
+            )
             if content_type and not content_type.startswith("image/"):
                 raise ValidationError(
                     {"image_url": ["The URL does not point to an image."]}
@@ -53,7 +69,9 @@ def validate_image_url(url: str) -> str:
     except ValidationError:
         raise
     except (URLError, OSError, ValueError) as exc:
-        raise ValidationError({"image_url": ["Unable to fetch the image URL."]}) from exc
+        raise ValidationError(
+            {"image_url": ["Unable to fetch the image URL."]}
+        ) from exc
 
     if len(body) > MAX_DOWNLOAD_BYTES:
         raise ValidationError({"image_url": ["The image is too large to preview."]})
@@ -64,7 +82,9 @@ def validate_image_url(url: str) -> str:
         with Image.open(io.BytesIO(body)) as image:
             image.verify()
     except Exception as exc:
-        raise ValidationError({"image_url": ["The URL does not point to a valid image."]}) from exc
+        raise ValidationError(
+            {"image_url": ["The URL does not point to a valid image."]}
+        ) from exc
 
     return url
 
@@ -79,12 +99,18 @@ def process_uploaded_image(uploaded_file, user_id) -> str:
         with Image.open(uploaded_file) as image:
             image.verify()
     except Exception as exc:
-        raise ValidationError({"image": ["Uploaded file is not a valid image."]}) from exc
+        raise ValidationError(
+            {"image": ["Uploaded file is not a valid image."]}
+        ) from exc
 
     try:
         uploaded_file.seek(0)
         with Image.open(uploaded_file) as image:
-            image = image.convert("RGBA") if image.mode in ("P", "RGBA", "LA") else image.convert("RGB")
+            image = (
+                image.convert("RGBA")
+                if image.mode in ("P", "RGBA", "LA")
+                else image.convert("RGB")
+            )
             buffer = io.BytesIO()
             image.save(buffer, format="WEBP", quality=85, method=6)
             buffer.seek(0)
@@ -95,7 +121,9 @@ def process_uploaded_image(uploaded_file, user_id) -> str:
     except ValidationError:
         raise
     except Exception as exc:
-        raise ValidationError({"image": ["Failed to process the uploaded image."]}) from exc
+        raise ValidationError(
+            {"image": ["Failed to process the uploaded image."]}
+        ) from exc
 
 
 def build_absolute_media_url(request, storage_name: str) -> str:
@@ -109,7 +137,7 @@ def remove_avatar_file(avatar_url: str) -> None:
 
     if not avatar_url or not avatar_url.startswith(settings.MEDIA_URL):
         return
-    relative_name = avatar_url[len(settings.MEDIA_URL):]
+    relative_name = avatar_url[len(settings.MEDIA_URL) :]
     try:
         if default_storage.exists(relative_name):
             default_storage.delete(relative_name)

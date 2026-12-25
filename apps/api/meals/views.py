@@ -198,10 +198,14 @@ class DuplicateMealView(APIView):
     @transaction.atomic
     def post(self, request, meal_id: str):
         source = _get_owned_meal(request, meal_id)
-        target_date = parse_date_param(
-            request.data.get("meal_date"),
-            default_today=False,
-        ) if request.data.get("meal_date") else source.meal_date
+        target_date = (
+            parse_date_param(
+                request.data.get("meal_date"),
+                default_today=False,
+            )
+            if request.data.get("meal_date")
+            else source.meal_date
+        )
 
         duplicated = Meal.objects.create(
             user=request.user,
@@ -239,8 +243,12 @@ class CopyDayMealsView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        source_date = parse_date_param(request.data.get("source_date"), default_today=False)
-        target_date = parse_date_param(request.data.get("target_date"), default_today=False)
+        source_date = parse_date_param(
+            request.data.get("source_date"), default_today=False
+        )
+        target_date = parse_date_param(
+            request.data.get("target_date"), default_today=False
+        )
         if source_date is None:
             raise ValidationError({"source_date": ["Source date is required."]})
         if target_date is None:
@@ -274,7 +282,11 @@ class CopyDayMealsView(APIView):
 
         _invalidate_meal_caches(request)
         return success_response(
-            data={"copied_meals": copied_count, "source_date": source_date.isoformat(), "target_date": target_date.isoformat()},
+            data={
+                "copied_meals": copied_count,
+                "source_date": source_date.isoformat(),
+                "target_date": target_date.isoformat(),
+            },
             message="Day meals copied successfully.",
             status_code=status.HTTP_201_CREATED,
         )

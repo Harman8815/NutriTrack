@@ -158,7 +158,9 @@ class FoodFavoriteView(APIView):
         )
         return success_response(
             data={"is_favorite": True, "favorite_id": str(favorite.id)},
-            message="Food added to favorites." if created else "Food is already a favorite.",
+            message="Food added to favorites."
+            if created
+            else "Food is already a favorite.",
         )
 
     def delete(self, request, food_id: str):
@@ -169,7 +171,9 @@ class FoodFavoriteView(APIView):
         ).delete()
         return success_response(
             data={"is_favorite": False},
-            message="Food removed from favorites." if deleted else "Food was not a favorite.",
+            message="Food removed from favorites."
+            if deleted
+            else "Food was not a favorite.",
         )
 
 

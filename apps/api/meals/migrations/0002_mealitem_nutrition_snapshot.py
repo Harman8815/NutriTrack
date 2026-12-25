@@ -13,7 +13,7 @@ def backfill_meal_item_snapshots(apps, schema_editor):
                 item.quantity,
                 item.serving_unit,
             )
-        except Exception:
+        except Exception:  # noqa: BLE001
             item.calories_snapshot = None
             item.protein_snapshot_g = None
             item.carbs_snapshot_g = None
@@ -23,13 +23,15 @@ def backfill_meal_item_snapshots(apps, schema_editor):
             item.protein_snapshot_g = calculated["protein_g"]
             item.carbs_snapshot_g = calculated["carbs_g"]
             item.fat_snapshot_g = calculated["fat_g"]
-        item.save(update_fields=[
-            "food_name_snapshot",
-            "calories_snapshot",
-            "protein_snapshot_g",
-            "carbs_snapshot_g",
-            "fat_snapshot_g",
-        ])
+        item.save(
+            update_fields=[
+                "food_name_snapshot",
+                "calories_snapshot",
+                "protein_snapshot_g",
+                "carbs_snapshot_g",
+                "fat_snapshot_g",
+            ]
+        )
 
 
 class Migration(migrations.Migration):
@@ -46,22 +48,30 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="mealitem",
             name="calories_snapshot",
-            field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, max_digits=12, null=True
+            ),
         ),
         migrations.AddField(
             model_name="mealitem",
             name="protein_snapshot_g",
-            field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, max_digits=12, null=True
+            ),
         ),
         migrations.AddField(
             model_name="mealitem",
             name="carbs_snapshot_g",
-            field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, max_digits=12, null=True
+            ),
         ),
         migrations.AddField(
             model_name="mealitem",
             name="fat_snapshot_g",
-            field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, max_digits=12, null=True
+            ),
         ),
         migrations.RunPython(backfill_meal_item_snapshots, migrations.RunPython.noop),
     ]

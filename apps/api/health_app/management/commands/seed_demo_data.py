@@ -54,18 +54,18 @@ class Command(BaseCommand):
         goal, _ = NutritionGoal.objects.get_or_create(
             user=user,
             defaults={
-                "daily_calories": Decimal("2200"),
-                "protein_g": Decimal("150"),
-                "carbs_g": Decimal("250"),
-                "fat_g": Decimal("70"),
+                "daily_calories": Decimal(2200),
+                "protein_g": Decimal(150),
+                "carbs_g": Decimal(250),
+                "fat_g": Decimal(70),
             },
         )
         goal_changed = False
         for field, value in (
-            ("daily_calories", Decimal("2200")),
-            ("protein_g", Decimal("150")),
-            ("carbs_g", Decimal("250")),
-            ("fat_g", Decimal("70")),
+            ("daily_calories", Decimal(2200)),
+            ("protein_g", Decimal(150)),
+            ("carbs_g", Decimal(250)),
+            ("fat_g", Decimal(70)),
         ):
             if not getattr(goal, field):
                 setattr(goal, field, value)
