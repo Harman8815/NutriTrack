@@ -126,10 +126,16 @@ export default function LandingPage() {
             >
               Home
             </Link>
-            <a href="#features" className="transition-colors hover:text-[#194C3B]">
+            <a
+              href="#features"
+              className="transition-colors hover:text-[#194C3B]"
+            >
               Features
             </a>
-            <a href="#nutrition" className="transition-colors hover:text-[#194C3B]">
+            <a
+              href="#nutrition"
+              className="transition-colors hover:text-[#194C3B]"
+            >
               Nutrition
             </a>
             <a href="#diary" className="transition-colors hover:text-[#194C3B]">
@@ -214,85 +220,93 @@ export default function LandingPage() {
       <section id="nutrition" className="mx-auto max-w-7xl px-6 py-6 sm:px-10">
         <Reveal>
           <div className="grid items-center gap-6 rounded-3xl border border-[#E2DFD4] bg-[#E9EEE5]/80 p-6 sm:p-8 lg:grid-cols-12">
-          <div className="lg:col-span-3">
-            <h2 className="font-editorial text-2xl font-semibold leading-snug text-[#252B27]">
-              Your Nutrition
-              <br />
-              at a Glance
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#777F77]">
-              Stay on track with real-time insights and clear daily targets.
-            </p>
-          </div>
+            <div className="lg:col-span-3">
+              <h2 className="font-editorial text-2xl font-semibold leading-snug text-[#252B27]">
+                Your Nutrition
+                <br />
+                at a Glance
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[#777F77]">
+                Stay on track with real-time insights and clear daily targets.
+              </p>
+            </div>
 
-          <div className="flex flex-col items-center lg:col-span-3">
-            <CircularProgress
-              value={1680}
-              max={2200}
-              size={140}
-              strokeWidth={11}
-              label="1,680"
-              sublabel="kcal"
-            />
-            <p className="mt-2 text-xs font-medium text-[#777F77]">
-              of 2,200 kcal
-            </p>
-          </div>
+            <div className="flex flex-col items-center lg:col-span-3">
+              <CircularProgress
+                value={1680}
+                max={2200}
+                size={140}
+                strokeWidth={11}
+                label="1,680"
+                sublabel="kcal"
+              />
+              <p className="mt-2 text-xs font-medium text-[#777F77]">
+                of 2,200 kcal
+              </p>
+            </div>
 
-          <div className="space-y-4 lg:col-span-3">
-            {[
-              { name: "Protein", val: 118, max: 150, color: "forest" as const },
-              { name: "Carbs", val: 185, max: 250, color: "amber" as const },
-              { name: "Fat", val: 52, max: 70, color: "citrus" as const },
-            ].map((macro) => (
-              <div key={macro.name} className="space-y-1.5">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-[#252B27]">
-                    {macro.name}
-                  </span>
-                  <span className="tabular-nums text-[#777F77]">
-                    {macro.val} g / {macro.max} g
-                  </span>
+            <div className="space-y-4 lg:col-span-3">
+              {[
+                {
+                  name: "Protein",
+                  val: 118,
+                  max: 150,
+                  color: "forest" as const,
+                },
+                { name: "Carbs", val: 185, max: 250, color: "amber" as const },
+                { name: "Fat", val: 52, max: 70, color: "citrus" as const },
+              ].map((macro) => (
+                <div key={macro.name} className="space-y-1.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-semibold text-[#252B27]">
+                      {macro.name}
+                    </span>
+                    <span className="tabular-nums text-[#777F77]">
+                      {macro.val} g / {macro.max} g
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={macro.val}
+                    max={macro.max}
+                    color={macro.color}
+                    size="sm"
+                  />
                 </div>
-                <ProgressBar
-                  value={macro.val}
-                  max={macro.max}
-                  color={macro.color}
-                  size="sm"
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-3 lg:col-span-3">
-            <div className="flex items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-4">
-              <div>
-                <p className="text-xs font-medium text-[#777F77]">Water Intake</p>
-                <p className="font-editorial tabular-nums mt-0.5 text-xl font-semibold text-[#252B27]">
-                  2.1 <span className="font-sans text-xs font-normal">L</span>
-                </p>
-                <p className="text-[11px] text-[#777F77]">of 2.5 L</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E9EEE5] text-[#194C3B]">
-                <Droplets size={18} />
-              </div>
+              ))}
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-4">
-              <div>
-                <p className="text-xs font-medium text-[#777F77]">
-                  Current Weight
-                </p>
-                <p className="font-editorial tabular-nums mt-0.5 text-xl font-semibold text-[#252B27]">
-                  74.2 <span className="font-sans text-xs font-normal">kg</span>
-                </p>
+            <div className="space-y-3 lg:col-span-3">
+              <div className="flex items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-4">
+                <div>
+                  <p className="text-xs font-medium text-[#777F77]">
+                    Water Intake
+                  </p>
+                  <p className="font-editorial tabular-nums mt-0.5 text-xl font-semibold text-[#252B27]">
+                    2.1 <span className="font-sans text-xs font-normal">L</span>
+                  </p>
+                  <p className="text-[11px] text-[#777F77]">of 2.5 L</p>
+                </div>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E9EEE5] text-[#194C3B]">
+                  <Droplets size={18} />
+                </div>
               </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F4ED] text-[#194C3B]">
-                <Scale size={18} />
+
+              <div className="flex items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-4">
+                <div>
+                  <p className="text-xs font-medium text-[#777F77]">
+                    Current Weight
+                  </p>
+                  <p className="font-editorial tabular-nums mt-0.5 text-xl font-semibold text-[#252B27]">
+                    74.2{" "}
+                    <span className="font-sans text-xs font-normal">kg</span>
+                  </p>
+                </div>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F4ED] text-[#194C3B]">
+                  <Scale size={18} />
+                </div>
               </div>
             </div>
           </div>
-        </div>
         </Reveal>
       </section>
 
@@ -348,76 +362,78 @@ export default function LandingPage() {
       <section id="diary" className="mx-auto max-w-7xl px-6 py-8 sm:px-10">
         <Reveal delayMs={100}>
           <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="overflow-hidden rounded-3xl border border-[#E2DFD4] bg-[#EAE7DC] lg:col-span-4">
-            <img
-              src="/images/meal-breakfast.jpg"
-              alt="Healthy breakfast bowl"
-              className="aspect-[4/3] w-full object-cover"
-            />
-          </div>
+            <div className="overflow-hidden rounded-3xl border border-[#E2DFD4] bg-[#EAE7DC] lg:col-span-4">
+              <img
+                src="/images/meal-breakfast.jpg"
+                alt="Healthy breakfast bowl"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
 
-          <div className="space-y-4 lg:col-span-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#777F77]">
-              Meal Diary
-            </p>
-            <h2 className="font-editorial text-3xl font-semibold leading-tight text-[#252B27]">
-              Your Daily Food Diary
-            </h2>
-            <p className="text-sm text-[#777F77]">
-              Log your meals, track calories and see your nutrition breakdown.
-            </p>
-            <Link
-              href="/nutrition"
-              className="inline-flex items-center gap-2 rounded-full bg-[#194C3B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#123B2E]"
-            >
-              Log a Meal
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          <div className="rounded-3xl border border-[#E2DFD4] bg-white p-6 lg:col-span-5">
-            <div className="flex items-center justify-between border-b border-[#EAE7DC] pb-3">
-              <h3 className="text-sm font-semibold text-[#252B27]">
-                Today&apos;s Meals
-              </h3>
+            <div className="space-y-4 lg:col-span-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#777F77]">
+                Meal Diary
+              </p>
+              <h2 className="font-editorial text-3xl font-semibold leading-tight text-[#252B27]">
+                Your Daily Food Diary
+              </h2>
+              <p className="text-sm text-[#777F77]">
+                Log your meals, track calories and see your nutrition breakdown.
+              </p>
               <Link
                 href="/nutrition"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#194C3B] hover:underline"
+                className="inline-flex items-center gap-2 rounded-full bg-[#194C3B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#123B2E]"
               >
-                View All <ArrowRight size={12} />
+                Log a Meal
+                <ArrowRight size={14} />
               </Link>
             </div>
 
-            <div className="mt-3 divide-y divide-[#EAE7DC]">
-              {TODAY_MEALS.map((meal) => (
-                <div
-                  key={meal.type}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+            <div className="rounded-3xl border border-[#E2DFD4] bg-white p-6 lg:col-span-5">
+              <div className="flex items-center justify-between border-b border-[#EAE7DC] pb-3">
+                <h3 className="text-sm font-semibold text-[#252B27]">
+                  Today&apos;s Meals
+                </h3>
+                <Link
+                  href="/nutrition"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#194C3B] hover:underline"
                 >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={meal.image}
-                      alt={meal.type}
-                      className="h-10 w-10 rounded-full border border-[#E2DFD4] object-cover"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-[#252B27]">
-                        {meal.type}{" "}
-                        <span className="font-normal text-[#777F77]">
-                          · {meal.time}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-[#777F77]">{meal.desc}</p>
+                  View All <ArrowRight size={12} />
+                </Link>
+              </div>
+
+              <div className="mt-3 divide-y divide-[#EAE7DC]">
+                {TODAY_MEALS.map((meal) => (
+                  <div
+                    key={meal.type}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={meal.image}
+                        alt={meal.type}
+                        className="h-10 w-10 rounded-full border border-[#E2DFD4] object-cover"
+                      />
+                      <div>
+                        <p className="text-xs font-semibold text-[#252B27]">
+                          {meal.type}{" "}
+                          <span className="font-normal text-[#777F77]">
+                            · {meal.time}
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-[#777F77]">
+                          {meal.desc}
+                        </p>
+                      </div>
                     </div>
+                    <span className="tabular-nums text-xs font-semibold text-[#194C3B]">
+                      {meal.calories} kcal
+                    </span>
                   </div>
-                  <span className="tabular-nums text-xs font-semibold text-[#194C3B]">
-                    {meal.calories} kcal
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
         </Reveal>
       </section>
 
@@ -440,7 +456,10 @@ export default function LandingPage() {
             {WHY_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="space-y-2 text-center sm:text-left">
+                <div
+                  key={item.title}
+                  className="space-y-2 text-center sm:text-left"
+                >
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#E9EEE5] text-[#194C3B] sm:mx-0">
                     <Icon size={18} />
                   </div>
@@ -461,23 +480,23 @@ export default function LandingPage() {
       <section className="mx-auto max-w-7xl px-6 pb-12 sm:px-10">
         <Reveal delayMs={120}>
           <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-[#123B2E] to-[#194C3B] px-8 py-8 text-white sm:flex-row">
-          <div>
-            <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
-              Ready to start your journey?
-            </h2>
-            <p className="mt-1 text-xs text-white/80">
-              Join thousands of people living healthier with HealthTrack.
-            </p>
-          </div>
+            <div>
+              <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
+                Ready to start your journey?
+              </h2>
+              <p className="mt-1 text-xs text-white/80">
+                Join thousands of people living healthier with HealthTrack.
+              </p>
+            </div>
 
-          <Link
-            href="/dashboard"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#D8C84A] px-6 py-3 text-xs font-semibold text-[#123B2E] transition-colors hover:bg-[#c8b83d]"
-          >
-            Get Started Free
-            <ArrowRight size={14} />
-          </Link>
-        </div>
+            <Link
+              href="/dashboard"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#D8C84A] px-6 py-3 text-xs font-semibold text-[#123B2E] transition-colors hover:bg-[#c8b83d]"
+            >
+              Get Started Free
+              <ArrowRight size={14} />
+            </Link>
+          </div>
         </Reveal>
       </section>
 
@@ -508,7 +527,9 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <p>© {new Date().getFullYear()} HealthTrack. Eat Well. Live Better.</p>
+          <p>
+            © {new Date().getFullYear()} HealthTrack. Eat Well. Live Better.
+          </p>
         </div>
       </footer>
     </div>

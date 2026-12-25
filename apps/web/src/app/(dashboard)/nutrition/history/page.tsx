@@ -81,7 +81,9 @@ export default function MealHistory() {
         listMealsApi({ page_size: "100" }),
         listFoodsApi({ page_size: "100" }),
       ]);
-      const { entries: mapped, mealIdByItemId } = mapAllMeals(mealsResponse.results);
+      const { entries: mapped, mealIdByItemId } = mapAllMeals(
+        mealsResponse.results,
+      );
       setEntries(mapped);
       setMealIdByItemId(mealIdByItemId);
       setFoods(foodList.results);
@@ -131,9 +133,7 @@ export default function MealHistory() {
     setDialogOpen(true);
   };
 
-  const handleSave = async (
-    entryData: Omit<MealEntry, "id">,
-  ) => {
+  const handleSave = async (entryData: Omit<MealEntry, "id">) => {
     const body = {
       food_id: entryData.foodId,
       quantity: entryData.quantity,
@@ -280,10 +280,26 @@ export default function MealHistory() {
                       const mealEntries = meals[mealType];
                       if (!mealEntries.length) return null;
                       const config = {
-                        breakfast: { label: "Breakfast", icon: "☀", color: "bg-amber-50 text-amber-700" },
-                        lunch: { label: "Lunch", icon: "◈", color: "bg-emerald-50 text-emerald-800" },
-                        dinner: { label: "Dinner", icon: "☾", color: "bg-indigo-50 text-indigo-700" },
-                        snack: { label: "Snacks", icon: "●", color: "bg-lime-50 text-lime-800" },
+                        breakfast: {
+                          label: "Breakfast",
+                          icon: "☀",
+                          color: "bg-amber-50 text-amber-700",
+                        },
+                        lunch: {
+                          label: "Lunch",
+                          icon: "◈",
+                          color: "bg-emerald-50 text-emerald-800",
+                        },
+                        dinner: {
+                          label: "Dinner",
+                          icon: "☾",
+                          color: "bg-indigo-50 text-indigo-700",
+                        },
+                        snack: {
+                          label: "Snacks",
+                          icon: "●",
+                          color: "bg-lime-50 text-lime-800",
+                        },
                       }[mealType];
                       const mealTotal = mealEntries.reduce(
                         (sum, entry) => sum + entry.calories,
@@ -295,7 +311,9 @@ export default function MealHistory() {
                           className="border-b border-[#F0EFE9] py-3 last:border-0"
                         >
                           <div className="mb-2 flex items-center gap-2">
-                            <span className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}>
+                            <span
+                              className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}
+                            >
                               {config.icon}
                             </span>
                             <div>

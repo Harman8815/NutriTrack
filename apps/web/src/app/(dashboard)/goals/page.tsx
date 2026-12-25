@@ -106,7 +106,11 @@ export default function Goals() {
 
   return (
     <PageContainer>
-      {error && <Alert variant="destructive" className="mb-4">{error}</Alert>}
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          {error}
+        </Alert>
+      )}
       <div className="space-y-8">
         <section className="rounded-xl border border-gray-200 bg-card p-6">
           <div className="flex items-center justify-between mb-6">

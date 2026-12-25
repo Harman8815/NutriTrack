@@ -4,7 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Droplets, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress";
 import { Toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,7 +20,9 @@ const DAILY_TARGET_ML = 2500;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 export default function FitnessPage() {
-  const [records, setRecords] = useState<Array<{ id: string; value: number; time: string }>>([]);
+  const [records, setRecords] = useState<
+    Array<{ id: string; value: number; time: string }>
+  >([]);
   const [toastOpen, setToastOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,7 +31,11 @@ export default function FitnessPage() {
     setLoading(true);
     setError("");
     try {
-      const data = await listMetricsApi({ type: "water", date: TODAY, page_size: "100" });
+      const data = await listMetricsApi({
+        type: "water",
+        date: TODAY,
+        page_size: "100",
+      });
       const metrics = data.results;
       const mapped = metrics
         .map((m) => ({
@@ -89,7 +101,9 @@ export default function FitnessPage() {
           <CardHeader>
             <div>
               <CardTitle>Daily Hydration</CardTitle>
-              <CardDescription>Target: {DAILY_TARGET_ML / 1000} L ({DAILY_TARGET_ML} ml)</CardDescription>
+              <CardDescription>
+                Target: {DAILY_TARGET_ML / 1000} L ({DAILY_TARGET_ML} ml)
+              </CardDescription>
             </div>
             <Droplets size={18} className="text-[#194C3B]" />
           </CardHeader>
@@ -97,14 +111,20 @@ export default function FitnessPage() {
             <div className="flex items-baseline justify-between">
               <p className="font-editorial tabular-nums text-4xl font-semibold text-[#252B27]">
                 {(consumedMl / 1000).toFixed(2)}{" "}
-                <span className="font-sans text-sm font-normal text-[#777F77]">L</span>
+                <span className="font-sans text-sm font-normal text-[#777F77]">
+                  L
+                </span>
               </p>
               <span className="tabular-nums text-sm font-semibold text-[#194C3B]">
                 {pct}%
               </span>
             </div>
 
-            <ProgressBar value={consumedMl} max={DAILY_TARGET_ML} color="forest" />
+            <ProgressBar
+              value={consumedMl}
+              max={DAILY_TARGET_ML}
+              color="forest"
+            />
 
             {records.length === 0 && (
               <EmptyState

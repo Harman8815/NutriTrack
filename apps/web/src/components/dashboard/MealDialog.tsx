@@ -53,7 +53,11 @@ export default function MealDialog({
         : "",
   );
   const [mealType, setMealType] = useState<MealType>(
-    editingEntry ? editingEntry.mealType : viewEntry ? viewEntry.mealType : "breakfast",
+    editingEntry
+      ? editingEntry.mealType
+      : viewEntry
+        ? viewEntry.mealType
+        : "breakfast",
   );
   const [date, setDate] = useState<string>(
     editingEntry ? editingEntry.date : viewEntry ? viewEntry.date : "",
@@ -62,7 +66,11 @@ export default function MealDialog({
     editingEntry?.priceTag ?? viewEntry?.priceTag,
   );
   const [customPrice, setCustomPrice] = useState<string | undefined>(
-    editingEntry?.price ? String(editingEntry.price) : viewEntry?.price ? String(viewEntry.price) : undefined,
+    editingEntry?.price
+      ? String(editingEntry.price)
+      : viewEntry?.price
+        ? String(viewEntry.price)
+        : undefined,
   );
 
   const isEditMode = !!editingEntry;
@@ -104,7 +112,9 @@ export default function MealDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isViewMode ? "Meal Details" : isEditMode ? "Edit Meal" : "Log New Meal"}
+      title={
+        isViewMode ? "Meal Details" : isEditMode ? "Edit Meal" : "Log New Meal"
+      }
     >
       <div className="space-y-5">
         <div className="space-y-2">
@@ -139,9 +149,7 @@ export default function MealDialog({
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Quantity</label>
           {isViewMode ? (
-            <p className="text-sm text-gray-900">
-              {quantity} whole units
-            </p>
+            <p className="text-sm text-gray-900">{quantity} whole units</p>
           ) : (
             <div className="flex items-center gap-2 w-full">
               <Button
@@ -197,7 +205,8 @@ export default function MealDialog({
           <label className="text-sm font-medium text-gray-700">Meal Type</label>
           {isViewMode ? (
             <p className="text-sm text-gray-900">
-              {MEAL_TYPES.find((mt) => mt.value === mealType)?.label ?? mealType}
+              {MEAL_TYPES.find((mt) => mt.value === mealType)?.label ??
+                mealType}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-2">
@@ -223,9 +232,7 @@ export default function MealDialog({
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Price Tag</label>
           {isViewMode ? (
-            <p className="text-sm text-gray-900">
-              {priceTag ?? "—"}
-            </p>
+            <p className="text-sm text-gray-900">{priceTag ?? "—"}</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {PRICE_TAGS.map((tag) => (
@@ -300,7 +307,10 @@ export default function MealDialog({
             Close
           </Button>
           {!isViewMode && (
-            <Button onClick={handleSave} disabled={!selectedFood || !servingSize}>
+            <Button
+              onClick={handleSave}
+              disabled={!selectedFood || !servingSize}
+            >
               {isEditMode ? (
                 "Save Changes"
               ) : (

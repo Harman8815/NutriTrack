@@ -9,9 +9,7 @@ interface FoodDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function FoodDetailPage({
-  params,
-}: FoodDetailPageProps) {
+export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
   const { id } = await params;
 
   let food: Food;
@@ -71,11 +69,7 @@ export default async function FoodDetailPage({
                 </p>
               </div>
 
-              <Button
-                onClick={() => {}}
-                className="w-full"
-                disabled
-              >
+              <Button onClick={() => {}} className="w-full" disabled>
                 Add to Today&apos;s Meal
               </Button>
             </div>
@@ -91,7 +85,8 @@ export default async function FoodDetailPage({
                 Nutritional Information
               </h3>
               <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
-                Per {food.servingSize}{food.servingUnit}
+                Per {food.servingSize}
+                {food.servingUnit}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-4">
@@ -123,8 +118,7 @@ export default async function FoodDetailPage({
             </div>
             <div className="space-y-4">
               {macros.map((macro) => {
-                const total =
-                  food.protein + food.carbs + food.fat;
+                const total = food.protein + food.carbs + food.fat;
                 const percentage =
                   total > 0 ? Math.round((macro.value / total) * 100) : 0;
                 return (

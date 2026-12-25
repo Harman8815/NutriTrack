@@ -114,21 +114,27 @@ export function ScrollBowlStory() {
           <div className="relative flex items-center justify-center py-8 lg:col-span-4">
             {/* Floating Ingredient Callouts */}
             <div
-              style={{ transform: `translate(${-spread}px, ${-spread * 0.6}px)` }}
+              style={{
+                transform: `translate(${-spread}px, ${-spread * 0.6}px)`,
+              }}
               className="absolute left-2 top-4 z-10 rounded-xl border border-[#E2DFD4] bg-[#F6F4ED] px-3 py-1.5 text-xs font-medium text-[#252B27] shadow-sm transition-transform duration-75"
             >
               🥑 Healthy Fats · 18g
             </div>
 
             <div
-              style={{ transform: `translate(${spread}px, ${-spread * 0.4}px)` }}
+              style={{
+                transform: `translate(${spread}px, ${-spread * 0.4}px)`,
+              }}
               className="absolute right-2 top-8 z-10 rounded-xl border border-[#E2DFD4] bg-[#E9EEE5] px-3 py-1.5 text-xs font-medium text-[#194C3B] shadow-sm transition-transform duration-75"
             >
               🍗 Lean Protein · 34g
             </div>
 
             <div
-              style={{ transform: `translate(${-spread * 0.5}px, ${spread * 0.7}px)` }}
+              style={{
+                transform: `translate(${-spread * 0.5}px, ${spread * 0.7}px)`,
+              }}
               className="absolute bottom-4 left-6 z-10 rounded-xl border border-[#E2DFD4] bg-white px-3 py-1.5 text-xs font-medium text-[#252B27] shadow-sm transition-transform duration-75"
             >
               🌾 Complex Carbs · 48g

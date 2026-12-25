@@ -7,6 +7,11 @@ export function round2(value: number | null | undefined): number {
   return Math.round(value * 100) / 100;
 }
 
-export function formatNumber(value: number | null | undefined, digits = 2): string {
-  return round2(value).toFixed(digits).replace(/\.?0+$/, "");
+export function formatNumber(
+  value: number | null | undefined,
+  digits = 2,
+): string {
+  return round2(value)
+    .toFixed(digits)
+    .replace(/\.?0+$/, "");
 }

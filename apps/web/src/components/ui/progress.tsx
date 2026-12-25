@@ -33,7 +33,7 @@ export function ProgressBar({
 }: ProgressBarProps) {
   const safeMax = max > 0 ? max : 1;
   const pct = Math.min(100, Math.max(0, (value / safeMax) * 100));
-  const resolvedColor = auto ? autoColor(pct) : color ?? "forest";
+  const resolvedColor = auto ? autoColor(pct) : (color ?? "forest");
 
   return (
     <div

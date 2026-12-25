@@ -23,7 +23,11 @@ import {
 interface NavItem {
   label: string;
   href: string;
-  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+  icon: React.ComponentType<{
+    size?: number;
+    strokeWidth?: number;
+    className?: string;
+  }>;
 }
 
 interface NavGroup {
@@ -47,7 +51,11 @@ const navigation: NavGroup[] = [
   {
     title: "Tracking",
     items: [
-      { label: "Nutrition Analytics", href: "/analytics", icon: ChartNoAxesCombined },
+      {
+        label: "Nutrition Analytics",
+        href: "/analytics",
+        icon: ChartNoAxesCombined,
+      },
       { label: "Weight Tracking", href: "/health", icon: Scale },
       { label: "Water Tracking", href: "/fitness", icon: Droplets },
       { label: "Activity Tracking", href: "/activity", icon: Activity },
@@ -131,7 +139,11 @@ export default function SideBar({
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className="hidden rounded-md p-1.5 text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D] lg:inline-flex"
           >
-            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            {collapsed ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
           </button>
 
           <button
@@ -183,7 +195,9 @@ export default function SideBar({
                             : "shrink-0 text-[#636B66] group-hover:text-[#1C1F1D]"
                         }
                       />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && (
+                        <span className="truncate">{item.label}</span>
+                      )}
                     </Link>
                   );
                 })}

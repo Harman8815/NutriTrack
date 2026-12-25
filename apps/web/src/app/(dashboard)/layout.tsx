@@ -43,7 +43,9 @@ export default function DashboardLayout({
           <span className="absolute inset-0 animate-ping rounded-full bg-[#B5C942]/30" />
           <span className="relative text-5xl animate-bounce">🥗</span>
         </div>
-        <p className="text-sm font-medium text-[#636B66]">Preparing your kitchen…</p>
+        <p className="text-sm font-medium text-[#636B66]">
+          Preparing your kitchen…
+        </p>
       </main>
     );
   }
@@ -70,7 +72,11 @@ export default function DashboardLayout({
       >
         <Header onOpenMobileMenu={() => setMobileOpen(true)} />
 
-        <main id="main-content" tabIndex={-1} className="mx-auto min-h-[calc(100vh-4rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 bg-[#F9F3E7]">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto min-h-[calc(100vh-4rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 bg-[#F9F3E7]"
+        >
           {children}
         </main>
       </div>

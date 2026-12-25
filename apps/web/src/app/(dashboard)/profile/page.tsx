@@ -46,12 +46,7 @@ import {
 } from "@/lib/api";
 import type { NutritionGoals, User, UserProfile } from "@/types";
 
-type ProfileTab =
-  | "overview"
-  | "personal"
-  | "metrics"
-  | "goals"
-  | "diet";
+type ProfileTab = "overview" | "personal" | "metrics" | "goals" | "diet";
 type ChartPeriod = "7D" | "1M" | "1Y";
 
 interface ProfileData {
@@ -103,21 +98,29 @@ function dateLabel(date: string, options?: Intl.DateTimeFormatOptions): string {
     ? new Date(`${date}T00:00:00`)
     : new Date(date);
   if (Number.isNaN(parsed.getTime())) return date;
-  return parsed.toLocaleDateString("en-US", options ?? {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return parsed.toLocaleDateString(
+    "en-US",
+    options ?? {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    },
+  );
 }
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unable to load your profile.";
+  return error instanceof Error
+    ? error.message
+    : "Unable to load your profile.";
 }
 
 function formatRelativeTime(timestamp: string, date: string): string {
   const parsed = new Date(timestamp);
   if (!Number.isNaN(parsed.getTime())) {
-    const minutes = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 60_000));
+    const minutes = Math.max(
+      0,
+      Math.floor((Date.now() - parsed.getTime()) / 60_000),
+    );
     if (minutes < 1) return "Just now";
     if (minutes < 60) return `${minutes}m ago`;
     const hours = Math.floor(minutes / 60);
@@ -139,7 +142,12 @@ function weightInKilograms(metric: HealthMetricEntry): number | null {
   if (unit === "kg" || unit === "kilogram" || unit === "kilograms") {
     return metric.value;
   }
-  if (unit === "lb" || unit === "lbs" || unit === "pound" || unit === "pounds") {
+  if (
+    unit === "lb" ||
+    unit === "lbs" ||
+    unit === "pound" ||
+    unit === "pounds"
+  ) {
     return metric.value * 0.45359237;
   }
   return null;
@@ -199,23 +207,21 @@ function CardHeading({
         <h2 className="text-[17px] font-semibold leading-6 text-[#202521]">
           {title}
         </h2>
-        {subtitle && <p className="mt-0.5 text-xs text-[#6F756F]">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-0.5 text-xs text-[#6F756F]">{subtitle}</p>
+        )}
       </div>
     </div>
   );
 }
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1 border-b border-[#F0EDE6] py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-sm text-[#6F756F]">{label}</span>
-      <span className="break-all text-sm font-medium text-[#202521]">{value}</span>
+      <span className="break-all text-sm font-medium text-[#202521]">
+        {value}
+      </span>
     </div>
   );
 }
@@ -316,14 +322,23 @@ function YourProgress({
           </Link>
         </div>
       ) : (
-        <div className="mt-5 h-[240px] w-full" aria-label="Weight progress chart">
+        <div
+          className="mt-5 h-[240px] w-full"
+          aria-label="Weight progress chart"
+        >
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={chartData}
               margin={{ top: 8, right: 4, left: -18, bottom: 0 }}
             >
               <defs>
-                <linearGradient id="profileWeightFill" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient
+                  id="profileWeightFill"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
                   <stop offset="0%" stopColor="#236849" stopOpacity={0.18} />
                   <stop offset="100%" stopColor="#236849" stopOpacity={0.015} />
                 </linearGradient>
@@ -377,7 +392,12 @@ function YourProgress({
                 stroke="#174B38"
                 strokeWidth={2.5}
                 dot={{ r: 3.5, fill: "#174B38", strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: "#174B38", stroke: "#fff", strokeWidth: 2 }}
+                activeDot={{
+                  r: 5,
+                  fill: "#174B38",
+                  stroke: "#fff",
+                  strokeWidth: 2,
+                }}
                 isAnimationActive={false}
               />
             </ComposedChart>
@@ -654,14 +674,12 @@ function OverviewSection({
             <MetricTile
               icon={PersonStanding}
               label="Height"
-              value={data.profile.height > 0 ? String(data.profile.height) : "—"}
+              value={
+                data.profile.height > 0 ? String(data.profile.height) : "—"
+              }
               unit={data.profile.height > 0 ? "cm" : undefined}
             />
-            <MetricTile
-              icon={Scale}
-              label="Weight"
-              value={weightValue}
-            />
+            <MetricTile icon={Scale} label="Weight" value={weightValue} />
             <MetricTile icon={CalendarDays} label="Age" value={ageValue} />
           </div>
 
@@ -689,7 +707,9 @@ function OverviewSection({
                   <Droplet size={18} fill="currentColor" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[#6F756F]">Water logged today</p>
+                  <p className="text-[11px] text-[#6F756F]">
+                    Water logged today
+                  </p>
                   <p className="truncate text-sm font-bold text-[#202521] sm:text-base">
                     {waterValue}
                   </p>
@@ -729,15 +749,33 @@ function SelectedProfileTab({
     return (
       <ProfileSection icon={UserRound} title="Personal Information">
         <div className="grid gap-x-8 sm:grid-cols-2">
-          <DetailRow label="Full name" value={data.user.name || "Not provided"} />
-          <DetailRow label="Email address" value={data.user.email || "Not provided"} />
+          <DetailRow
+            label="Full name"
+            value={data.user.name || "Not provided"}
+          />
+          <DetailRow
+            label="Email address"
+            value={data.user.email || "Not provided"}
+          />
           <DetailRow
             label="Member since"
-            value={data.user.createdAt ? dateLabel(data.user.createdAt) : "Not available"}
+            value={
+              data.user.createdAt
+                ? dateLabel(data.user.createdAt)
+                : "Not available"
+            }
           />
           <DetailRow
             label="Date of birth"
-            value={data.profile.dateOfBirth ? dateLabel(data.profile.dateOfBirth, { year: "numeric", month: "long", day: "numeric" }) : "Not set"}
+            value={
+              data.profile.dateOfBirth
+                ? dateLabel(data.profile.dateOfBirth, {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })
+                : "Not set"
+            }
           />
           <DetailRow
             label="Location"
@@ -747,10 +785,7 @@ function SelectedProfileTab({
             label="Short bio"
             value={data.profile.bio || "Not provided"}
           />
-          <DetailRow
-            label="Account status"
-            value="Active"
-          />
+          <DetailRow label="Account status" value="Active" />
         </div>
         <Link
           href="/settings"
@@ -770,7 +805,11 @@ function SelectedProfileTab({
           <div className="grid gap-x-8 sm:grid-cols-2">
             <DetailRow
               label="Height"
-              value={data.profile.height > 0 ? `${data.profile.height} cm` : "Not set"}
+              value={
+                data.profile.height > 0
+                  ? `${data.profile.height} cm`
+                  : "Not set"
+              }
             />
             <DetailRow
               label="Current weight"
@@ -784,19 +823,23 @@ function SelectedProfileTab({
             />
             <DetailRow
               label="Age"
-              value={data.profile.age > 0 ? `${data.profile.age} years` : "Not set"}
+              value={
+                data.profile.age > 0 ? `${data.profile.age} years` : "Not set"
+              }
             />
             <DetailRow
               label="Target weight"
-              value={data.profile.targetWeight && data.profile.targetWeight > 0 ? `${data.profile.targetWeight} kg` : "Not set"}
+              value={
+                data.profile.targetWeight && data.profile.targetWeight > 0
+                  ? `${data.profile.targetWeight} kg`
+                  : "Not set"
+              }
             />
             <DetailRow
               label="Activity level"
-              value={
-                data.profile.activityLevel
-                  .replaceAll("_", " ")
-                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
-              }
+              value={data.profile.activityLevel
+                .replaceAll("_", " ")
+                .replace(/\b\w/g, (letter) => letter.toUpperCase())}
             />
           </div>
           <Link
@@ -864,7 +907,8 @@ function SelectedProfileTab({
             No dietary preferences saved
           </h3>
           <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-[#777D77]">
-            Add preferences and allergies from settings to personalize your food choices.
+            Add preferences and allergies from settings to personalize your food
+            choices.
           </p>
         </div>
       ) : (
@@ -1027,12 +1071,13 @@ export default function ProfilePage() {
     );
   }
 
-  const initials = data.user.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("") || data.user.email.slice(0, 1).toUpperCase();
+  const initials =
+    data.user.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || data.user.email.slice(0, 1).toUpperCase();
   const firstName = data.user.name.trim().split(/\s+/)[0] || "there";
   const joinedDate = data.user.createdAt
     ? dateLabel(data.user.createdAt, { month: "short", year: "numeric" })

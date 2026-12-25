@@ -40,7 +40,8 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
     day: "numeric",
   });
 
-  const selectedDate = searchParams.get("date") || new Date().toISOString().slice(0, 10);
+  const selectedDate =
+    searchParams.get("date") || new Date().toISOString().slice(0, 10);
   const isNutrition = pathname === "/nutrition";
 
   const handleDateChange = (value: string) => {
@@ -63,7 +64,12 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
         </button>
 
         {/* Breadcrumbs + page title */}
-        <div className={cn("flex items-center gap-2", pathname === "/dashboard" ? "ml-1" : "")}>
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            pathname === "/dashboard" ? "ml-1" : "",
+          )}
+        >
           {pathname !== "/dashboard" && (
             <>
               <Link
@@ -92,24 +98,24 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-3">
-      {/* Date Pill / Picker */}
-      {isNutrition ? (
-        <label className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
-          <Calendar size={14} className="text-[#52796F]" />
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => handleDateChange(e.target.value)}
-            aria-label="Select day"
-            className="bg-transparent text-xs font-medium text-[#636B66] outline-none"
-          />
-        </label>
-      ) : (
-        <div className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
-          <Calendar size={14} className="text-[#52796F]" />
-          <span>{todayFormatted}</span>
-        </div>
-      )}
+        {/* Date Pill / Picker */}
+        {isNutrition ? (
+          <label className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
+            <Calendar size={14} className="text-[#52796F]" />
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => handleDateChange(e.target.value)}
+              aria-label="Select day"
+              className="bg-transparent text-xs font-medium text-[#636B66] outline-none"
+            />
+          </label>
+        ) : (
+          <div className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
+            <Calendar size={14} className="text-[#52796F]" />
+            <span>{todayFormatted}</span>
+          </div>
+        )}
 
         {/* Quick Log Meal */}
         <Link

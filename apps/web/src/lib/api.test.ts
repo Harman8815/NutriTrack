@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearApiCache, getDailySummaryApi, listFoodsApi, loginApi } from "./api";
+import {
+  clearApiCache,
+  getDailySummaryApi,
+  listFoodsApi,
+  loginApi,
+} from "./api";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -27,12 +32,12 @@ describe("API response handling", () => {
     };
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        jsonResponse({ success: true, data: auth }),
-      ),
+      vi.fn().mockResolvedValue(jsonResponse({ success: true, data: auth })),
     );
 
-    await expect(loginApi("demo@example.com", "password")).resolves.toMatchObject({
+    await expect(
+      loginApi("demo@example.com", "password"),
+    ).resolves.toMatchObject({
       user: { name: "Demo User", email: "demo@example.com" },
       tokens: auth.tokens,
     });
@@ -58,9 +63,7 @@ describe("API response handling", () => {
     };
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        jsonResponse({ success: true, data: summary }),
-      ),
+      vi.fn().mockResolvedValue(jsonResponse({ success: true, data: summary })),
     );
 
     await expect(getDailySummaryApi("2026-12-22")).resolves.toEqual(summary);

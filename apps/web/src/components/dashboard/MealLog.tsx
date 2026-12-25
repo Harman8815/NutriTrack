@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
@@ -23,12 +22,7 @@ import MealDialog from "./MealDialog";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress";
 
-const MEAL_TYPES: MealType[] = [
-  "breakfast",
-  "lunch",
-  "dinner",
-  "snack",
-];
+const MEAL_TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
 const MEAL_CONFIG: Record<
   MealType,
@@ -64,10 +58,7 @@ interface MealLogProps {
   entries: MealEntry[];
   foods: Food[];
   onAddEntry: (entry: Omit<MealEntry, "id">) => void;
-  onUpdateEntry: (
-    id: string,
-    entry: Partial<Omit<MealEntry, "id">>
-  ) => void;
+  onUpdateEntry: (id: string, entry: Partial<Omit<MealEntry, "id">>) => void;
   onDeleteEntry: (id: string) => void;
   onDuplicateEntry: (id: string) => void;
   onCopyDay: () => void;
@@ -87,8 +78,7 @@ export default function MealLog({
   onCopyTargetDateChange,
 }: MealLogProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingEntry, setEditingEntry] =
-    useState<MealEntry | null>(null);
+  const [editingEntry, setEditingEntry] = useState<MealEntry | null>(null);
   const [previewEntry, setPreviewEntry] = useState<MealEntry | null>(null);
 
   const grouped = useMemo(() => {
@@ -106,17 +96,15 @@ export default function MealLog({
         acc[entry.date][entry.mealType].push(entry);
         return acc;
       },
-      {}
+      {},
     );
   }, [entries]);
 
-  const sortedDates = Object.keys(grouped).sort((a, b) =>
-    b.localeCompare(a)
-  );
+  const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
 
   const totalCalories = useMemo(
     () => entries.reduce((sum, entry) => sum + entry.calories, 0),
-    [entries]
+    [entries],
   );
 
   const daysTracked = sortedDates.length;
@@ -169,7 +157,6 @@ export default function MealLog({
 
   return (
     <div className="space-y-6">
-
       {/* Hero */}
       <section className="relative isolate min-h-[210px] overflow-hidden rounded-2xl bg-[#174B38]">
         <img
@@ -191,35 +178,35 @@ export default function MealLog({
               Daily Meal Log
             </h2>
             <p className="mt-2 max-w-md text-sm text-white/75">
-              Every meal matters. Keep track of what you eat
-              and build healthier everyday habits.
+              Every meal matters. Keep track of what you eat and build healthier
+              everyday habits.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={openAddDialog}
-              className="rounded-full bg-[#D4D65C] text-[#193C2D] hover:bg-[#e0e477]"
-            >
-              <Plus size={16} className="mr-1" />
-              Add a meal
-            </Button>
-            <input
-              type="date"
-              value={copyTargetDate}
-              onChange={(event) => onCopyTargetDateChange(event.target.value)}
-              aria-label="Copy day target date"
-              className="h-9 rounded-full border border-white/20 bg-white/10 px-3 text-xs text-white outline-none"
-            />
-            <Button
-              type="button"
-              onClick={onCopyDay}
-              className="rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
-            >
-              <Copy size={15} className="mr-1" />
-              Copy day
-            </Button>
+              <Button
+                onClick={openAddDialog}
+                className="rounded-full bg-[#D4D65C] text-[#193C2D] hover:bg-[#e0e477]"
+              >
+                <Plus size={16} className="mr-1" />
+                Add a meal
+              </Button>
+              <input
+                type="date"
+                value={copyTargetDate}
+                onChange={(event) => onCopyTargetDateChange(event.target.value)}
+                aria-label="Copy day target date"
+                className="h-9 rounded-full border border-white/20 bg-white/10 px-3 text-xs text-white outline-none"
+              />
+              <Button
+                type="button"
+                onClick={onCopyDay}
+                className="rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+              >
+                <Copy size={15} className="mr-1" />
+                Copy day
+              </Button>
             </div>
           </div>
         </div>
@@ -227,7 +214,6 @@ export default function MealLog({
 
       {/* Statistics */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-
         <StatCard
           icon={<Flame size={19} />}
           label="Total calories"
@@ -271,15 +257,12 @@ export default function MealLog({
           progress={averageCalories}
           progressMax={2200}
         />
-
       </section>
 
       {/* Main Content */}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1fr_290px]">
-
         {/* Meal Journal */}
         <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E7DD] bg-card">
-
           {/* <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEEE8] px-5 py-4">
             <div>
               <h3 className="font-serif text-xl font-semibold text-[#193C2D]">
@@ -357,10 +340,11 @@ export default function MealLog({
                         key={mealType}
                         className="border-b border-[#F0EFE9] py-3 last:border-0"
                       >
-
                         {/* Meal Heading */}
                         <div className="mb-2 flex items-center gap-2">
-                          <span className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}>
+                          <span
+                            className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}
+                          >
                             {config.icon}
                           </span>
 
@@ -393,10 +377,7 @@ export default function MealLog({
 
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-medium text-[#27382E]">
-                                  <FoodName
-                                    entry={entry}
-                                    foods={foods}
-                                  />
+                                  <FoodName entry={entry} foods={foods} />
                                 </p>
                                 <p className="text-xs text-gray-400">
                                   {entry.quantity} g serving
@@ -459,15 +440,13 @@ export default function MealLog({
                           <Plus size={14} />
                           Add food item
                         </button>
-
                       </div>
                     );
                   })}
                 </div>
               </div>
             </div>
-            )
-          }
+          )}
 
           {/* View more history */}
           <div className="mt-6 flex justify-end">
@@ -483,7 +462,6 @@ export default function MealLog({
 
         {/* Right Sidebar */}
         <aside className="space-y-4">
-
           {/* Daily Summary */}
           <div className="rounded-2xl border border-[#E9E7DD] bg-card p-5">
             <div className="mb-4 flex items-center justify-between">
@@ -557,9 +535,7 @@ export default function MealLog({
             className="flex w-full items-center justify-between rounded-xl bg-[#194B38] p-4 text-left text-white transition-colors hover:bg-[#123C2D]"
           >
             <div>
-              <p className="text-sm font-semibold">
-                Log another meal
-              </p>
+              <p className="text-sm font-semibold">Log another meal</p>
               <p className="mt-1 text-xs text-white/65">
                 Add food to your journal
               </p>
@@ -567,7 +543,6 @@ export default function MealLog({
 
             <Plus size={21} />
           </button>
-
         </aside>
       </div>
 
@@ -586,7 +561,6 @@ export default function MealLog({
         editingEntry={editingEntry}
         viewEntry={previewEntry}
       />
-
     </div>
   );
 }
@@ -615,10 +589,10 @@ function StatCard({
   return (
     <div className="rounded-xl border border-[#E9E7DD] bg-card p-4 transition-shadow hover:shadow-sm">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-gray-500">
-          {label}
-        </span>
-        <span className={`flex size-8 items-center justify-center rounded-lg ${bg} ${color}`}>
+        <span className="text-xs font-medium text-gray-500">{label}</span>
+        <span
+          className={`flex size-8 items-center justify-center rounded-lg ${bg} ${color}`}
+        >
           {icon}
         </span>
       </div>
@@ -635,30 +609,18 @@ function StatCard({
           <p className="text-[10px] text-gray-400 mb-1">
             {Math.round((progress / Math.max(progressMax, 1)) * 100)}% of goal
           </p>
-          <ProgressBar
-            value={progress}
-            max={progressMax}
-            size="sm"
-          />
+          <ProgressBar value={progress} max={progressMax} size="sm" />
         </div>
       )}
     </div>
   );
 }
 
-function SummaryRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-xs text-gray-500">{label}</span>
-      <span className="text-xs font-semibold text-[#314A39]">
-        {value}
-      </span>
+      <span className="text-xs font-semibold text-[#314A39]">{value}</span>
     </div>
   );
 }
@@ -667,16 +629,8 @@ function SummaryRow({
   Replace this helper with your actual Food relationship
   if MealEntry already contains a food name.
 */
-function FoodName({
-  entry,
-  foods,
-}: {
-  entry: MealEntry;
-  foods: Food[];
-}) {
-  const food = foods.find(
-    (item) => item.id === entry.foodId
-  );
+function FoodName({ entry, foods }: { entry: MealEntry; foods: Food[] }) {
+  const food = foods.find((item) => item.id === entry.foodId);
 
   return food?.name ?? "Food item";
 }

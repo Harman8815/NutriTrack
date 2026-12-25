@@ -17,12 +17,26 @@ import type { NutritionGoals } from "@/types";
 
 type TimeRange = "daily" | "weekly" | "monthly";
 
-function summarize(entries: Array<{ calories: number; target: number; protein: number; carbs: number; fat: number }>) {
+function summarize(
+  entries: Array<{
+    calories: number;
+    target: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  }>,
+) {
   const count = entries.length;
   if (count === 0) return null;
-  const avgCalories = Math.round(entries.reduce((s, e) => s + e.calories, 0) / count);
-  const avgTarget = Math.round(entries.reduce((s, e) => s + e.target, 0) / count);
-  const avgProtein = Math.round(entries.reduce((s, e) => s + e.protein, 0) / count);
+  const avgCalories = Math.round(
+    entries.reduce((s, e) => s + e.calories, 0) / count,
+  );
+  const avgTarget = Math.round(
+    entries.reduce((s, e) => s + e.target, 0) / count,
+  );
+  const avgProtein = Math.round(
+    entries.reduce((s, e) => s + e.protein, 0) / count,
+  );
   const avgCarbs = Math.round(entries.reduce((s, e) => s + e.carbs, 0) / count);
   const avgFat = Math.round(entries.reduce((s, e) => s + e.fat, 0) / count);
   return { avgCalories, avgTarget, avgProtein, avgCarbs, avgFat };
@@ -31,7 +45,14 @@ function summarize(entries: Array<{ calories: number; target: number; protein: n
 export default function AnalyticsPage() {
   const [range, setRange] = useState<TimeRange>("weekly");
   const [history, setHistory] = useState<
-    Array<{ label: string; calories: number; target: number; protein: number; carbs: number; fat: number }>
+    Array<{
+      label: string;
+      calories: number;
+      target: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+    }>
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -156,7 +177,11 @@ export default function AnalyticsPage() {
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
               <p className="mt-1 text-xs text-[#636B66]">
-                {range === "daily" && current ? "Today" : range === "weekly" ? "7-day average" : "30-day average"}
+                {range === "daily" && current
+                  ? "Today"
+                  : range === "weekly"
+                    ? "7-day average"
+                    : "30-day average"}
               </p>
             </CardContent>
           </Card>
@@ -169,7 +194,11 @@ export default function AnalyticsPage() {
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
               <p className="mt-1 text-xs text-[#636B66]">
-                {range === "daily" && current ? "Today" : range === "weekly" ? "7-day average" : "30-day average"}
+                {range === "daily" && current
+                  ? "Today"
+                  : range === "weekly"
+                    ? "7-day average"
+                    : "30-day average"}
               </p>
             </CardContent>
           </Card>
@@ -182,7 +211,11 @@ export default function AnalyticsPage() {
                 <span className="text-sm font-normal text-[#636B66]">g</span>
               </p>
               <p className="mt-1 text-xs text-[#636B66]">
-                {range === "daily" && current ? "Today" : range === "weekly" ? "7-day average" : "30-day average"}
+                {range === "daily" && current
+                  ? "Today"
+                  : range === "weekly"
+                    ? "7-day average"
+                    : "30-day average"}
               </p>
             </CardContent>
           </Card>
@@ -214,7 +247,9 @@ export default function AnalyticsPage() {
                       stats.avgTarget,
                     );
                     const pct =
-                      maxCal > 0 ? Math.round((bar.calories / maxCal) * 100) : 0;
+                      maxCal > 0
+                        ? Math.round((bar.calories / maxCal) * 100)
+                        : 0;
                     const over = bar.calories > bar.target;
                     return (
                       <div
@@ -260,7 +295,11 @@ export default function AnalyticsPage() {
                     {stats.avgProtein} / {goals.protein || 150} g
                   </span>
                 </div>
-                <ProgressBar value={stats.avgProtein} max={goals.protein || 150} color="forest" />
+                <ProgressBar
+                  value={stats.avgProtein}
+                  max={goals.protein || 150}
+                  color="forest"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -272,7 +311,11 @@ export default function AnalyticsPage() {
                     {stats.avgCarbs} / {goals.carbs || 250} g
                   </span>
                 </div>
-                <ProgressBar value={stats.avgCarbs} max={goals.carbs || 250} color="sage" />
+                <ProgressBar
+                  value={stats.avgCarbs}
+                  max={goals.carbs || 250}
+                  color="sage"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -282,7 +325,11 @@ export default function AnalyticsPage() {
                     {stats.avgFat} / {goals.fat || 70} g
                   </span>
                 </div>
-                <ProgressBar value={stats.avgFat} max={goals.fat || 70} color="citrus" />
+                <ProgressBar
+                  value={stats.avgFat}
+                  max={goals.fat || 70}
+                  color="citrus"
+                />
               </div>
             </CardContent>
           </Card>

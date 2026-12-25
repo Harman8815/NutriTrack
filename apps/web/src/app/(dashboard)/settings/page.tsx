@@ -71,8 +71,7 @@ export default function SettingsPage() {
       }
       setDietaryPreferences((profile.dietaryPreferences ?? []).join(", "));
       setAllergies((profile.allergies ?? []).join(", "));
-      if (goals.calories > 0)
-        setCalorieTarget(String(goals.calories));
+      if (goals.calories > 0) setCalorieTarget(String(goals.calories));
     } catch (err: any) {
       setError(err.message || "Failed to load profile.");
     } finally {
@@ -210,7 +209,10 @@ export default function SettingsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <form onSubmit={handleChangeImage} className="grid gap-4 lg:grid-cols-4 items-start">
+          <form
+            onSubmit={handleChangeImage}
+            className="grid gap-4 lg:grid-cols-4 items-start"
+          >
             <div className="lg:col-span-2 space-y-2">
               <label className="block text-xs font-medium text-[#636B66]">
                 Current avatar
@@ -228,9 +230,7 @@ export default function SettingsPage() {
                   </div>
                 )}
                 {avatarSaved && (
-                  <p className="mt-2 text-xs text-[#1B4332]">
-                    Avatar updated
-                  </p>
+                  <p className="mt-2 text-xs text-[#1B4332]">Avatar updated</p>
                 )}
               </div>
             </div>
@@ -283,23 +283,23 @@ export default function SettingsPage() {
                   </span>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                  <button
-                    type="submit"
-                    disabled={uploading}
-                    className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-60 hover:bg-[#143326]"
-                  >
-                    {uploading ? "Updating…" : "Change image"}
-                  </button>
-                  {(avatarUrl || avatarPreview) && (
                     <button
-                      type="button"
+                      type="submit"
                       disabled={uploading}
-                      onClick={handleRemoveImage}
-                      className="rounded-lg border border-[#D8DED3] bg-white px-4 py-2 text-sm font-medium text-[#8A3B32] transition-colors disabled:opacity-60 hover:bg-[#FFF8F6]"
+                      className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-60 hover:bg-[#143326]"
                     >
-                      Remove image
+                      {uploading ? "Updating…" : "Change image"}
                     </button>
-                  )}
+                    {(avatarUrl || avatarPreview) && (
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={handleRemoveImage}
+                        className="rounded-lg border border-[#D8DED3] bg-white px-4 py-2 text-sm font-medium text-[#8A3B32] transition-colors disabled:opacity-60 hover:bg-[#FFF8F6]"
+                      >
+                        Remove image
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -426,7 +426,10 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="target-weight" className="block text-xs font-medium text-[#636B66]">
+                <label
+                  htmlFor="target-weight"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
                   Target Weight (kg)
                 </label>
                 <input
@@ -439,7 +442,10 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="profile-location" className="block text-xs font-medium text-[#636B66]">
+                <label
+                  htmlFor="profile-location"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
                   Location
                 </label>
                 <input
@@ -451,7 +457,10 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="profile-bio" className="block text-xs font-medium text-[#636B66]">
+                <label
+                  htmlFor="profile-bio"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
                   Short Bio
                 </label>
                 <textarea
@@ -463,7 +472,10 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="dietary-preferences" className="block text-xs font-medium text-[#636B66]">
+                <label
+                  htmlFor="dietary-preferences"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
                   Dietary Preferences
                 </label>
                 <input
@@ -476,7 +488,10 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label htmlFor="allergies" className="block text-xs font-medium text-[#636B66]">
+                <label
+                  htmlFor="allergies"
+                  className="block text-xs font-medium text-[#636B66]"
+                >
                   Food Allergies
                 </label>
                 <input

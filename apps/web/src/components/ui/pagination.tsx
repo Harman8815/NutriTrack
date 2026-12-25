@@ -32,9 +32,7 @@ export function Pagination({
   if (totalPages <= 1) return null;
 
   return (
-    <div
-      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-[#E5E1D8]"
-    >
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-[#E5E1D8]">
       <div className="text-xs text-[#636B66]">
         Showing {from}-{to} of {count}
       </div>

@@ -170,7 +170,10 @@ async function request(
   if (!isFormData) headers["Content-Type"] = "application/json";
   const token = getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const mergedHeaders = { ...headers, ...(init.headers as Record<string, string>) };
+  const mergedHeaders = {
+    ...headers,
+    ...(init.headers as Record<string, string>),
+  };
 
   const res = await fetch(url, { ...init, headers: mergedHeaders });
 
@@ -313,11 +316,7 @@ interface BackendAuthPayload {
 }
 
 function unwrapApiData<T>(response: unknown): T {
-  if (
-    response !== null &&
-    typeof response === "object" &&
-    "data" in response
-  ) {
+  if (response !== null && typeof response === "object" && "data" in response) {
     return (response as { data: T }).data;
   }
   return response as T;
@@ -334,7 +333,9 @@ function parseAuthResponse(response: unknown): AuthResponse {
     typeof access !== "string" ||
     typeof refresh !== "string"
   ) {
-    throw new Error("The server returned an incomplete authentication response.");
+    throw new Error(
+      "The server returned an incomplete authentication response.",
+    );
   }
 
   const name = [backendUser.first_name, backendUser.last_name]
@@ -536,7 +537,8 @@ export interface ListCategoryResponse {
 
 export async function listCategoriesApi(): Promise<ListCategoryResponse[]> {
   const res = await get("/foods/categories/");
-  if (!res.ok) throw new Error(res.data?.message || "Failed to load categories");
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to load categories");
   return res.data as ListCategoryResponse[];
 }
 
@@ -553,9 +555,12 @@ export interface MealHistoryResponse {
   };
 }
 
-export async function getMealHistoryApi(date: string): Promise<MealHistoryResponse> {
+export async function getMealHistoryApi(
+  date: string,
+): Promise<MealHistoryResponse> {
   const res = await get(`/meals/daily/?date=${encodeURIComponent(date)}`);
-  if (!res.ok) throw new Error(res.data?.message || "Failed to load meal history");
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to load meal history");
   return res.data as MealHistoryResponse;
 }
 
@@ -622,15 +627,22 @@ export async function updateMealApi(
   return res.data as MealEntry;
 }
 
-export async function setFoodFavoriteApi(foodId: string, favorite: boolean): Promise<{ is_favorite: boolean }> {
+export async function setFoodFavoriteApi(
+  foodId: string,
+  favorite: boolean,
+): Promise<{ is_favorite: boolean }> {
   const res = favorite
     ? await post(`/foods/${encodeURIComponent(foodId)}/favorite/`, {})
     : await del(`/foods/${encodeURIComponent(foodId)}/favorite/`);
-  if (!res.ok) throw new Error(res.data?.message || "Failed to update favorite");
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to update favorite");
   return res.data as { is_favorite: boolean };
 }
 
-export async function duplicateMealApi(mealId: string, mealDate?: string): Promise<BackendMealRecord> {
+export async function duplicateMealApi(
+  mealId: string,
+  mealDate?: string,
+): Promise<BackendMealRecord> {
   const res = await post(
     `/meals/${encodeURIComponent(mealId)}/duplicate/`,
     mealDate ? { meal_date: mealDate } : {},
@@ -639,7 +651,10 @@ export async function duplicateMealApi(mealId: string, mealDate?: string): Promi
   return res.data as BackendMealRecord;
 }
 
-export async function copyDayMealsApi(sourceDate: string, targetDate: string): Promise<{ copied_meals: number }> {
+export async function copyDayMealsApi(
+  sourceDate: string,
+  targetDate: string,
+): Promise<{ copied_meals: number }> {
   const res = await post("/meals/copy-day/", {
     source_date: sourceDate,
     target_date: targetDate,
@@ -657,10 +672,7 @@ export async function addMealItemApi(
   mealId: string,
   body: { food_id: string; quantity: number; serving_unit: string },
 ): Promise<MealEntry> {
-  const res = await post(
-    `/meals/${encodeURIComponent(mealId)}/items/`,
-    body,
-  );
+  const res = await post(`/meals/${encodeURIComponent(mealId)}/items/`, body);
   if (!res.ok) throw new Error(res.data?.message || "Failed to add meal item");
   return res.data as MealEntry;
 }
@@ -714,7 +726,8 @@ function mapProfileResponse(data: ProfileResponse): UserProfile {
     height: data.height_cm ?? 0,
     weight: data.weight_kg ?? 0,
     age: data.age ?? 0,
-    activityLevel: (data.activity_level ?? "sedentary") as UserProfile["activityLevel"],
+    activityLevel: (data.activity_level ??
+      "sedentary") as UserProfile["activityLevel"],
     dateOfBirth: data.date_of_birth ?? undefined,
     location: data.location ?? "",
     bio: data.bio ?? "",
@@ -731,7 +744,9 @@ export async function getProfileApi(): Promise<UserProfile> {
   return mapProfileResponse(res.data as ProfileResponse);
 }
 
-export async function updateProfileApi(body: Partial<UserProfile>): Promise<UserProfile> {
+export async function updateProfileApi(
+  body: Partial<UserProfile>,
+): Promise<UserProfile> {
   const res = await patch("/profile/", {
     height_cm: body.height,
     weight_kg: body.weight,
@@ -785,7 +800,9 @@ export async function getGoalsApi(): Promise<NutritionGoals> {
   };
 }
 
-export async function updateGoalsApi(body: Partial<NutritionGoals>): Promise<NutritionGoals> {
+export async function updateGoalsApi(
+  body: Partial<NutritionGoals>,
+): Promise<NutritionGoals> {
   const res = await patch("/goals/", {
     daily_calories: body.calories,
     protein_g: body.protein,
@@ -848,11 +865,18 @@ export interface DailySummaryResponse {
   } | null;
 }
 
-export async function getDailySummaryApi(date: string): Promise<DailySummaryResponse> {
-  const res = await get(`/dashboard/daily-summary/?date=${encodeURIComponent(date)}`);
-  if (!res.ok) throw new Error(res.data?.message || "Failed to load daily summary");
+export async function getDailySummaryApi(
+  date: string,
+): Promise<DailySummaryResponse> {
+  const res = await get(
+    `/dashboard/daily-summary/?date=${encodeURIComponent(date)}`,
+  );
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to load daily summary");
   if (!res.data?.consumed || typeof res.data.consumed !== "object") {
-    throw new Error("The server returned a daily summary without consumed nutrition.");
+    throw new Error(
+      "The server returned a daily summary without consumed nutrition.",
+    );
   }
   return res.data as DailySummaryResponse;
 }

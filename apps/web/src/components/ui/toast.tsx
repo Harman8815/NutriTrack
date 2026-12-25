@@ -13,7 +13,10 @@ interface ToastProps {
   durationMs?: number;
 }
 
-const TOAST_STYLES: Record<ToastVariant, { bg: string; icon: React.ReactNode }> = {
+const TOAST_STYLES: Record<
+  ToastVariant,
+  { bg: string; icon: React.ReactNode }
+> = {
   success: {
     bg: "border-[#194C3B]/20 bg-[#194C3B] text-white",
     icon: <CheckCircle2 size={16} className="shrink-0 text-[#B6BC68]" />,

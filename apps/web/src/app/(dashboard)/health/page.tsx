@@ -4,7 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Scale, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -35,10 +41,10 @@ export default function HealthPage() {
   const [hasPrevious, setHasPrevious] = useState(false);
   const [hasNext, setHasNext] = useState(false);
 
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(count / pageSize)), [
-    count,
-    pageSize,
-  ]);
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(count / pageSize)),
+    [count, pageSize],
+  );
 
   const loadWeights = useCallback(async () => {
     setLoading(true);
@@ -139,7 +145,9 @@ export default function HealthPage() {
           <CardContent className="space-y-5">
             <p className="font-editorial tabular-nums text-4xl font-semibold text-[#252B27]">
               {latest != null ? latest.toFixed(1) : "--"}{" "}
-              <span className="font-sans text-sm font-normal text-[#777F77]">kg</span>
+              <span className="font-sans text-sm font-normal text-[#777F77]">
+                kg
+              </span>
             </p>
 
             <form onSubmit={handleAddWeight} className="flex gap-2.5">

@@ -4,7 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -35,10 +41,10 @@ export default function ActivityPage() {
   const [hasPrevious, setHasPrevious] = useState(false);
   const [hasNext, setHasNext] = useState(false);
 
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(count / pageSize)), [
-    count,
-    pageSize,
-  ]);
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(count / pageSize)),
+    [count, pageSize],
+  );
 
   const loadActivities = useCallback(async () => {
     setLoading(true);
@@ -139,7 +145,9 @@ export default function ActivityPage() {
           <CardContent className="space-y-5">
             <p className="font-editorial tabular-nums text-4xl font-semibold text-[#252B27]">
               {totalMinutes}{" "}
-              <span className="font-sans text-sm font-normal text-[#777F77]">min</span>
+              <span className="font-sans text-sm font-normal text-[#777F77]">
+                min
+              </span>
             </p>
 
             <form onSubmit={handleAddActivity} className="flex gap-2.5">

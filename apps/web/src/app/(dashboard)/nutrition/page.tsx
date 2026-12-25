@@ -166,7 +166,9 @@ export default function Nutrition() {
         return;
       }
       if (
-        !window.confirm("Remove this item from the meal? This cannot be undone.")
+        !window.confirm(
+          "Remove this item from the meal? This cannot be undone.",
+        )
       ) {
         return;
       }
