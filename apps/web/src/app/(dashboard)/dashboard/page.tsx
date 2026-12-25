@@ -22,6 +22,7 @@ import {
 } from "recharts";
 import { Alert } from "@/components/ui/alert";
 import { ProgressBar } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getDailySummaryApi,
   getMealHistoryApi,
@@ -210,13 +211,17 @@ export default function DashboardPage() {
       <div className="space-y-8">
         <section className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#F6F4ED] p-6">
-            <p className="text-sm text-[#636B66]">Loading today&apos;s nutrition…</p>
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="mt-4 h-24 w-full" />
+            <Skeleton className="mt-4 h-4 w-48" />
           </div>
           <div className="flex h-[340px] flex-col rounded-2xl border border-[#E2DFD4] bg-[#F6F4ED] p-5">
-            <p className="text-sm text-[#636B66]">Loading calendar…</p>
+            <Skeleton className="h-6 w-28" />
+            <Skeleton className="mt-4 h-40 w-full" />
           </div>
           <div className="flex h-[340px] flex-col rounded-2xl border border-[#E2DFD4] bg-card p-5">
-            <p className="text-sm text-[#636B66]">Loading trends…</p>
+            <Skeleton className="h-6 w-28" />
+            <Skeleton className="mt-4 h-40 w-full" />
           </div>
         </section>
       </div>

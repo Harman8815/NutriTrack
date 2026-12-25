@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Target, Flame, Zap, Activity } from "lucide-react";
 import { getGoalsApi, updateGoalsApi } from "@/lib/api";
@@ -95,8 +96,9 @@ export default function Goals() {
   if (loading) {
     return (
       <PageContainer>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-sm text-gray-400">Loading targets…</p>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-48 w-full" />
         </div>
       </PageContainer>
     );

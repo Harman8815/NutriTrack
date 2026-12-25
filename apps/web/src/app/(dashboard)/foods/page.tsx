@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Plus, ArrowUpRight, UtensilsCrossed, Heart } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -99,8 +100,10 @@ export default function FoodsPage() {
   if (loading) {
     return (
       <PageContainer>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-sm text-[#636B66]">Loading foods…</p>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
         </div>
       </PageContainer>
     );

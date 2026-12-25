@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -86,8 +87,10 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <PageContainer>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-sm text-[#636B66]">Loading profile…</p>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
         </div>
       </PageContainer>
     );

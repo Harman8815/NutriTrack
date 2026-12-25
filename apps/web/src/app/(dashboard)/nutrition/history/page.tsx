@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
+import { Skeleton } from "@/components/ui/skeleton";
 import MealDialog from "@/components/dashboard/MealDialog";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -185,8 +186,9 @@ export default function MealHistory() {
   if (loading) {
     return (
       <PageContainer>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-sm text-[#636B66]">Loading meal history…</p>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-64 w-full" />
         </div>
       </PageContainer>
     );
