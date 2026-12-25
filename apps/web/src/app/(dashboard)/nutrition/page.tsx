@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import PageContainer from "@/components/layout/PageContainer";
 import MealLog from "@/components/dashboard/MealLog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Food, MealEntry, MealType } from "@/types/index";
 import {
   addMealItemApi,
@@ -70,13 +72,15 @@ export default function Nutrition() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copyTargetDate, setCopyTargetDate] = useState(TODAY);
+  const searchParams = useSearchParams();
+  const selectedDate = searchParams.get("date") || TODAY;
 
   const refetch = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const [history, foodList] = await Promise.all([
-        getMealHistoryApi(TODAY),
+        getMealHistoryApi(selectedDate),
         listFoodsApi({ page_size: "100" }),
       ]);
       const { entries: mapped, mealIdByItemId } = mapMealHistory(history);
@@ -84,13 +88,13 @@ export default function Nutrition() {
       setMealIdByItemId(mealIdByItemId);
       setFoods(foodList.results);
     } catch (err: any) {
-      setError(err.message || "Failed to load today's meals.");
+      setError(err.message || "Failed to load meals.");
       setEntries([]);
       setFoods([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedDate]);
 
   useEffect(() => {
     refetch();
@@ -98,7 +102,7 @@ export default function Nutrition() {
 
   const handleAddEntry = useCallback(
     async (entryData: Omit<MealEntry, "id">) => {
-      const date = entryData.date || TODAY;
+      const date = entryData.date || selectedDate;
       const mealType = entryData.mealType;
       const body = {
         food_id: entryData.foodId,
@@ -209,8 +213,10 @@ export default function Nutrition() {
   if (loading) {
     return (
       <PageContainer>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-sm text-[#636B66]">Loading today&apos;s meals…</p>
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-40 w-full" />
         </div>
       </PageContainer>
     );
@@ -223,6 +229,9 @@ export default function Nutrition() {
           {error}
         </div>
       )}
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-lg font-semibold text-[#1C1F1D]">Daily Meal Log</h1>
+      </div>
       <MealLog
         entries={entries}
         foods={foods}

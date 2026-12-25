@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bell, Calendar, ChevronRight, Menu, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,8 @@ interface HeaderProps {
 
 export default function Header({ onOpenMobileMenu }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
@@ -37,6 +39,16 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
     month: "short",
     day: "numeric",
   });
+
+  const selectedDate = searchParams.get("date") || new Date().toISOString().slice(0, 10);
+  const isNutrition = pathname === "/nutrition";
+
+  const handleDateChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set("date", value);
+    else params.delete("date");
+    router.push(`${pathname}?${params.toString()}`);
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E2DFD4] bg-[#F6F4ED]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -80,11 +92,24 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-3">
-        {/* Date Pill */}
+      {/* Date Pill / Picker */}
+      {isNutrition ? (
+        <label className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
+          <Calendar size={14} className="text-[#52796F]" />
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => handleDateChange(e.target.value)}
+            aria-label="Select day"
+            className="bg-transparent text-xs font-medium text-[#636B66] outline-none"
+          />
+        </label>
+      ) : (
         <div className="hidden items-center gap-2 rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-medium text-[#636B66] sm:flex">
           <Calendar size={14} className="text-[#52796F]" />
           <span>{todayFormatted}</span>
         </div>
+      )}
 
         {/* Quick Log Meal */}
         <Link
