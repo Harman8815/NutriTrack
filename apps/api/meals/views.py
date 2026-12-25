@@ -9,7 +9,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
-from health_app.cache import cache_get, invalidate_cache_entry
+from health_app.cache import bump_cache_version, cache_get
 from health_app.pagination import StandardResultsPagination
 from health_app.permissions import IsOwner
 from health_app.responses import success_response
@@ -47,17 +47,21 @@ def _get_owned_meal(request, meal_id: str) -> Meal:
     return meal
 
 
-def _invalidate_meal_caches(request, meal_date) -> None:
-    """Clear backend cache entries that reflect mutated meal data."""
-
-    invalidate_cache_entry(
-        "meal-daily-history",
-        request.user,
-        f"/api/v1/meals/daily/?date={meal_date.isoformat()}",
-    )
+MEAL_CACHE_NAMESPACE = "meal"
 
 
-@cache_get()
+def _invalidate_meal_caches(request) -> None:
+    """Invalidate every cached meal response for the requesting user.
+
+    Meal responses are keyed under a per-user version namespace, so a single
+    bump clears list, daily history, and detail entries regardless of date
+    filters, pagination, or query ordering.
+    """
+
+    bump_cache_version(request.user, MEAL_CACHE_NAMESPACE)
+
+
+@cache_get(version_key=MEAL_CACHE_NAMESPACE)
 class MealListCreateView(APIView):
     """List user's meals (with optional date/meal_type filters) or create a meal atomically."""
 
@@ -105,7 +109,7 @@ class MealListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         meal = serializer.save()
-        _invalidate_meal_caches(request, meal.meal_date)
+        _invalidate_meal_caches(request)
         return success_response(
             data=MealReadSerializer(meal).data,
             message="Meal logged successfully.",
@@ -113,7 +117,7 @@ class MealListCreateView(APIView):
         )
 
 
-@cache_get()
+@cache_get(version_key=MEAL_CACHE_NAMESPACE)
 class DailyMealHistoryView(APIView):
     """Return the authenticated user's meals and daily totals for a requested date."""
 
@@ -138,7 +142,7 @@ class DailyMealHistoryView(APIView):
         )
 
 
-@cache_get()
+@cache_get(version_key=MEAL_CACHE_NAMESPACE)
 class MealDetailView(APIView):
     """Retrieve, update, or delete an owned meal."""
 
@@ -157,7 +161,7 @@ class MealDetailView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         updated_meal = serializer.save()
-        _invalidate_meal_caches(request, updated_meal.meal_date)
+        _invalidate_meal_caches(request)
         return success_response(
             data=MealReadSerializer(updated_meal).data,
             message="Meal updated successfully.",
@@ -173,7 +177,7 @@ class MealDetailView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         updated_meal = serializer.save()
-        _invalidate_meal_caches(request, updated_meal.meal_date)
+        _invalidate_meal_caches(request)
         return success_response(
             data=MealReadSerializer(updated_meal).data,
             message="Meal updated successfully.",
@@ -181,9 +185,8 @@ class MealDetailView(APIView):
 
     def delete(self, request, meal_id: str):
         meal = _get_owned_meal(request, meal_id)
-        meal_date = meal.meal_date
         meal.delete()
-        _invalidate_meal_caches(request, meal_date)
+        _invalidate_meal_caches(request)
         return success_response(data=None, message="Meal deleted successfully.")
 
 
@@ -220,7 +223,7 @@ class DuplicateMealView(APIView):
             copied_items.append(copied)
         MealItem.objects.bulk_create(copied_items)
 
-        _invalidate_meal_caches(request, target_date)
+        _invalidate_meal_caches(request)
         refreshed = _get_owned_meal(request, str(duplicated.id))
         return success_response(
             data=MealReadSerializer(refreshed).data,
@@ -269,7 +272,7 @@ class CopyDayMealsView(APIView):
             MealItem.objects.bulk_create(copied_items)
             copied_count += 1
 
-        _invalidate_meal_caches(request, target_date)
+        _invalidate_meal_caches(request)
         return success_response(
             data={"copied_meals": copied_count, "source_date": source_date.isoformat(), "target_date": target_date.isoformat()},
             message="Day meals copied successfully.",
@@ -297,7 +300,7 @@ class MealItemAddView(APIView):
         )
         save_meal_item_snapshot(meal_item)
         meal_item.save()
-        _invalidate_meal_caches(request, meal.meal_date)
+        _invalidate_meal_caches(request)
         refreshed = _get_owned_meal(request, meal_id)
         return success_response(
             data=MealReadSerializer(refreshed).data,
@@ -321,7 +324,7 @@ class MealItemDetailView(APIView):
 
     @transaction.atomic
     def patch(self, request, meal_id: str, item_id: str):
-        meal, item = self._get_item(request, meal_id, item_id)
+        _, item = self._get_item(request, meal_id, item_id)
         serializer = MealItemPatchSerializer(
             instance=item, data=request.data, partial=True
         )
@@ -333,7 +336,7 @@ class MealItemDetailView(APIView):
         item.serving_unit = data["serving_unit"]
         save_meal_item_snapshot(item)
         item.save()
-        _invalidate_meal_caches(request, meal.meal_date)
+        _invalidate_meal_caches(request)
 
         refreshed = _get_owned_meal(request, meal_id)
         return success_response(
@@ -347,11 +350,10 @@ class MealItemDetailView(APIView):
 
     @transaction.atomic
     def delete(self, request, meal_id: str, item_id: str):
-        meal, item = self._get_item(request, meal_id, item_id)
-        meal_date = meal.meal_date
+        _, item = self._get_item(request, meal_id, item_id)
         item.delete()
-        _invalidate_meal_caches(request, meal_date)
-        refreshed = _get_owned_meal(request, str(meal.id))
+        _invalidate_meal_caches(request)
+        refreshed = _get_owned_meal(request, meal_id)
         return success_response(
             data=MealReadSerializer(refreshed).data,
             message="Meal item removed successfully.",
