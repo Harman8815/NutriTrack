@@ -18,12 +18,11 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signInWith = async (emailVal: string, passwordVal: string) => {
     setLoading(true);
     setError("");
     try {
-      await loginApi(email, password);
+      await loginApi(emailVal, passwordVal);
       router.push("/dashboard");
       router.refresh();
     } catch (err: unknown) {
@@ -33,6 +32,15 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await signInWith(email, password);
+  };
+
+  const signInWithDefaultAccount = () => {
+    signInWith(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
   };
 
   return (
@@ -91,15 +99,11 @@ export default function Login() {
           {process.env.NODE_ENV === "development" && (
             <button
               type="button"
-              onClick={() => {
-                setEmail(DEMO_CREDENTIALS.email);
-                setPassword(DEMO_CREDENTIALS.password);
-                setError("");
-              }}
+              onClick={signInWithDefaultAccount}
               disabled={loading}
               className="w-full rounded-lg border border-emerald-600 py-3 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Fill demo credentials
+              {loading ? "Signing in..." : "Sign in with default account"}
             </button>
           )}
         </form>
