@@ -1,255 +1,237 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Scale, Plus } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
-import { UserProfile } from "@/types/index";
-import { Button } from "@/components/ui/button";
-import { HeartPulse, Scale, Ruler, Activity } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Toast } from "@/components/ui/toast";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
+import { createMetricApi, deleteMetricApi, listMetricsApi } from "@/lib/api";
 
-const MOCK_PROFILE: UserProfile = {
-  id: "u1",
-  name: "Alex Rivera",
-  email: "alex.rivera@example.com",
-  height: 178,
-  weight: 80,
-  age: 29,
-  activityLevel: "moderate",
-};
-
-const ACTIVITY_LABELS: Record<string, string> = {
-  sedentary: "Sedentary",
-  light: "Lightly active",
-  moderate: "Moderately active",
-  active: "Active",
-  very_active: "Very active",
-};
-
-function calculateBMI(weight: number, heightCm: number): number {
-  const heightM = heightCm / 100;
-  return weight / (heightM * heightM);
+interface WeightRecord {
+  id: string;
+  date: string;
+  weight: number;
 }
 
-function bmiCategory(bmi: number): string {
-  if (bmi < 18.5) return "Underweight";
-  if (bmi < 25) return "Normal weight";
-  if (bmi < 30) return "Overweight";
-  return "Obese";
+function formatDisplayDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+  });
 }
 
-export default function Health() {
-  const [editing, setEditing] = useState(false);
-  const [profile, setProfile] = useState<UserProfile>(MOCK_PROFILE);
+export default function HealthPage() {
+  const [records, setRecords] = useState<WeightRecord[]>([]);
+  const [newWeight, setNewWeight] = useState("");
+  const [toastOpen, setToastOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [count, setCount] = useState(0);
+  const [hasPrevious, setHasPrevious] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
 
-  const bmi = calculateBMI(profile.weight, profile.height);
-  const category = bmiCategory(bmi);
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(count / pageSize)),
+    [count, pageSize],
+  );
 
-  const handleSave = (e: React.FormEvent) => {
+  const loadWeights = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await listMetricsApi({
+        type: "weight",
+        page: String(page),
+        page_size: String(pageSize),
+      });
+      const metrics = data.results;
+      const mapped: WeightRecord[] = metrics
+        .map((m) => ({
+          id: m.id,
+          date: m.date,
+          weight: m.value,
+        }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      setRecords(mapped);
+      setCount(data.count);
+      setHasPrevious(!!data.previous);
+      setHasNext(!!data.next);
+    } catch (err: any) {
+      setError(err.message || "Failed to load weight history.");
+      setRecords([]);
+      setCount(0);
+      setHasPrevious(false);
+      setHasNext(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, pageSize]);
+
+  useEffect(() => {
+    loadWeights();
+  }, [loadWeights]);
+
+  const handleAddWeight = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEditing(false);
+    const parsed = parseFloat(newWeight);
+    if (Number.isNaN(parsed) || parsed <= 0) return;
+
+    setError("");
+    try {
+      await createMetricApi({
+        type: "weight",
+        value: parsed,
+        unit: "kg",
+        date: new Date().toISOString().slice(0, 10),
+      });
+      setNewWeight("");
+      await loadWeights();
+      setToastOpen(true);
+    } catch (err: any) {
+      setError(err.message || "Failed to log weight.");
+    }
   };
 
+  const handleDeleteWeight = async (id: string) => {
+    if (!window.confirm("Delete this weight record?")) return;
+    try {
+      await deleteMetricApi(id);
+      await loadWeights();
+    } catch (err: any) {
+      setError(err.message || "Failed to delete weight record.");
+    }
+  };
+
+  const latest = records[0]?.weight;
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </PageContainer>
+    );
+  }
+
   return (
-    <PageContainer
-      title="Health Profile"
-      description="Monitor your body measurements and health indicators."
-    >
-      <div className="space-y-8">
-        {/* Profile info */}
-        <section className="rounded-xl border border-gray-200 bg-white p-6">
-          <div className="flex items-center justify-between mb-6">
+    <PageContainer>
+      {error && (
+        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+          {error}
+        </div>
+      )}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-5">
+          <CardHeader>
             <div>
-              <h2 className="font-semibold">Profile Information</h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Your saved profile and body measurements.
-              </p>
+              <CardTitle>Current Weight</CardTitle>
+              <CardDescription>Latest recorded measurement</CardDescription>
             </div>
-            <Button
-              onClick={() => setEditing(!editing)}
-              variant={editing ? "destructive" : "default"}
-              size="sm"
-            >
-              {editing ? "Cancel" : "Edit Profile"}
-            </Button>
-          </div>
-
-          <form onSubmit={handleSave} className="space-y-5">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-400 uppercase">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  value={profile.name}
-                  onChange={(e) =>
-                    setProfile({ ...profile, name: e.target.value })
-                  }
-                  disabled={!editing}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-400 uppercase">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={profile.email}
-                  onChange={(e) =>
-                    setProfile({ ...profile, email: e.target.value })
-                  }
-                  disabled={!editing}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-400 uppercase">
-                  Age
-                </label>
-                <input
-                  type="number"
-                  value={String(profile.age)}
-                  onChange={(e) =>
-                    setProfile({ ...profile, age: parseInt(e.target.value) })
-                  }
-                  disabled={!editing}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-400 uppercase">
-                  Activity Level
-                </label>
-                <select
-                  value={profile.activityLevel}
-                  onChange={(e) =>
-                    setProfile({
-                      ...profile,
-                      activityLevel: e.target
-                        .value as UserProfile["activityLevel"],
-                    })
-                  }
-                  disabled={!editing}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-                >
-                  {Object.entries(ACTIVITY_LABELS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-gray-100">
-              {editing ? (
-                <Button type="submit">Save Changes</Button>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-500">
-                    Email: {profile.email}
-                  </p>
-                  <p className="text-sm text-gray-500">Age: {profile.age}</p>
-                  <p className="text-sm text-gray-500">
-                    Activity: {ACTIVITY_LABELS[profile.activityLevel]}
-                  </p>
-                </div>
-              )}
-            </div>
-          </form>
-        </section>
-
-        {/* Body measurements & BMI */}
-        <section className="rounded-xl border border-gray-200 bg-white p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="font-semibold">Body Measurements</h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Your height, weight, and BMI.
-              </p>
-            </div>
-            <Button
-              onClick={() => setEditing(!editing)}
-              variant={editing ? "destructive" : "default"}
-              size="sm"
-            >
-              {editing ? "Cancel" : "Edit Measurements"}
-            </Button>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-gray-100 bg-gray-50 p-4 text-center">
-              <Scale size={24} className="mx-auto mb-2 text-emerald-600" />
-              <p className="text-sm font-semibold text-gray-900">
-                {profile.weight} kg
-              </p>
-              <p className="text-xs text-gray-500">Weight</p>
-              <label className="text-xs font-medium text-gray-400 uppercase block mt-3">
-                Weight (kg)
-              </label>
-              <input
-                type="number"
-                value={String(profile.weight)}
-                onChange={(e) =>
-                  setProfile({ ...profile, weight: parseFloat(e.target.value) })
-                }
-                disabled={!editing}
-                step="0.1"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-1 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-              />
-            </div>
-            <div className="rounded-lg border border-gray-100 bg-gray-50 p-4 text-center">
-              <Ruler size={24} className="mx-auto mb-2 text-emerald-600" />
-              <p className="text-sm font-semibold text-gray-900">
-                {profile.height} cm
-              </p>
-              <p className="text-xs text-gray-500">Height</p>
-              <label className="text-xs font-medium text-gray-400 uppercase block mt-3">
-                Height (cm)
-              </label>
-              <input
-                type="number"
-                value={String(profile.height)}
-                onChange={(e) =>
-                  setProfile({ ...profile, height: parseFloat(e.target.value) })
-                }
-                disabled={!editing}
-                step="0.1"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-1 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-              />
-            </div>
-            <div className="rounded-lg border border-gray-100 bg-gray-50 p-4 text-center">
-              <HeartPulse size={24} className="mx-auto mb-2 text-emerald-600" />
-              <p className="text-2xl font-bold text-gray-900">
-                {bmi.toFixed(1)}
-              </p>
-              <p className="text-xs text-gray-500">BMI</p>
-              <p className="mt-1 text-xs font-medium">
-                {category === "Normal weight"
-                  ? "text-emerald-600"
-                  : "text-gray-600"}
-              </p>
-              <p className="text-xs font-medium">{bmiCategory(bmi)}</p>
-            </div>
-          </div>
-
-          <div className="mt-6 rounded-lg border border-gray-100 bg-white p-4">
-            <div className="flex items-center gap-3">
-              <Activity size={16} className="text-gray-400" />
-              <span className="text-sm text-gray-600">
-                BMI is calculated as weight (kg) divided by height (m) squared.
+            <Scale size={18} className="text-[#194C3B]" />
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <p className="font-editorial tabular-nums text-4xl font-semibold text-[#252B27]">
+              {latest != null ? latest.toFixed(1) : "--"}{" "}
+              <span className="font-sans text-sm font-normal text-[#777F77]">
+                kg
               </span>
-            </div>
-            <p className="mt-2 text-sm text-gray-500">
-              {category === "Normal weight"
-                ? "Your BMI is within the normal range."
-                : category === "Underweight"
-                  ? "Consider speaking with a healthcare provider about healthy weight gain."
-                  : "Your BMI is above the normal range. Consider speaking with a healthcare provider."}
             </p>
-          </div>
-        </section>
+
+            <form onSubmit={handleAddWeight} className="flex gap-2.5">
+              <input
+                type="number"
+                step="0.1"
+                min="20"
+                max="300"
+                value={newWeight}
+                onChange={(e) => setNewWeight(e.target.value)}
+                placeholder="e.g. 74.0"
+                className="tabular-nums flex-1 rounded-lg border border-[#E2DFD4] bg-[#F6F4ED] px-3.5 py-2 text-sm text-[#252B27] outline-none focus:border-[#194C3B] focus:bg-white"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#194C3B] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#123B2E]"
+              >
+                <Plus size={15} />
+                Log
+              </button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-7">
+          <CardHeader>
+            <div>
+              <CardTitle>Weight History</CardTitle>
+              <CardDescription>Recent measurements</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="divide-y divide-[#EAE7DC] p-0">
+            {records.length === 0 ? (
+              <div className="px-5 py-12 flex flex-col items-center justify-center text-center">
+                <EmptyState
+                  icon={<Scale size={20} />}
+                  title="No weight history"
+                  description="Your weight measurements will appear here once you log them."
+                />
+              </div>
+            ) : (
+              records.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="flex items-center justify-between px-5 py-3.5 text-sm"
+                >
+                  <span className="text-[#777F77]">
+                    {formatDisplayDate(rec.date)}
+                  </span>
+                  <span className="tabular-nums font-semibold text-[#252B27]">
+                    {rec.weight.toFixed(1)} kg
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteWeight(rec.id)}
+                    aria-label="Delete weight record"
+                    className="rounded-md p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <span>🗑</span>
+                  </button>
+                </div>
+              ))
+            )}
+
+            {count > 0 && (
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                count={count}
+                pageSize={pageSize}
+                hasPrevious={hasPrevious}
+                hasNext={hasNext}
+                onChange={setPage}
+              />
+            )}
+          </CardContent>
+        </Card>
       </div>
+
+      <Toast
+        open={toastOpen}
+        message="Weight entry logged."
+        onClose={() => setToastOpen(false)}
+      />
     </PageContainer>
   );
 }

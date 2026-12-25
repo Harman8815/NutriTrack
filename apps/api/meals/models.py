@@ -63,6 +63,19 @@ class MealItem(models.Model):
         on_delete=models.PROTECT,
         related_name="meal_items",
     )
+    food_name_snapshot = models.CharField(max_length=200, blank=True, default="")
+    calories_snapshot = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    protein_snapshot_g = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    carbs_snapshot_g = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    fat_snapshot_g = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
     quantity = models.DecimalField(
         max_digits=10,
         decimal_places=2,

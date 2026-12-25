@@ -3,3 +3,16 @@ src = ["."]
 
 [tool.ruff.lint]
 ignore = ["RUF012", "EXE001"]
+
+[tool.pytest.ini_options]
+python_classes = "*Tests"
+testpaths = [
+    "accounts/tests.py",
+    "foods/tests.py",
+    "meals/tests.py",
+    "nutrition/tests.py",
+    "profiles/tests.py",
+    "profiles/test_services.py",
+    "health_app/tests.py",
+    "metrics/tests.py",
+]

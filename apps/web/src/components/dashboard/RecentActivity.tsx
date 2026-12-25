@@ -34,7 +34,7 @@ const activities: ActivityItem[] = [
 
 export default function RecentActivity() {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6">
+    <div className="rounded-xl border border-gray-200 bg-card p-6">
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-semibold">Recent Activity</h2>
         <a

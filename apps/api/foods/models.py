@@ -3,6 +3,7 @@
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -26,6 +27,18 @@ class FoodCategory(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class FoodSource(models.TextChoices):
+    VERIFIED = "verified", "Verified database"
+    MANUAL = "manual", "Manually created"
+    IMPORTED = "imported", "Imported"
+
+
+class DietaryType(models.TextChoices):
+    VEGETARIAN = "vegetarian", "Vegetarian"
+    VEGAN = "vegan", "Vegan"
+    NON_VEGETARIAN = "non_vegetarian", "Non-vegetarian"
 
 
 class Food(models.Model):
@@ -64,6 +77,19 @@ class Food(models.Model):
         help_text="Milliliters per default serving, used for volume conversions.",
     )
     description = models.TextField(blank=True, default="")
+    cuisine = models.CharField(max_length=100, blank=True, default="")
+    dietary_type = models.CharField(
+        max_length=20,
+        choices=DietaryType.choices,
+        blank=True,
+        default="",
+    )
+    source = models.CharField(
+        max_length=20,
+        choices=FoodSource.choices,
+        default=FoodSource.VERIFIED,
+        db_index=True,
+    )
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -248,3 +274,33 @@ class FoodNutrition(models.Model):
 
     def __str__(self) -> str:
         return f"Nutrition for {self.food.name} per {self.serving_quantity} {self.serving_unit}"
+
+
+class FoodFavorite(models.Model):
+    """A user's catalog food bookmark."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="favorite_foods",
+    )
+    food = models.ForeignKey(
+        Food,
+        on_delete=models.CASCADE,
+        related_name="favorited_by",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "foods_food_favorite"
+        ordering = ["-created_at", "food__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "food"],
+                name="foods_favorite_user_food_unique",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} favorites {self.food_id}"

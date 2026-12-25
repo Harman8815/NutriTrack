@@ -17,6 +17,8 @@ venv/
 env/
 db.sqlite3
 *.log
+apps/api/cache/
+media/
 
 # IDE
 .idea/
@@ -25,5 +27,11 @@ db.sqlite3
 # OS
 .DS_Store
 Thumbs.db
+
+# Docs
 ./docs
 /docs/
+
+# CI
+reports/
+.coverage

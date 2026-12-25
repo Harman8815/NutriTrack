@@ -20,6 +20,27 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Development demo login
+
+The login page's **Fill demo credentials** button is available only in development.
+To create its account, start the API with a working database configuration and run
+this from `apps/api` in PowerShell:
+
+```powershell
+$env:DJANGO_DEBUG = "true"
+python manage.py create_demo_user
+```
+
+The demo credentials are `demo@healthtrack.local` / `HealthTrackDemo2026!`.
+If the account already exists, add `--reset-password` to reset its password.
+The Django command refuses to run unless `DJANGO_DEBUG=true`.
+
+After signing in while the frontend is in development mode, use **Generate 365
+days of demo data** on the dashboard. It seeds catalog foods, profile/goals,
+three meals and three health metrics for each of the 365 dates ending today.
+The operation is idempotent and only available when the API has
+`DJANGO_DEBUG=true`; it does not overwrite existing profile or goal values.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
