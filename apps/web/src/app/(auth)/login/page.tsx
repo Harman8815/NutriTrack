@@ -96,16 +96,14 @@ export default function Login() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
 
-          {process.env.NODE_ENV === "development" && (
-            <button
-              type="button"
-              onClick={signInWithDefaultAccount}
-              disabled={loading}
-              className="w-full rounded-lg border border-emerald-600 py-3 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Signing in..." : "Sign in with default account"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={signInWithDefaultAccount}
+            disabled={loading}
+            className="w-full rounded-lg border border-emerald-600 py-3 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Signing in..." : "Sign in with default account"}
+          </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-500">
