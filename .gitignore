@@ -18,6 +18,7 @@ env/
 db.sqlite3
 *.log
 apps/api/cache/
+media/
 
 # IDE
 .idea/
@@ -26,5 +27,11 @@ apps/api/cache/
 # OS
 .DS_Store
 Thumbs.db
+
+# Docs
 ./docs
 /docs/
+
+# CI
+reports/
+.coverage
