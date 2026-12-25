@@ -211,11 +211,11 @@ async function readResponseData(response: Response): Promise<any> {
   }
 }
 
-function get<T = any>(path: string, init?: RequestInit) {
+function get(path: string, init?: RequestInit) {
   return request(`${API_BASE_URL}${path}`, { ...init, method: "GET" });
 }
 
-function post<T = any>(path: string, body: any, init?: RequestInit) {
+function post(path: string, body: any, init?: RequestInit) {
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
   return request(`${API_BASE_URL}${path}`, {
@@ -225,7 +225,7 @@ function post<T = any>(path: string, body: any, init?: RequestInit) {
   });
 }
 
-function patch<T = any>(path: string, body: any, init?: RequestInit) {
+function patch(path: string, body: any, init?: RequestInit) {
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
   return request(`${API_BASE_URL}${path}`, {

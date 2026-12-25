@@ -134,7 +134,7 @@ export default function Nutrition() {
         setError(err.message || "Failed to log meal.");
       }
     },
-    [entries, mealIdByItemId, refetch],
+    [entries, mealIdByItemId, refetch, selectedDate],
   );
 
   const handleUpdateEntry = useCallback(

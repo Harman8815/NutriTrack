@@ -27,7 +27,7 @@ export default function FoodsPage() {
   const [selectedCategory, setSelectedCategory] =
     useState<string>(CATEGORY_ALL);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [pageSize] = useState(DEFAULT_PAGE_SIZE);
   const [count, setCount] = useState(0);
   const [hasPrevious, setHasPrevious] = useState(false);
   const [hasNext, setHasNext] = useState(false);
@@ -113,8 +113,6 @@ export default function FoodsPage() {
     favoritesOnly,
     sort,
   ]);
-
-  const resetPagination = () => setPage(1);
 
   const toggleFavorite = async (foodId: string, favorite: boolean) => {
     await setFoodFavoriteApi(foodId, favorite);
