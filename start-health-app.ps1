@@ -34,6 +34,14 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Database migrations failed.'
 }
 
+$generateDefaultData = Read-Host 'Generate default demo data? (y/N)'
+if ($generateDefaultData -match '^(y|yes)$') {
+    docker compose @composeArgs run --rm backend python manage.py seed_demo_data
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Default demo data generation failed.'
+    }
+}
+
 docker compose @composeArgs ps
 Write-Host ''
 Write-Host 'Health App is starting:'
