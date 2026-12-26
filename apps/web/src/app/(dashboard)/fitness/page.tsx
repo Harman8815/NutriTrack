@@ -9,11 +9,13 @@ import {
 import {
   BarChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
+  ReferenceLine,
 } from "recharts";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -126,6 +128,29 @@ export default function FitnessPage() {
   );
   const remaining = Math.max(0, DAILY_TARGET_ML - consumedMl);
   const pct = Math.min(100, Math.round((consumedMl / DAILY_TARGET_ML) * 100));
+
+  const dailyWithTrend = useMemo(() => {
+    const windowSize = 3;
+    return daily.map((d, i) => {
+      const slice = daily.slice(Math.max(0, i - windowSize + 1), i + 1);
+      const avg =
+        slice.reduce((sum, x) => sum + x.ml, 0) / slice.length;
+      return { ...d, trend: Number(avg.toFixed(0)) };
+    });
+  }, [daily]);
+
+  const weekTotal = useMemo(
+    () => daily.reduce((sum, d) => sum + d.ml, 0),
+    [daily],
+  );
+  const weekAvg = useMemo(
+    () => (daily.length ? Math.round(weekTotal / daily.length) : 0),
+    [daily, weekTotal],
+  );
+  const bestDay = useMemo(() => {
+    if (daily.length === 0) return null;
+    return daily.reduce((a, b) => (b.ml > a.ml ? b : a));
+  }, [daily]);
 
   const addWater = async (amountMl: number) => {
     try {
@@ -267,7 +292,7 @@ export default function FitnessPage() {
               <div className="mt-4 h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={daily}
+                    data={dailyWithTrend}
                     margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid
@@ -294,10 +319,30 @@ export default function FitnessPage() {
                         />
                       }
                     />
+                    <ReferenceLine
+                      y={DAILY_TARGET_ML}
+                      stroke="var(--chart-orange)"
+                      strokeDasharray="4 4"
+                      label={{
+                        value: `Goal ${DAILY_TARGET_ML} ml`,
+                        position: "insideTopRight",
+                        fontSize: 10,
+                        fill: "var(--chart-orange)",
+                      }}
+                    />
                     <Bar
                       dataKey="ml"
                       fill="var(--chart-cyan)"
                       radius={[4, 4, 0, 0]}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="trend"
+                      stroke="var(--chart-purple)"
+                      strokeWidth={2}
+                      strokeDasharray="6 4"
+                      dot={false}
+                      activeDot={{ r: 4 }}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -351,6 +396,30 @@ export default function FitnessPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Weekly metrics strip */}
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+        {[
+          { label: "This week", value: `${weekTotal} ml`, note: "7-day total" },
+          { label: "Daily average", value: `${weekAvg} ml`, note: "per day" },
+          {
+            label: "Best day",
+            value: bestDay ? `${bestDay.ml} ml` : "--",
+            note: bestDay ? bestDay.day : "no data",
+          },
+          { label: "Today", value: `${consumedMl} ml`, note: `${pct}% of goal` },
+        ].map((item) => (
+          <div key={item.label} className="bg-card px-4 py-3">
+            <p className="text-[11px] font-medium text-text-muted">
+              {item.label}
+            </p>
+            <p className="mt-1 font-serif tabular-nums text-lg font-semibold tracking-tight text-text-deep">
+              {item.value}
+            </p>
+            <p className="text-[11px] text-text-muted">{item.note}</p>
+          </div>
+        ))}
       </div>
 
       <Toast
