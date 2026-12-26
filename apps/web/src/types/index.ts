@@ -52,7 +52,12 @@ export interface Food {
   carbs: number;
   fat: number;
   category: string;
+  cuisine?: string;
+  dietaryType?: string;
+  source?: string;
+  isFavorite?: boolean;
   icon: string;
+  description?: string;
 }
 
 export interface MealEntry {
@@ -85,6 +90,13 @@ export interface UserProfile {
   weight: number; // kg
   age: number;
   activityLevel: "sedentary" | "light" | "moderate" | "active" | "very_active";
+  dateOfBirth?: string;
+  location?: string;
+  bio?: string;
+  targetWeight?: number;
+  dietaryPreferences?: string[];
+  allergies?: string[];
+  avatar_url?: string;
 }
 
 export interface NutritionGoals {
