@@ -38,3 +38,7 @@ reports/
 
 # Postgres persistent data (live DB files not tracked)
 data/postgres/
+
+# Agent / skill tooling (local editor config, not project source)
+.agents/
+skills-lock.json
