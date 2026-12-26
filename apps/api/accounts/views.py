@@ -7,7 +7,13 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.serializers import LoginSerializer, RegisterSerializer, UserSerializer
+from accounts.serializers import (
+    AccountDeletionSerializer,
+    LoginSerializer,
+    PasswordChangeSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 from health_app.responses import error_response, success_response
 
 
@@ -98,6 +104,36 @@ class LogoutView(APIView):
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         return success_response(data=None, message="Logged out successfully.")
+
+
+class PasswordChangeView(APIView):
+    """Change the authenticated user's password."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return success_response(data=None, message="Password changed successfully.")
+
+
+class AccountDeletionView(APIView):
+    """Delete the authenticated account after password confirmation."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = AccountDeletionSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        request.user.delete()
+        return success_response(data=None, message="Account deleted successfully.")
 
 
 class CurrentUserView(APIView):
