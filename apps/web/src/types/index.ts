@@ -45,6 +45,7 @@ export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 export interface Food {
   id: string;
   name: string;
+  fullname: string;
   servingSize: number;
   servingUnit: string;
   calories: number;

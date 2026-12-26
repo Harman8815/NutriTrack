@@ -280,6 +280,7 @@ function mapBackendFood(food: any): Food {
   return {
     id: food.id,
     name: food.name,
+    fullname: food.fullname,
     servingSize: Number(food.default_serving_size ?? 100),
     servingUnit: food.default_serving_unit ?? "g",
     calories: Number(nutrition.calories ?? 0),
@@ -522,8 +523,8 @@ export async function listFoodsApi(params?: {
   };
 }
 
-export async function getFoodApi(id: string): Promise<Food> {
-  const res = await get(`/foods/${encodeURIComponent(id)}/`);
+export async function getFoodApi(identifier: string): Promise<Food> {
+  const res = await get(`/foods/${encodeURIComponent(identifier)}/`);
   if (!res.ok) throw new Error(res.data?.message || "Food not found");
   return mapBackendFood(res.data);
 }
@@ -628,12 +629,12 @@ export async function updateMealApi(
 }
 
 export async function setFoodFavoriteApi(
-  foodId: string,
+  identifier: string,
   favorite: boolean,
 ): Promise<{ is_favorite: boolean }> {
   const res = favorite
-    ? await post(`/foods/${encodeURIComponent(foodId)}/favorite/`, {})
-    : await del(`/foods/${encodeURIComponent(foodId)}/favorite/`);
+    ? await post(`/foods/${encodeURIComponent(identifier)}/favorite/`, {})
+    : await del(`/foods/${encodeURIComponent(identifier)}/favorite/`);
   if (!res.ok)
     throw new Error(res.data?.message || "Failed to update favorite");
   return res.data as { is_favorite: boolean };

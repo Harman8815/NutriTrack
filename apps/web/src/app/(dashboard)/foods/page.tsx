@@ -114,8 +114,8 @@ export default function FoodsPage() {
     sort,
   ]);
 
-  const toggleFavorite = async (foodId: string, favorite: boolean) => {
-    await setFoodFavoriteApi(foodId, favorite);
+  const toggleFavorite = async (identifier: string, favorite: boolean) => {
+    await setFoodFavoriteApi(identifier, favorite);
     await loadFoods();
   };
 
@@ -307,7 +307,7 @@ export default function FoodsPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            toggleFavorite(food.id, !food.isFavorite)
+                            toggleFavorite(food.fullname, !food.isFavorite)
                           }
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#8C948E] transition-colors hover:bg-[#F4F1EA] hover:text-[#A34F46]"
                           aria-label={
@@ -324,7 +324,7 @@ export default function FoodsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <Link
-                          href={`/foods/${food.id}`}
+                          href={`/foods/${food.fullname}`}
                           className="inline-flex items-center gap-1 text-xs font-medium text-[#1B4332] hover:underline"
                         >
                           View <ArrowUpRight size={13} />

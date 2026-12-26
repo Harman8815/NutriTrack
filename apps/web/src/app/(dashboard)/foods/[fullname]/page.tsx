@@ -6,15 +6,15 @@ import { getFoodApi } from "@/lib/api";
 import { notFound } from "next/navigation";
 
 interface FoodDetailPageProps {
-  params: Promise<{ id: string }>;
+  params: Promise<{ fullname: string }>;
 }
 
 export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
-  const { id } = await params;
+  const { fullname } = await params;
 
   let food: Food;
   try {
-    food = await getFoodApi(id);
+    food = await getFoodApi(fullname);
   } catch {
     notFound();
   }
@@ -69,7 +69,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
                 </p>
               </div>
 
-              <Button onClick={() => {}} className="w-full" disabled>
+              <Button className="w-full" disabled>
                 Add to Today&apos;s Meal
               </Button>
             </div>
