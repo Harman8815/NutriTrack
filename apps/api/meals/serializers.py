@@ -28,11 +28,75 @@ def _empty_calc_result() -> dict:
     }
 
 
+def _snapshot_item_nutrition(item: MealItem) -> dict:
+    """Build snapshot calculation data without consulting mutable food records."""
+    return {
+        "calories": float(item.calories_snapshot)
+        if item.calories_snapshot is not None
+        else None,
+        "protein_g": float(item.protein_snapshot_g)
+        if item.protein_snapshot_g is not None
+        else None,
+        "carbs_g": float(item.carbs_snapshot_g)
+        if item.carbs_snapshot_g is not None
+        else None,
+        "fat_g": float(item.fat_snapshot_g)
+        if item.fat_snapshot_g is not None
+        else None,
+        "_raw_values": {
+            "calories": item.calories_snapshot,
+            "protein_g": item.protein_snapshot_g,
+            "carbs_g": item.carbs_snapshot_g,
+            "fat_g": item.fat_snapshot_g,
+        },
+        "has_missing_values": any(
+            value is None
+            for value in (
+                item.calories_snapshot,
+                item.protein_snapshot_g,
+                item.carbs_snapshot_g,
+                item.fat_snapshot_g,
+            )
+        ),
+        "missing_fields": [
+            field
+            for field, value in (
+                ("calories", item.calories_snapshot),
+                ("protein_g", item.protein_snapshot_g),
+                ("carbs_g", item.carbs_snapshot_g),
+                ("fat_g", item.fat_snapshot_g),
+            )
+            if value is None
+        ],
+    }
+
+
 def _compute_item_calc(item: MealItem) -> dict:
+    if item.food_name_snapshot:
+        return _snapshot_item_nutrition(item)
     try:
         return calculate_item_nutrition(item.food, item.quantity, item.serving_unit)
     except UnitConversionError:
         return _empty_calc_result()
+
+
+def save_meal_item_snapshot(item: MealItem) -> None:
+    """Persist the nutrition and food identity represented at logging time."""
+    item.food_name_snapshot = item.food.name
+    try:
+        calculated = calculate_item_nutrition(
+            item.food, item.quantity, item.serving_unit
+        )
+    except UnitConversionError:
+        item.calories_snapshot = None
+        item.protein_snapshot_g = None
+        item.carbs_snapshot_g = None
+        item.fat_snapshot_g = None
+    else:
+        item.calories_snapshot = calculated["calories"]
+        item.protein_snapshot_g = calculated["protein_g"]
+        item.carbs_snapshot_g = calculated["carbs_g"]
+        item.fat_snapshot_g = calculated["fat_g"]
 
 
 class MealItemInputSerializer(serializers.Serializer):
@@ -130,7 +194,7 @@ class MealItemReadSerializer(serializers.ModelSerializer):
     """Serialize a meal item with food reference and item-level calculated nutrition."""
 
     food_id = serializers.UUIDField(source="food.id", read_only=True)
-    food_name = serializers.CharField(source="food.name", read_only=True)
+    food_name = serializers.SerializerMethodField()
     category_name = serializers.SerializerMethodField()
     nutrition = serializers.SerializerMethodField()
 
@@ -147,6 +211,9 @@ class MealItemReadSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+    def get_food_name(self, obj: MealItem) -> str:
+        return obj.food_name_snapshot or obj.food.name
 
     def get_category_name(self, obj: MealItem) -> str | None:
         return obj.food.category.name if obj.food.category_id else None
@@ -218,17 +285,18 @@ class MealWriteSerializer(serializers.Serializer):
         user = self.context["request"].user
         meal = Meal.objects.create(user=user, **validated_data)
 
-        MealItem.objects.bulk_create(
-            [
-                MealItem(
-                    meal=meal,
-                    food=item["food"],
-                    quantity=item["quantity"],
-                    serving_unit=item["serving_unit"],
-                )
-                for item in items_data
-            ]
-        )
+        meal_items = [
+            MealItem(
+                meal=meal,
+                food=item["food"],
+                quantity=item["quantity"],
+                serving_unit=item["serving_unit"],
+            )
+            for item in items_data
+        ]
+        for meal_item in meal_items:
+            save_meal_item_snapshot(meal_item)
+        MealItem.objects.bulk_create(meal_items)
         return (
             Meal.objects.filter(id=meal.id)
             .prefetch_related("items__food__category", "items__food__nutrition")
@@ -263,15 +331,18 @@ class MealWriteSerializer(serializers.Serializer):
                     existing.food = item_data["food"]
                     existing.quantity = item_data["quantity"]
                     existing.serving_unit = item_data["serving_unit"]
+                    save_meal_item_snapshot(existing)
                     existing.save()
                     retained_ids.add(item_id)
                 else:
-                    created = MealItem.objects.create(
+                    created = MealItem(
                         meal=instance,
                         food=item_data["food"],
                         quantity=item_data["quantity"],
                         serving_unit=item_data["serving_unit"],
                     )
+                    save_meal_item_snapshot(created)
+                    created.save()
                     retained_ids.add(created.id)
 
             to_delete_ids = [
