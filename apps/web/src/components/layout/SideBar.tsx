@@ -17,7 +17,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  Leaf,
 } from "lucide-react";
 
 interface NavItem {
@@ -31,41 +30,37 @@ interface NavItem {
 }
 
 interface NavGroup {
-  title: string;
+  label: string;
   items: NavItem[];
 }
 
 const navigation: NavGroup[] = [
   {
-    title: "Overview",
+    label: "Overview",
     items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
   },
   {
-    title: "Nutrition",
+    label: "Tracking",
     items: [
-      { label: "Daily Meal Log", href: "/nutrition", icon: Utensils },
-      { label: "Food Database", href: "/foods", icon: Apple },
-      { label: "Saved Meals", href: "/foods?filter=saved", icon: Bookmark },
+      { label: "Weight", href: "/health", icon: Scale },
+      { label: "Water", href: "/fitness", icon: Droplets },
+      { label: "Activity", href: "/activity", icon: Activity },
     ],
   },
   {
-    title: "Tracking",
+    label: "Nutrition",
     items: [
-      {
-        label: "Nutrition Analytics",
-        href: "/analytics",
-        icon: ChartNoAxesCombined,
-      },
-      { label: "Weight Tracking", href: "/health", icon: Scale },
-      { label: "Water Tracking", href: "/fitness", icon: Droplets },
-      { label: "Activity Tracking", href: "/activity", icon: Activity },
+      { label: "Meal Log", href: "/nutrition", icon: Utensils },
+      { label: "Foods", href: "/foods", icon: Apple },
+      { label: "Saved", href: "/foods?filter=saved", icon: Bookmark },
+      { label: "Analytics", href: "/analytics", icon: ChartNoAxesCombined },
     ],
   },
   {
-    title: "Account",
+    label: "Account",
     items: [
       { label: "Profile", href: "/profile", icon: UserRound },
-      { label: "Health Goals", href: "/goals", icon: Target },
+      { label: "Goals", href: "/goals", icon: Target },
       { label: "Settings", href: "/settings", icon: Settings },
     ],
   },
@@ -95,39 +90,37 @@ export default function SideBar({
 
   return (
     <>
-      {/* Mobile backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#1C1F1D]/30 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0b1020]/35 backdrop-blur-sm lg:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2DFD4] bg-[#FFFFFF] transition-all duration-200 ${
-          collapsed ? "w-[76px]" : "w-64"
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-card transition-all duration-300 ${
+          collapsed ? "w-[72px]" : "w-64"
         } ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between border-b border-[#E5E1D8] px-4">
+        <div className="flex h-16 items-center justify-between border-b border-border px-4">
           <Link
             href="/dashboard"
             className="flex items-center gap-2.5 overflow-hidden"
             onClick={onCloseMobile}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#194C3B] text-white">
-              <Leaf size={18} strokeWidth={2} />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-text-inverse">
+              <Activity size={16} strokeWidth={2} />
             </div>
             {!collapsed && (
               <div className="flex flex-col leading-none">
-                <span className="font-editorial text-[16px] font-semibold tracking-tight text-[#252B27]">
+                <span className="font-serif text-[15px] font-semibold tracking-tight text-text-deep">
                   HealthTrack
                 </span>
-                <span className="mt-0.5 text-[11px] font-medium text-[#777F77]">
-                  Organic Wellness
+                <span className="mt-0.5 text-[10px] font-medium text-text-muted">
+                  Wellness analytics
                 </span>
               </div>
             )}
@@ -137,7 +130,7 @@ export default function SideBar({
             type="button"
             onClick={onToggleCollapse}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden rounded-md p-1.5 text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D] lg:inline-flex"
+            className="hidden rounded-md p-1.5 text-text-muted transition-colors hover:bg-section hover:text-text-deep lg:inline-flex"
           >
             {collapsed ? (
               <PanelLeftOpen size={17} />
@@ -150,25 +143,24 @@ export default function SideBar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="rounded-md p-1.5 text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D] lg:hidden"
+            className="rounded-md p-1.5 text-text-muted transition-colors hover:bg-section hover:text-text-deep lg:hidden"
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-4">
           {navigation.map((group) => (
-            <div key={group.title}>
+            <div key={group.label}>
               {!collapsed ? (
-                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#8C948E]">
-                  {group.title}
+                <p className="mb-2 mt-1 px-3 text-[10px] font-semibold text-text-muted tracking-tight">
+                  {group.label}
                 </p>
               ) : (
-                <div className="mx-auto mb-2 h-px w-6 bg-[#E5E1D8]" />
+                <div className="mx-auto mb-1 h-[1px] w-6 border-border" />
               )}
 
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {group.items.map((item) => {
                   const active = isActive(item.href);
                   const Icon = item.icon;
@@ -180,24 +172,22 @@ export default function SideBar({
                       onClick={onCloseMobile}
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                         active
-                          ? "bg-[#E9EEE5] text-[#194C3B]"
-                          : "text-[#777F77] hover:bg-[#F6F4ED] hover:text-[#252B27]"
+                          ? "bg-brand-blue-soft text-brand-blue-dark"
+                          : "text-text-muted hover:bg-section hover:text-text-deep"
                       } ${collapsed ? "justify-center px-2" : ""}`}
                     >
                       <Icon
-                        size={18}
-                        strokeWidth={active ? 2 : 1.75}
-                        className={
+                        size={17}
+                        strokeWidth={active ? 2 : 1.5}
+                        className={`shrink-0 ${
                           active
-                            ? "shrink-0 text-[#1B4332]"
-                            : "shrink-0 text-[#636B66] group-hover:text-[#1C1F1D]"
-                        }
+                            ? "text-brand-blue-dark"
+                            : "text-text-muted group-hover:text-text-deep"
+                        }`}
                       />
-                      {!collapsed && (
-                        <span className="truncate">{item.label}</span>
-                      )}
+                      {!collapsed && <span className="truncate">{item.label}</span>}
                     </Link>
                   );
                 })}
@@ -206,27 +196,30 @@ export default function SideBar({
           ))}
         </nav>
 
-        {/* Account Footer */}
-        <div className="border-t border-[#E5E1D8] p-3">
-          <Link
-            href="/profile"
-            onClick={onCloseMobile}
-            className={`flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-[#F4F1EA] ${
-              collapsed ? "justify-center" : ""
-            }`}
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B4332] text-xs font-semibold text-white">
-              H
-            </div>
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#1C1F1D]">
-                  My Account
-                </p>
-                <p className="truncate text-xs text-[#636B66]">Personal Plan</p>
+        <div className="border-t border-border p-3">
+          <div className="mt-2">
+            <Link
+              href="/profile"
+              onClick={onCloseMobile}
+              className={`flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-section ${
+                collapsed ? "justify-center" : ""
+              }`}
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-blue text-text-inverse text-xs font-semibold">
+                H
               </div>
-            )}
-          </Link>
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-text-deep">
+                    My Account
+                  </p>
+                  <p className="truncate text-[11px] text-text-muted">
+                    Wellness plan
+                  </p>
+                </div>
+              )}
+            </Link>
+          </div>
         </div>
       </aside>
     </>
