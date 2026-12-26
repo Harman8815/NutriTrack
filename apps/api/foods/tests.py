@@ -2,15 +2,24 @@
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
+
+User = get_user_model()
 
 from foods.models import Food, FoodCategory, FoodNutrition
 
 
 class FoodCatalogApiTests(TestCase):
     def setUp(self):
+        self.user = User.objects.create_user(
+            username="food-user",
+            email="food@example.com",
+            password="Password123!",  # nosec: test-only credential
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
         fruit = FoodCategory.objects.create(name="Fruit", slug="fruit")
         protein = FoodCategory.objects.create(name="Protein", slug="protein")
 
@@ -64,3 +73,26 @@ class FoodCatalogApiTests(TestCase):
         missing_res = self.client.get("/api/v1/foods/not-a-real-id/")
         self.assertEqual(missing_res.status_code, 404)
         self.assertFalse(missing_res.json()["success"])
+
+    def test_metadata_filters_and_favorite_management(self):
+        self.apple.cuisine = "American"
+        self.apple.dietary_type = "vegetarian"
+        self.apple.source = "verified"
+        self.apple.save(update_fields=["cuisine", "dietary_type", "source"])
+
+        filtered = self.client.get(
+            "/api/v1/foods/?cuisine=American&dietary_type=vegetarian&sort=calories_desc"
+        )
+        self.assertEqual(filtered.status_code, 200)
+
+        favorite = self.client.put(
+            f"/api/v1/foods/{self.apple.id}/favorite/",
+            {},
+            format="json",
+        )
+        self.assertEqual(favorite.status_code, 200)
+        self.assertTrue(favorite.json()["data"]["is_favorite"])
+
+        removed = self.client.delete(f"/api/v1/foods/{self.apple.id}/favorite/")
+        self.assertEqual(removed.status_code, 200)
+        self.assertFalse(removed.json()["data"]["is_favorite"])
