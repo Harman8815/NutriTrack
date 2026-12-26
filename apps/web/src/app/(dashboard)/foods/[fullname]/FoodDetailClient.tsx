@@ -1299,6 +1299,7 @@ export default function FoodDetailClient({
                 Choose a JPEG, PNG, or WebP image (max 5 MB; up to 2048 px per
                 side).
                 <input
+                  key="image-file-input"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="mt-3 block w-full text-sm"
@@ -1326,6 +1327,7 @@ export default function FoodDetailClient({
               <label className="mt-4 block text-sm font-semibold text-[#35433A]">
                 Public image URL
                 <input
+                  key="image-url-input"
                   type="url"
                   inputMode="url"
                   placeholder="https://example.com/food.jpg"
