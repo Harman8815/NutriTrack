@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from foods.enrichment import ENRICHMENTS
 from foods.models import Food, FoodCategory, FoodNutrition
 
 SEED_CATEGORIES = [
@@ -279,6 +280,7 @@ class Command(BaseCommand):
             )
             categories_by_slug[slug] = category
 
+        foods_by_name = {}
         for entry in SEED_FOODS:
             nutrition_data = entry["nutrition"]
             category = categories_by_slug[entry["category_slug"]]
@@ -298,6 +300,23 @@ class Command(BaseCommand):
                 food=food,
                 defaults=nutrition_data,
             )
+            foods_by_name[entry["name"]] = food
+
+        for name, entry in ENRICHMENTS.items():
+            food = foods_by_name.get(name)
+            if food is None:
+                continue
+            if entry.get("description"):
+                food.description = entry["description"]
+            if entry.get("best_enjoyed"):
+                food.best_enjoyed = entry["best_enjoyed"]
+            micros = entry.get("micronutrients") or {}
+            if micros:
+                nutrition, _ = FoodNutrition.objects.get_or_create(food=food)
+                for field, value in micros.items():
+                    setattr(nutrition, field, value)
+                nutrition.save()
+            food.save()
 
         self.stdout.write(
             self.style.SUCCESS(
