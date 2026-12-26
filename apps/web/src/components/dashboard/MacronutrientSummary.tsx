@@ -21,7 +21,7 @@ const MACRO_CONFIG: {
 
 export function MacronutrientSummary({ macros }: MacronutrientSummaryProps) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6">
+    <section className="rounded-xl border border-gray-200 bg-card p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-semibold">Macronutrient Summary</h2>

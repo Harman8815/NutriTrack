@@ -16,7 +16,7 @@ export default function StatCard({
   icon: Icon,
 }: StatCardProps) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
+    <div className="rounded-xl border border-gray-200 bg-card p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500">{title}</p>
         <Icon size={19} className="text-emerald-600" />

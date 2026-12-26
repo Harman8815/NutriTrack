@@ -13,7 +13,7 @@ export function CalorieSummary({ consumed, target }: CalorieSummaryProps) {
   const percentage = Math.min(Math.round((consumed / target) * 100), 100);
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6">
+    <section className="rounded-xl border border-gray-200 bg-card p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-semibold">Daily Calorie Summary</h2>
