@@ -8,14 +8,15 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./data/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 20
+      start_period: 30s
 
   backend:
     build:
@@ -24,6 +25,7 @@ services:
     image: health-app-backend:${HEALTH_BACKEND_TAG:-latest}
     restart: unless-stopped
     environment:
+      DJANGO_SETTINGS_MODULE: health_api.settings
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-insecure-key-set-DJANGO_SECRET_KEY-in-env}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
@@ -47,6 +49,3 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
-
-volumes:
-  postgres_data:
