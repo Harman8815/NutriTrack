@@ -6,18 +6,18 @@ import {
   Clock,
   Pencil,
   Plus,
-  TrendingDown,
-  TrendingUp,
   Trash2,
 } from "lucide-react";
 import {
   BarChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
+  ReferenceLine,
 } from "recharts";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -135,6 +135,32 @@ export default function ActivityPage() {
   );
   const goalPct = Math.min(100, Math.round((totalMinutes / ACTIVITY_GOAL_MINUTES) * 100));
   const remainingGoal = Math.max(0, ACTIVITY_GOAL_MINUTES - totalMinutes);
+
+  const dailyWithTrend = useMemo(() => {
+    const windowSize = 3;
+    return daily.map((d, i) => {
+      const slice = daily.slice(Math.max(0, i - windowSize + 1), i + 1);
+      const avg = slice.reduce((sum, x) => sum + x.minutes, 0) / slice.length;
+      return { ...d, trend: Number(avg.toFixed(0)) };
+    });
+  }, [daily]);
+
+  const weekTotal = useMemo(
+    () => daily.reduce((sum, d) => sum + d.minutes, 0),
+    [daily],
+  );
+  const weekAvg = useMemo(
+    () => (daily.length ? Math.round(weekTotal / daily.length) : 0),
+    [daily, weekTotal],
+  );
+  const bestDay = useMemo(() => {
+    if (daily.length === 0) return null;
+    return daily.reduce((a, b) => (b.minutes > a.minutes ? b : a));
+  }, [daily]);
+  const activeDays = useMemo(
+    () => daily.filter((d) => d.minutes > 0).length,
+    [daily],
+  );
 
   const handleAddActivity = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,7 +322,7 @@ export default function ActivityPage() {
               <div className="mt-4 h-44">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={daily}
+                    data={dailyWithTrend}
                     margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid
@@ -323,10 +349,30 @@ export default function ActivityPage() {
                         />
                       }
                     />
+                    <ReferenceLine
+                      y={ACTIVITY_GOAL_MINUTES}
+                      stroke="var(--chart-orange)"
+                      strokeDasharray="4 4"
+                      label={{
+                        value: `Goal ${ACTIVITY_GOAL_MINUTES} min`,
+                        position: "insideTopRight",
+                        fontSize: 10,
+                        fill: "var(--chart-orange)",
+                      }}
+                    />
                     <Bar
                       dataKey="minutes"
                       fill="var(--chart-purple)"
                       radius={[4, 4, 0, 0]}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="trend"
+                      stroke="var(--chart-teal)"
+                      strokeWidth={2}
+                      strokeDasharray="6 4"
+                      dot={false}
+                      activeDot={{ r: 4 }}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -397,38 +443,32 @@ export default function ActivityPage() {
         </div>
       </div>
 
-      {/* Trend line: 7-day rolling average summary */}
-      <div className="mt-4 card-style p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle>7-day average</CardTitle>
-            <CardDescription>
-              Typical daily movement over the past week.
-            </CardDescription>
+      {/* Weekly metrics strip */}
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+        {[
+          { label: "This week", value: `${weekTotal} min`, note: "7-day total" },
+          { label: "Daily average", value: `${weekAvg} min`, note: "per day" },
+          {
+            label: "Best day",
+            value: bestDay ? `${bestDay.minutes} min` : "--",
+            note: bestDay ? bestDay.day : "no data",
+          },
+          {
+            label: "Active days",
+            value: `${activeDays}/7`,
+            note: "days with activity",
+          },
+        ].map((item) => (
+          <div key={item.label} className="bg-card px-4 py-3">
+            <p className="text-[11px] font-medium text-text-muted">
+              {item.label}
+            </p>
+            <p className="mt-1 font-serif tabular-nums text-lg font-semibold tracking-tight text-text-deep">
+              {item.value}
+            </p>
+            <p className="text-[11px] text-text-muted">{item.note}</p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-text-muted">
-            {totalMinutes > 0 ? (
-              <>
-                {daily.length > 1 ? (
-                  daily.some((d, i) => i > 0 && d.minutes > daily[i - 1].minutes) ? (
-                    <TrendingUp size={14} className="text-positive" />
-                  ) : (
-                    <TrendingDown size={14} className="text-chart-orange" />
-                  )
-                ) : null}
-              </>
-            ) : null}
-            Avg:{" "}
-            <span className="font-semibold tabular-nums text-text-deep">
-              {daily.length
-                ? Math.round(
-                    daily.reduce((s, d) => s + d.minutes, 0) / daily.length,
-                  )
-                : "--"}
-              {" min/day"}
-            </span>
-          </div>
-        </div>
+        ))}
       </div>
 
       <Toast
