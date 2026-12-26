@@ -15,20 +15,20 @@ const VARIANT_STYLES: Record<
   { container: string; icon: React.ReactNode }
 > = {
   info: {
-    container: "border-[#A9B99E]/50 bg-[#E9EEE5]/60 text-[#194C3B]",
-    icon: <Info size={16} className="shrink-0 text-[#194C3B]" />,
+    container: "border-chart-teal-soft bg-chart-teal-soft",
+    icon: <Info size={16} className="shrink-0 text-chart-teal" />,
   },
   success: {
-    container: "border-[#194C3B]/25 bg-[#E9EEE5] text-[#123B2E]",
-    icon: <CheckCircle2 size={16} className="shrink-0 text-[#194C3B]" />,
+    container: "border-positive-soft bg-positive-soft",
+    icon: <CheckCircle2 size={16} className="shrink-0 text-positive" />,
   },
   warning: {
-    container: "border-[#B6BC68]/50 bg-[#F2F3DF] text-[#252B27]",
-    icon: <AlertTriangle size={16} className="shrink-0 text-[#9A9F45]" />,
+    container: "border-warning-soft bg-warning-soft",
+    icon: <AlertTriangle size={16} className="shrink-0 text-warning" />,
   },
   destructive: {
-    container: "border-[#C46A4A]/35 bg-[#F9EDE8] text-[#8F3F24]",
-    icon: <AlertCircle size={16} className="shrink-0 text-[#C46A4A]" />,
+    container: "border-error-soft bg-error-soft",
+    icon: <AlertCircle size={16} className="shrink-0 text-error" />,
   },
 };
 
@@ -43,12 +43,12 @@ export function Alert({
   return (
     <div
       role="alert"
-      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${style.container} ${className}`}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm text-text-deep ${style.container} ${className}`}
     >
       <div className="mt-0.5">{style.icon}</div>
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
-        <div className={title ? "mt-0.5 text-xs opacity-90" : "text-xs"}>
+        <div className={title ? "mt-0.5 text-xs text-text-body" : "text-xs"}>
           {children}
         </div>
       </div>

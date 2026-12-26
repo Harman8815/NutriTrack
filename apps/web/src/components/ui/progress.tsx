@@ -1,26 +1,46 @@
 import React from "react";
 
+export type ProgressColor =
+  | "teal"
+  | "cyan"
+  | "purple"
+  | "orange"
+  | "blue"
+  | "rose"
+  | "forest"
+  | "sage"
+  | "citrus"
+  | "amber"
+  | "terracotta";
+
 interface ProgressBarProps {
   value: number;
   max: number;
-  color?: "forest" | "sage" | "citrus" | "amber" | "terracotta";
+  color?: ProgressColor;
   auto?: boolean;
   size?: "sm" | "md";
   className?: string;
 }
 
-const COLOR_MAP: Record<NonNullable<ProgressBarProps["color"]>, string> = {
-  forest: "bg-[#1B4332]",
-  sage: "bg-[#52796F]",
-  citrus: "bg-[#B5C942]",
-  amber: "bg-[#C88A2B]",
-  terracotta: "bg-[#B84A39]",
+const COLOR_MAP: Record<ProgressColor, string> = {
+  teal: "bg-chart-teal",
+  cyan: "bg-chart-cyan",
+  purple: "bg-chart-purple",
+  orange: "bg-chart-orange",
+  blue: "bg-brand-blue",
+  rose: "bg-chart-rose",
+  // Backwards-compatible aliases for the original palette.
+  forest: "bg-brand-blue",
+  sage: "bg-chart-teal",
+  citrus: "bg-chart-cyan",
+  amber: "bg-chart-orange",
+  terracotta: "bg-chart-rose",
 };
 
-function autoColor(pct: number): NonNullable<ProgressBarProps["color"]> {
-  if (pct >= 100) return "terracotta";
-  if (pct >= 80) return "amber";
-  return "forest";
+function autoColor(pct: number): ProgressColor {
+  if (pct >= 100) return "teal";
+  if (pct >= 80) return "cyan";
+  return "blue";
 }
 
 export function ProgressBar({
@@ -33,15 +53,15 @@ export function ProgressBar({
 }: ProgressBarProps) {
   const safeMax = max > 0 ? max : 1;
   const pct = Math.min(100, Math.max(0, (value / safeMax) * 100));
-  const resolvedColor = auto ? autoColor(pct) : (color ?? "forest");
+  const resolvedColor = auto ? autoColor(pct) : (color ?? "blue");
 
   return (
     <div
-      className={`w-full overflow-hidden rounded-full bg-[#F4F1EA] ${
-        size === "sm" ? "h-1.5" : "h-2.5"
+      className={`w-full overflow-hidden rounded-full bg-section ${
+        size === "sm" ? "h-1.5" : "h-2"
       } ${className}`}
       role="progressbar"
-      aria-valuenow={value}
+      aria-valuenow={Math.round(value)}
       aria-valuemin={0}
       aria-valuemax={max}
     >
@@ -60,6 +80,10 @@ interface CircularProgressProps {
   strokeWidth?: number;
   label?: string;
   sublabel?: string;
+  trackColor?: string;
+  strokeColor?: string;
+  labelClassName?: string;
+  sublabelClassName?: string;
 }
 
 export function CircularProgress({
@@ -69,6 +93,10 @@ export function CircularProgress({
   strokeWidth = 10,
   label,
   sublabel,
+  trackColor,
+  strokeColor,
+  labelClassName,
+  sublabelClassName,
 }: CircularProgressProps) {
   const safeMax = max > 0 ? max : 1;
   const pct = Math.min(100, Math.max(0, (value / safeMax) * 100));
@@ -87,7 +115,7 @@ export function CircularProgress({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#F4F1EA"
+          stroke={trackColor ?? "var(--bg-section)"}
           strokeWidth={strokeWidth}
         />
         <circle
@@ -95,22 +123,26 @@ export function CircularProgress({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#1B4332"
+          stroke={strokeColor ?? "var(--brand-blue)"}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
-          className="transition-all duration-500"
+          className="transition-all duration-700 ease-out"
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {label && (
-          <span className="tabular-nums text-xl font-semibold text-[#1C1F1D]">
+          <span
+            className={`tabular-nums text-xl font-semibold tracking-tight text-text-deep ${labelClassName ?? ""}`}
+          >
             {label}
           </span>
         )}
         {sublabel && (
-          <span className="text-[11px] font-medium text-[#636B66]">
+          <span
+            className={`text-[11px] font-medium text-text-muted ${sublabelClassName ?? ""}`}
+          >
             {sublabel}
           </span>
         )}
