@@ -1,43 +1,99 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Droplets, Plus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Droplets,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+} from "recharts";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Card,
-  CardContent,
-  CardHeader,
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { ProgressBar } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
-import { createMetricApi, listMetricsApi } from "@/lib/api";
+import { CircularProgress } from "@/components/ui/progress";
+import { Field } from "@/components/ui/input";
+import {
+  createMetricApi,
+  deleteMetricApi,
+  listMetricsApi,
+} from "@/lib/api";
+import { ChartTooltip } from "@/components/ui/chart-tooltip";
 
 const DAILY_TARGET_ML = 2500;
 const TODAY = new Date().toISOString().slice(0, 10);
 
+interface WaterRecord {
+  id: string;
+  value: number;
+  time: string;
+  date: string;
+}
+
+const QUICK_ADD = [
+  { ml: 250, label: "Glass", icon: "🥛" },
+  { ml: 500, label: "Bottle", icon: "🧴" },
+  { ml: 750, label: "Large", icon: "🧺" },
+];
+
 export default function FitnessPage() {
-  const [records, setRecords] = useState<
-    Array<{ id: string; value: number; time: string }>
-  >([]);
+  const [records, setRecords] = useState<WaterRecord[]>([]);
+  const [daily, setDaily] = useState<Array<{ day: string; ml: number }>>([]);
   const [toastOpen, setToastOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [customMl, setCustomMl] = useState("");
 
   const loadWater = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await listMetricsApi({
-        type: "water",
-        date: TODAY,
-        page_size: "100",
-      });
-      const metrics = data.results;
-      const mapped = metrics
+      const [todayData, weeklyData] = await Promise.all([
+        listMetricsApi({ type: "water", date: TODAY, page_size: "100" }),
+        (async () => {
+          const days: Array<{ day: string; ml: number }> = [];
+          const promises = [];
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const iso = d.toISOString().slice(0, 10);
+            promises.push(
+              listMetricsApi({ type: "water", date: iso, page_size: "100" }).then(
+                (res) => {
+                  const sum = res.results.reduce(
+                    (s, r) => s + r.value,
+                    0,
+                  );
+                  days.push({
+                    day: new Date(iso).toLocaleDateString("en-US", {
+                      weekday: "short",
+                      day: "numeric",
+                    }),
+                    ml: sum,
+                  });
+                },
+              ),
+            );
+          }
+          await Promise.all(promises);
+          return days;
+        })(),
+      ]);
+
+      const mapped: WaterRecord[] = todayData.results
         .map((m) => ({
           id: m.id,
           value: m.value,
@@ -45,12 +101,16 @@ export default function FitnessPage() {
             hour: "2-digit",
             minute: "2-digit",
           }),
+          date: m.date,
         }))
         .sort((a, b) => b.time.localeCompare(a.time));
+
       setRecords(mapped);
+      setDaily(weeklyData);
     } catch (err: any) {
       setError(err.message || "Failed to load hydration data.");
       setRecords([]);
+      setDaily([]);
     } finally {
       setLoading(false);
     }
@@ -60,7 +120,11 @@ export default function FitnessPage() {
     loadWater();
   }, [loadWater]);
 
-  const consumedMl = records.reduce((sum, r) => sum + r.value, 0);
+  const consumedMl = useMemo(
+    () => records.reduce((sum, r) => sum + r.value, 0),
+    [records],
+  );
+  const remaining = Math.max(0, DAILY_TARGET_ML - consumedMl);
   const pct = Math.min(100, Math.round((consumedMl / DAILY_TARGET_ML) * 100));
 
   const addWater = async (amountMl: number) => {
@@ -78,6 +142,24 @@ export default function FitnessPage() {
     }
   };
 
+  const handleAddCustom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseFloat(customMl);
+    if (Number.isNaN(parsed) || parsed <= 0) return;
+    await addWater(parsed);
+    setCustomMl("");
+  };
+
+  const handleDeleteWater = async (id: string) => {
+    try {
+      await deleteMetricApi(id);
+      await loadWater();
+      setToastOpen(true);
+    } catch (err: any) {
+      setError(err.message || "Failed to delete water log.");
+    }
+  };
+
   if (loading) {
     return (
       <PageContainer>
@@ -92,62 +174,183 @@ export default function FitnessPage() {
   return (
     <PageContainer>
       {error && (
-        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+        <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
           {error}
         </div>
       )}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
-          <CardHeader>
-            <div>
-              <CardTitle>Daily Hydration</CardTitle>
-              <CardDescription>
-                Target: {DAILY_TARGET_ML / 1000} L ({DAILY_TARGET_ML} ml)
-              </CardDescription>
-            </div>
-            <Droplets size={18} className="text-[#194C3B]" />
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="flex items-baseline justify-between">
-              <p className="font-editorial tabular-nums text-4xl font-semibold text-[#252B27]">
-                {(consumedMl / 1000).toFixed(2)}{" "}
-                <span className="font-sans text-sm font-normal text-[#777F77]">
-                  L
-                </span>
-              </p>
-              <span className="tabular-nums text-sm font-semibold text-[#194C3B]">
-                {pct}%
-              </span>
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Hero: circular hydration progress + quick add */}
+        <div className="lg:col-span-5 card-style p-5 flex flex-col items-center">
+          <CircularProgress
+            value={consumedMl}
+            max={DAILY_TARGET_ML}
+            size={200}
+            strokeWidth={14}
+            label={`${(consumedMl / 1000).toFixed(2)} L`}
+            sublabel={`of ${(DAILY_TARGET_ML / 1000).toFixed(1)} L goal`}
+            trackColor="var(--bg-section)"
+            strokeColor="var(--chart-cyan)"
+          />
+
+          <div className="mt-4 text-center">
+            <p className="text-sm text-text-muted">
+              {remaining > 0
+                ? `${Math.ceil(remaining / 1000)} L ${remaining} ml remaining`
+                : "Daily goal reached. Great job."}
+            </p>
+            <p className="text-xs text-text-muted">
+              {pct}% of daily target · {records.length} log
+              {records.length === 1 ? "" : "s"} today
+            </p>
+          </div>
+
+          <div className="mt-4 w-full">
+            <p className="mb-2 text-xs font-medium text-text-deep">
+              Quick add
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_ADD.map((q) => (
+                <button
+                  key={q.ml}
+                  type="button"
+                  onClick={() => addWater(q.ml)}
+                  className="flex items-center gap-2 rounded-xl border border-border bg-input px-3 py-2 text-sm font-medium text-text-deep transition-colors hover:bg-brand-blue-soft hover:border-brand-blue"
+                >
+                  <span aria-hidden>{q.icon}</span>
+                  {q.label}
+                  <span className="tabular-nums text-text-muted">{q.ml} ml</span>
+                </button>
+              ))}
             </div>
 
-            <ProgressBar
-              value={consumedMl}
-              max={DAILY_TARGET_ML}
-              color="forest"
-            />
+            <form onSubmit={handleAddCustom} className="mt-3 flex gap-2">
+              <div className="flex-1">
+                <Field
+                  label="Custom amount"
+                  type="number"
+                  step="50"
+                  min="1"
+                  value={customMl}
+                  onChange={(e) => setCustomMl(e.target.value)}
+                  placeholder="ml"
+                />
+              </div>
+              <Button type="submit" size="lg" className="self-end">
+                <Plus size={15} className="mr-1.5" />
+                Add
+              </Button>
+            </form>
+          </div>
+        </div>
 
-            {records.length === 0 && (
+        <div className="lg:col-span-7 flex flex-col gap-4">
+          {/* Weekly trend */}
+          <div className="card-style p-5 flex-1">
+            <div className="flex items-start justify-between">
+              <div>
+                <CardTitle>Hydration trend</CardTitle>
+                <CardDescription>
+                  Daily totals for the last 7 days.
+                </CardDescription>
+              </div>
+              <Droplets size={18} className="text-chart-cyan" />
+            </div>
+
+            {daily.length === 0 ? (
+              <EmptyState
+                icon={<Droplets size={20} />}
+                title="No hydration data"
+                description="Log water to see your daily totals."
+              />
+            ) : (
+              <div className="mt-4 h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={daily}
+                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="var(--border)"
+                      strokeOpacity={0.6}
+                    />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fontSize: 11, fill: "var(--text-muted)" }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: "var(--text-muted)" }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={40}
+                    />
+                    <RechartsTooltip
+                      content={
+                        <ChartTooltip
+                          formatValue={(v) => `${Number(v).toFixed(0)} ml`}
+                        />
+                      }
+                    />
+                    <Bar
+                      dataKey="ml"
+                      fill="var(--chart-cyan)"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+
+          {/* Today's log */}
+          <div className="card-style p-5">
+            <div className="flex items-start justify-between">
+              <div>
+                <CardTitle>Today&apos;s log</CardTitle>
+                <CardDescription>
+                  Water consumed today, newest first.
+                </CardDescription>
+              </div>
+              <Badge>{records.length} entries</Badge>
+            </div>
+
+            {records.length === 0 ? (
               <EmptyState
                 icon={<Droplets size={20} />}
                 title="No water logged today"
                 description="Log your first glass to start tracking hydration."
               />
+            ) : (
+              <div className="mt-3 divide-y divide-border-soft">
+                {records.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <span className="text-sm text-text-muted tabular-nums">
+                      {rec.time}
+                    </span>
+                    <span className="tabular-nums font-semibold text-text-deep">
+                      {rec.value} ml
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Delete water entry"
+                      onClick={() => handleDeleteWater(rec.id)}
+                      className="hover:bg-error-soft hover:text-error"
+                    >
+                      <Trash2 size={15} />
+                    </Button>
+                  </div>
+                ))}
+              </div>
             )}
-            <div className="flex flex-wrap gap-2.5 pt-2">
-              {[250, 500, 750].map((ml) => (
-                <button
-                  key={ml}
-                  type="button"
-                  onClick={() => addWater(ml)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2DFD4] bg-[#F6F4ED] px-3.5 py-2 text-sm font-medium text-[#252B27] transition-colors hover:bg-[#EAE7DC]"
-                >
-                  <Plus size={14} className="text-[#194C3B]" />
-                  {ml} ml
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       <Toast
@@ -156,5 +359,13 @@ export default function FitnessPage() {
         onClose={() => setToastOpen(false)}
       />
     </PageContainer>
+  );
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center rounded-full border border-border bg-section px-2.5 py-0.5 text-[11px] font-semibold text-text-muted">
+      {children}
+    </span>
   );
 }
