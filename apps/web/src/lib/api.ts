@@ -1,5 +1,7 @@
 import type {
   Food,
+  FoodNutritionProfile,
+  FoodNutritionValues,
   MealEntry,
   MealType,
   NutritionGoals,
@@ -158,8 +160,9 @@ async function request(
   const isFormData =
     typeof FormData !== "undefined" && init.body instanceof FormData;
   const isGet = (init.method || "GET").toUpperCase() === "GET";
+  const shouldCache = isGet && init.cache !== "no-store";
 
-  if (isGet) {
+  if (shouldCache) {
     const cached = getCached(url);
     if (cached !== null) {
       return { ok: true, status: 200, data: cached };
@@ -194,7 +197,7 @@ async function request(
     return { ok: false, status: 401, data };
   }
 
-  if (isGet && res.ok) setCached(url, data);
+  if (shouldCache && res.ok) setCached(url, data);
   if (!isGet && res.ok) invalidateCacheFor(url);
 
   return { ok: res.ok, status: res.status, data };
@@ -276,24 +279,88 @@ function foodIcon(name: string, category: string | null | undefined): string {
 }
 
 function mapBackendFood(food: any): Food {
-  const nutrition = food.nutrition_summary || food.nutrition || {};
+  const nutrition =
+    food.nutrition_summary ||
+    food.nutrition_per_serving ||
+    food.nutrition ||
+    {};
+  const mapNutrition = (values: any): FoodNutritionValues => {
+    const fields = [
+      "calories",
+      "protein_g",
+      "carbs_g",
+      "fat_g",
+      "fiber_g",
+      "sugar_g",
+      "saturated_fat_g",
+      "sodium_mg",
+      "potassium_mg",
+      "cholesterol_mg",
+      "calcium_mg",
+      "iron_mg",
+      "vitamin_a_mcg",
+      "vitamin_c_mg",
+      "vitamin_d_mcg",
+      "vitamin_e_mg",
+      "vitamin_k_mcg",
+      "thiamin_mg",
+      "riboflavin_mg",
+      "niacin_mg",
+      "vitamin_b6_mg",
+      "folate_mcg",
+      "vitamin_b12_mcg",
+      "magnesium_mg",
+      "phosphorus_mg",
+      "zinc_mg",
+      "selenium_mcg",
+    ] as const;
+    const mapped = {} as FoodNutritionValues;
+    for (const field of fields) {
+      mapped[field] = values?.[field] == null ? null : Number(values[field]);
+    }
+    return mapped;
+  };
+
+  const detailNutrition = food.nutrition
+    ? ({
+        ...mapNutrition(food.nutrition),
+        serving_quantity: Number(food.nutrition.serving_quantity),
+        serving_unit: food.nutrition.serving_unit,
+      } satisfies FoodNutritionProfile)
+    : null;
   return {
     id: food.id,
     name: food.name,
     fullname: food.fullname,
     servingSize: Number(food.default_serving_size ?? 100),
     servingUnit: food.default_serving_unit ?? "g",
+    gramEquivalent:
+      food.gram_equivalent == null ? null : Number(food.gram_equivalent),
+    mlEquivalent:
+      food.ml_equivalent == null ? null : Number(food.ml_equivalent),
     calories: Number(nutrition.calories ?? 0),
     protein: Number(nutrition.protein_g ?? 0),
     carbs: Number(nutrition.carbs_g ?? 0),
     fat: Number(nutrition.fat_g ?? 0),
     category: food.category?.name ?? "Other",
+    brand: food.brand ?? null,
     cuisine: food.cuisine ?? "",
     dietaryType: food.dietary_type ?? "",
     source: food.source ?? "verified",
     isFavorite: Boolean(food.is_favorite),
     icon: foodIcon(food.name, food.category?.name),
     description: food.description ?? "",
+    image: food.image ?? "",
+    bestEnjoyed: food.best_enjoyed ?? "",
+    categorySlug: food.category?.slug ?? "",
+    nutrition: detailNutrition,
+    nutritionPer100g: food.nutrition_per_100g
+      ? mapNutrition(food.nutrition_per_100g)
+      : undefined,
+    nutritionPerServing: food.nutrition_per_serving
+      ? mapNutrition(food.nutrition_per_serving)
+      : undefined,
+    supportedUnits: food.supported_units ?? [],
   };
 }
 
@@ -529,6 +596,56 @@ export async function getFoodApi(identifier: string): Promise<Food> {
   return mapBackendFood(res.data);
 }
 
+export interface UpdateFoodBody {
+  name?: string;
+  brand?: string | null;
+  category?: string;
+  cuisine?: string;
+  dietary_type?: "" | "vegetarian" | "vegan" | "non_vegetarian";
+  description?: string;
+  best_enjoyed?: string;
+  default_serving_size?: number;
+  default_serving_unit?: string;
+  gram_equivalent?: number | null;
+  ml_equivalent?: number | null;
+  nutrition?: Partial<FoodNutritionProfile>;
+}
+
+export async function updateFoodApi(
+  identifier: string,
+  body: UpdateFoodBody,
+): Promise<Food> {
+  const res = await patch(
+    `/foods/${encodeURIComponent(identifier)}/edit/`,
+    body,
+  );
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update food");
+  return mapBackendFood(res.data);
+}
+
+export async function updateFoodImageApi(
+  identifier: string,
+  source: File | string,
+): Promise<{ image: string }> {
+  const form = new FormData();
+  if (source instanceof File) form.append("image", source);
+  else form.append("image_url", source);
+  const res = await post(
+    `/foods/${encodeURIComponent(identifier)}/image/`,
+    form,
+  );
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update image");
+  return res.data as { image: string };
+}
+
+export async function removeFoodImageApi(
+  identifier: string,
+): Promise<{ image: string }> {
+  const res = await del(`/foods/${encodeURIComponent(identifier)}/image/`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to remove image");
+  return res.data as { image: string };
+}
+
 export interface ListCategoryResponse {
   id: string;
   name: string;
@@ -633,10 +750,25 @@ export async function setFoodFavoriteApi(
   favorite: boolean,
 ): Promise<{ is_favorite: boolean }> {
   const res = favorite
-    ? await post(`/foods/${encodeURIComponent(identifier)}/favorite/`, {})
+    ? await request(
+        `${API_BASE_URL}/foods/${encodeURIComponent(identifier)}/favorite/`,
+        { method: "PUT" },
+      )
     : await del(`/foods/${encodeURIComponent(identifier)}/favorite/`);
   if (!res.ok)
     throw new Error(res.data?.message || "Failed to update favorite");
+  return res.data as { is_favorite: boolean };
+}
+
+export async function getFoodFavoriteApi(
+  identifier: string,
+): Promise<{ is_favorite: boolean }> {
+  const res = await request(
+    `${API_BASE_URL}/foods/${encodeURIComponent(identifier)}/favorite/`,
+    { method: "GET", cache: "no-store" },
+  );
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to load favorite state");
   return res.data as { is_favorite: boolean };
 }
 

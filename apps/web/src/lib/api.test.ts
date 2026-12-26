@@ -2,8 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   clearApiCache,
   getDailySummaryApi,
+  getFoodApi,
+  getFoodFavoriteApi,
   listFoodsApi,
   loginApi,
+  removeFoodImageApi,
+  setFoodFavoriteApi,
+  updateFoodImageApi,
+  updateFoodApi,
 } from "./api";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -139,5 +145,142 @@ describe("API response handling", () => {
     await expect(getDailySummaryApi("2026-12-22")).rejects.toThrow(
       "Authentication credentials were not provided.",
     );
+  });
+
+  it("maps nullable detail nutrition and scaled serving values without inventing zeroes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          success: true,
+          data: {
+            id: "food-1",
+            name: "Apple",
+            fullname: "apple",
+            category: { name: "Fruit", slug: "fruit" },
+            default_serving_size: "1.00",
+            default_serving_unit: "piece",
+            supported_units: ["piece", "g"],
+            nutrition: {
+              serving_quantity: "100.00",
+              serving_unit: "g",
+              calories: "52.00",
+              protein_g: null,
+              carbs_g: "14.00",
+              fat_g: "0.20",
+            },
+            nutrition_per_100g: { calories: "52.00", protein_g: null },
+            nutrition_per_serving: { calories: "94.64", protein_g: null },
+          },
+        }),
+      ),
+    );
+
+    await expect(getFoodApi("apple")).resolves.toMatchObject({
+      categorySlug: "fruit",
+      calories: 94.64,
+      nutrition: {
+        serving_quantity: 100,
+        protein_g: null,
+      },
+      nutritionPer100g: { calories: 52, protein_g: null },
+    });
+  });
+
+  it("sends nested food nutrition updates to the edit endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        success: true,
+        data: {
+          id: "food-1",
+          name: "Apple",
+          fullname: "apple",
+          default_serving_size: "100.00",
+          default_serving_unit: "g",
+          nutrition: { calories: "53.00", protein_g: null },
+          nutrition_per_serving: { calories: "53.00" },
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateFoodApi("apple", {
+      nutrition: { calories: 53, protein_g: null },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/foods/apple/edit/"),
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          nutrition: { calories: 53, protein_g: null },
+        }),
+      }),
+    );
+  });
+
+  it("uses PUT to create a food favorite", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ success: true, data: { is_favorite: true } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(setFoodFavoriteApi("apple", true)).resolves.toEqual({
+      is_favorite: true,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/foods/apple/favorite/"),
+      expect.objectContaining({ method: "PUT" }),
+    );
+  });
+
+  it("submits a remote image URL as multipart form data and removes saved images", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: { image: "/media/foods/apple.webp" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, data: { image: "" } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      updateFoodImageApi("apple", "https://images.example/apple.png"),
+    ).resolves.toEqual({ image: "/media/foods/apple.webp" });
+    const uploadOptions = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(uploadOptions.method).toBe("POST");
+    expect(uploadOptions.body).toBeInstanceOf(FormData);
+    expect((uploadOptions.body as FormData).get("image_url")).toBe(
+      "https://images.example/apple.png",
+    );
+
+    await expect(removeFoodImageApi("apple")).resolves.toEqual({ image: "" });
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: "DELETE" });
+  });
+
+  it("does not cache favorite state across users or mutations", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, data: { is_favorite: false } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, data: { is_favorite: true } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getFoodFavoriteApi("apple")).resolves.toEqual({
+      is_favorite: false,
+    });
+    await expect(getFoodFavoriteApi("apple")).resolves.toEqual({
+      is_favorite: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
