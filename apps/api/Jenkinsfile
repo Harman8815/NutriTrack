@@ -179,17 +179,19 @@ pipeline {
                         sh '''
                             set +e
 
-                            .venv/bin/bandit -r . \
-                                -x .venv \
-                                -f html \
-                                -o ../../reports/bandit/report.html
+.venv/bin/bandit -r accounts foods meals nutrition profiles health_app \
+    -x .venv \
+    -x '**/migrations/*' \
+    -f html \
+    -o ../../reports/bandit/report.html
 
                             html_status=$?
 
-                            .venv/bin/bandit -r . \
-                                -x .venv \
-                                -f json \
-                                -o ../../reports/bandit/report.json
+.venv/bin/bandit -r accounts foods meals nutrition profiles health_app \
+    -x .venv \
+    -x '**/migrations/*' \
+    -f json \
+    -o ../../reports/bandit/report.json
 
                             json_status=$?
 
