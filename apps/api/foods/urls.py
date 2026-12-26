@@ -12,6 +12,6 @@ from foods.views import (
 urlpatterns = [
     path("", FoodListView.as_view(), name="food-list"),
     path("categories/", FoodCategoryListView.as_view(), name="food-category-list"),
-    path("<str:food_id>/favorite/", FoodFavoriteView.as_view(), name="food-favorite"),
-    path("<str:food_id>/", FoodDetailView.as_view(), name="food-detail"),
+    path("<str:identifier>/favorite/", FoodFavoriteView.as_view(), name="food-favorite"),
+    path("<str:identifier>/", FoodDetailView.as_view(), name="food-detail"),
 ]

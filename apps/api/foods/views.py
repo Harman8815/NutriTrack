@@ -19,6 +19,26 @@ from health_app.pagination import StandardResultsPagination
 from health_app.responses import success_response
 
 
+def _resolve_food(identifier: str) -> Food | None:
+    """Resolve a food by fullname, falling back to its UUID primary key."""
+    food = (
+        Food.objects.filter(fullname=identifier, is_active=True)
+        .select_related("category", "nutrition")
+        .first()
+    )
+    if food is not None:
+        return food
+    try:
+        parsed_id = uuid.UUID(str(identifier))
+    except (ValueError, TypeError):
+        return None
+    return (
+        Food.objects.filter(id=parsed_id, is_active=True)
+        .select_related("category", "nutrition")
+        .first()
+    )
+
+
 @cache_get()
 class FoodListView(ListAPIView):
     """Paginated food catalog endpoint with predictable search and category filtering."""
@@ -117,17 +137,8 @@ class FoodDetailView(APIView):
 
     permission_classes = [AllowAny]
 
-    def get(self, request, food_id: str):
-        try:
-            parsed_id = uuid.UUID(str(food_id))
-        except (ValueError, TypeError) as exc:
-            raise NotFound("Food item not found.") from exc
-
-        food = (
-            Food.objects.filter(id=parsed_id, is_active=True)
-            .select_related("category", "nutrition")
-            .first()
-        )
+    def get(self, request, identifier: str):
+        food = _resolve_food(identifier)
         if food is None:
             raise NotFound("Food item not found.")
 
@@ -140,18 +151,14 @@ class FoodFavoriteView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def _get_food(self, request, food_id: str) -> Food:
-        try:
-            parsed_id = uuid.UUID(str(food_id))
-        except (ValueError, TypeError) as exc:
-            raise NotFound("Food item not found.") from exc
-        food = Food.objects.filter(id=parsed_id, is_active=True).first()
+    def _get_food(self, request, identifier: str) -> Food:
+        food = _resolve_food(identifier)
         if food is None:
             raise NotFound("Food item not found.")
         return food
 
-    def put(self, request, food_id: str):
-        food = self._get_food(request, food_id)
+    def put(self, request, identifier: str):
+        food = self._get_food(request, identifier)
         favorite, created = FoodFavorite.objects.get_or_create(
             user=request.user,
             food=food,
@@ -163,8 +170,8 @@ class FoodFavoriteView(APIView):
             else "Food is already a favorite.",
         )
 
-    def delete(self, request, food_id: str):
-        food = self._get_food(request, food_id)
+    def delete(self, request, identifier: str):
+        food = self._get_food(request, identifier)
         deleted, _ = FoodFavorite.objects.filter(
             user=request.user,
             food=food,

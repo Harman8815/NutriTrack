@@ -71,6 +71,7 @@ class FoodListSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "fullname",
             "brand",
             "cuisine",
             "dietary_type",
@@ -104,6 +105,7 @@ class FoodDetailSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "fullname",
             "brand",
             "cuisine",
             "dietary_type",
