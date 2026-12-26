@@ -48,38 +48,15 @@ health-web-app/
 
 ## Getting Started
 
-**Prerequisites:** Python 3.11+, Node.js 20+, Docker and Docker Compose.
+**Prerequisites:** Docker Desktop installed and running.
 
-**1. Configure environment**
+On Windows, start the frontend, backend, and PostgreSQL together from the project directory:
 
-```bash
-cp .env.example .env
+```powershell
+.\start-health-app.ps1
 ```
 
-**2. Start the database**
-
-```bash
-docker compose up -d
-```
-
-**3. Start the backend**
-
-```bash
-cd apps/api
-python -m venv .venv
-.venv\Scripts\Activate.ps1  # Windows
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
-```
-
-**4. Start the frontend**
-
-```bash
-cd apps/web
-npm install
-npm run dev
-```
+The script creates `.env` from `.env.example` if needed, builds and starts all services in the background, and applies database migrations. To stop them, run `docker compose down` from the project directory.
 
 ## Local Application
 
