@@ -1,238 +1,353 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Filter } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  Search,
+  Plus,
+  ArrowUpRight,
+  UtensilsCrossed,
+  Heart,
+} from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
-import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
 import { Food } from "@/types/index";
+import { listCategoriesApi, listFoodsApi, setFoodFavoriteApi } from "@/lib/api";
 
-const MOCK_FOODS: Food[] = [
-  {
-    id: "f1",
-    name: "Apple",
-    servingSize: 182,
-    servingUnit: "g",
-    calories: 95,
-    protein: 0.5,
-    carbs: 25,
-    fat: 0.3,
-    category: "Fruit",
-    icon: "🍎",
-  },
-  {
-    id: "f2",
-    name: "Banana",
-    servingSize: 118,
-    servingUnit: "g",
-    calories: 105,
-    protein: 1.3,
-    carbs: 27,
-    fat: 0.4,
-    category: "Fruit",
-    icon: "🍌",
-  },
-  {
-    id: "f3",
-    name: "Chicken Breast",
-    servingSize: 100,
-    servingUnit: "g",
-    calories: 165,
-    protein: 31,
-    carbs: 0,
-    fat: 3.6,
-    category: "Protein",
-    icon: "🍗",
-  },
-  {
-    id: "f4",
-    name: "Brown Rice",
-    servingSize: 195,
-    servingUnit: "g",
-    calories: 216,
-    protein: 5,
-    carbs: 45,
-    fat: 1.8,
-    category: "Grain",
-    icon: "🍚",
-  },
-  {
-    id: "f5",
-    name: "Avocado",
-    servingSize: 150,
-    servingUnit: "g",
-    calories: 240,
-    protein: 3,
-    carbs: 13,
-    fat: 22,
-    category: "Fruit",
-    icon: "🥑",
-  },
-  {
-    id: "f6",
-    name: "Greek Yogurt",
-    servingSize: 170,
-    servingUnit: "g",
-    calories: 100,
-    protein: 17,
-    carbs: 6,
-    fat: 0.7,
-    category: "Dairy",
-    icon: "🥛",
-  },
-  {
-    id: "f7",
-    name: "Almonds",
-    servingSize: 28,
-    servingUnit: "g",
-    calories: 164,
-    protein: 6,
-    carbs: 6,
-    fat: 14,
-    category: "Nuts",
-    icon: "🌰",
-  },
-  {
-    id: "f8",
-    name: "Salmon",
-    servingSize: 100,
-    servingUnit: "g",
-    calories: 208,
-    protein: 22,
-    carbs: 0,
-    fat: 12,
-    category: "Protein",
-    icon: "🐟",
-  },
-  {
-    id: "f9",
-    name: "Broccoli",
-    servingSize: 91,
-    servingUnit: "g",
-    calories: 31,
-    protein: 2.5,
-    carbs: 6,
-    fat: 0.3,
-    category: "Vegetable",
-    icon: "🥦",
-  },
-  {
-    id: "f10",
-    name: "Eggs",
-    servingSize: 50,
-    servingUnit: "g",
-    calories: 72,
-    protein: 6,
-    carbs: 0.4,
-    fat: 5,
-    category: "Protein",
-    icon: "🥚",
-  },
-];
-
-const CATEGORIES = [
-  "All",
-  "Fruit",
-  "Vegetable",
-  "Protein",
-  "Grain",
-  "Dairy",
-  "Nuts",
-];
+const CATEGORY_ALL = "All";
+const DEFAULT_PAGE_SIZE = 20;
 
 export default function FoodsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [categories, setCategories] = useState<string[]>([CATEGORY_ALL]);
+  const [query, setQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>(CATEGORY_ALL);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [count, setCount] = useState(0);
+  const [hasPrevious, setHasPrevious] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
+  const [dietaryType, setDietaryType] = useState("all");
+  const [sort, setSort] = useState("name");
+  const [highProtein, setHighProtein] = useState(false);
+  const [lowCalorie, setLowCalorie] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredFoods = MOCK_FOODS.filter(
-    (food) =>
-      food.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      (selectedCategory === "All" || food.category === selectedCategory),
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(count / pageSize)),
+    [count, pageSize],
   );
+
+  const loadFoods = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const category =
+        selectedCategory === CATEGORY_ALL ? undefined : selectedCategory;
+      const data = await listFoodsApi({
+        search: query || undefined,
+        category,
+        dietary_type: dietaryType === "all" ? undefined : dietaryType,
+        high_protein: highProtein ? "1" : undefined,
+        low_calorie: lowCalorie ? "1" : undefined,
+        favorites: favoritesOnly ? "1" : undefined,
+        sort,
+        page: String(page),
+        page_size: String(pageSize),
+      });
+      setFoods(data.results);
+      setCount(data.count);
+      setHasPrevious(!!data.previous);
+      setHasNext(!!data.next);
+    } catch (err: any) {
+      setError(err.message || "Failed to load foods. Please try again.");
+      setFoods([]);
+      setCount(0);
+      setHasPrevious(false);
+      setHasNext(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    query,
+    selectedCategory,
+    dietaryType,
+    highProtein,
+    lowCalorie,
+    favoritesOnly,
+    sort,
+    page,
+    pageSize,
+  ]);
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const data = await listCategoriesApi();
+      setCategories([CATEGORY_ALL, ...data.map((c) => c.name)]);
+    } catch {
+      setCategories([CATEGORY_ALL]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCategories();
+    loadFoods();
+  }, [loadCategories, loadFoods]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
+  useEffect(() => {
+    setPage(1);
+  }, [
+    selectedCategory,
+    dietaryType,
+    highProtein,
+    lowCalorie,
+    favoritesOnly,
+    sort,
+  ]);
+
+  const toggleFavorite = async (foodId: string, favorite: boolean) => {
+    await setFoodFavoriteApi(foodId, favorite);
+    await loadFoods();
+  };
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer
-      title="Food Database"
-      description="Browse available food entries and their nutritional information."
+      actions={
+        <Link
+          href="/nutrition"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143326]"
+        >
+          <Plus size={16} />
+          Log Food
+        </Link>
+      }
     >
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-center gap-2 w-full lg:w-auto max-w-md">
-          <Search size={18} className="text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search foods..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm pl-9 focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
-          />
-        </div>
+      <div className="space-y-5">
+        {/* Search & Category Filters */}
+        <Card className="p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              {error && <p className="mb-2 text-xs text-[#C46A4A]">{error}</p>}
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C948E]"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search foods by name..."
+                className="w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] py-2 pl-9 pr-3 text-sm text-[#1C1F1D] outline-none transition-colors placeholder:text-[#8C948E] focus:border-[#1B4332] focus:bg-white"
+              />
+            </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setSelectedCategory("All")}>
-            All
-          </Button>
-          {CATEGORIES.slice(1).map((cat) => (
-            <Button
-              key={cat}
-              variant={selectedCategory === cat ? "default" : "outline"}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              {cat}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filteredFoods.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center justify-center py-16 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 text-center">
-            <Filter size={48} className="mx-auto mb-4 text-gray-300" />
-            <h3 className="text-lg font-medium text-gray-900">
-              No foods found
-            </h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Try adjusting your search or filter.
-            </p>
-          </div>
-        ) : (
-          <>
-            {filteredFoods.map((food) => (
-              <Link
-                key={food.id}
-                href={`/foods/${food.id}`}
-                className="group block rounded-xl border border-gray-100 bg-white hover:border-emerald-200 hover:shadow-md transition-all"
+            <div className="flex flex-wrap items-center gap-2">
+              {categories.map((category) => {
+                const active = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setSelectedCategory(category)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-[#1B4332] text-white"
+                        : "bg-[#F4F1EA] text-[#636B66] hover:bg-[#EAE6DD] hover:text-[#1C1F1D]"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+              <select
+                value={dietaryType}
+                onChange={(event) => setDietaryType(event.target.value)}
+                className="rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#636B66]"
+                aria-label="Dietary type"
               >
-                <div className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-2xl">{food.icon}</span>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                      {food.category}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-emerald-600 transition-colors">
-                    {food.name}
-                  </h3>
-                  <div className="mt-3 space-y-1 text-sm">
-                    <div className="flex justify-between text-gray-600">
-                      <span>Serving Size</span>
-                      <span className="font-medium">
+                <option value="all">All diets</option>
+                <option value="vegetarian">Vegetarian</option>
+                <option value="vegan">Vegan</option>
+                <option value="non_vegetarian">Non-vegetarian</option>
+              </select>
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+                className="rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#636B66]"
+                aria-label="Sort foods"
+              >
+                <option value="name">Name</option>
+                <option value="calories_desc">Calories high to low</option>
+                <option value="protein_desc">Protein high to low</option>
+                <option value="recent">Recently added</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => setHighProtein((value) => !value)}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${highProtein ? "bg-[#1B4332] text-white" : "bg-[#F4F1EA] text-[#636B66]"}`}
+              >
+                High protein
+              </button>
+              <button
+                type="button"
+                onClick={() => setLowCalorie((value) => !value)}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${lowCalorie ? "bg-[#1B4332] text-white" : "bg-[#F4F1EA] text-[#636B66]"}`}
+              >
+                Low calorie
+              </button>
+              <button
+                type="button"
+                onClick={() => setFavoritesOnly((value) => !value)}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${favoritesOnly ? "bg-[#1B4332] text-white" : "bg-[#F4F1EA] text-[#636B66]"}`}
+              >
+                <Heart size={12} /> Favorites
+              </button>
+            </div>
+          </div>
+        </Card>
+
+        {/* Food List */}
+        {foods.length === 0 ? (
+          <EmptyState
+            icon={<UtensilsCrossed size={20} />}
+            title="No matching foods found"
+            description="Try adjusting your search query or selecting a different category."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedCategory(CATEGORY_ALL);
+                  setDietaryType("all");
+                  setSort("name");
+                  setHighProtein(false);
+                  setLowCalorie(false);
+                  setFavoritesOnly(false);
+                  setPage(1);
+                }}
+                className="rounded-lg border border-[#E5E1D8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1C1F1D] hover:bg-[#F4F1EA]"
+              >
+                Reset filters
+              </button>
+            }
+          />
+        ) : (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E5E1D8] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wider text-[#636B66]">
+                  <tr>
+                    <th className="px-5 py-3">Food</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3">Serving</th>
+                    <th className="px-4 py-3 text-right">Calories</th>
+                    <th className="px-4 py-3 text-right">Protein</th>
+                    <th className="px-4 py-3 text-right">Carbs</th>
+                    <th className="px-4 py-3 text-right">Fat</th>
+                    <th className="px-3 py-3 text-center">Favorite</th>
+                    <th className="px-5 py-3 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F4F1EA]">
+                  {foods.map((food) => (
+                    <tr
+                      key={food.id}
+                      className="transition-colors hover:bg-[#FAF8F5]"
+                    >
+                      <td className="px-5 py-3.5 font-medium text-[#1C1F1D]">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F1EA] text-base">
+                            {food.icon}
+                          </span>
+                          <span>{food.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex rounded-md bg-[#E8F0EB] px-2 py-0.5 text-xs font-medium text-[#1B4332]">
+                          {food.category}
+                        </span>
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-[#636B66]">
                         {food.servingSize} {food.servingUnit}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-gray-600">
-                      <span>Calories</span>
-                      <span className="font-medium">{food.calories} kcal</span>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex justify-end">
-                    <Button size="sm" variant="outline">
-                      Preview
-                    </Button>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </>
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right font-semibold text-[#1C1F1D]">
+                        {food.calories} kcal
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
+                        {food.protein}g
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
+                        {food.carbs}g
+                      </td>
+                      <td className="tabular-nums px-4 py-3.5 text-right text-[#636B66]">
+                        {food.fat}g
+                      </td>
+                      <td className="px-3 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleFavorite(food.id, !food.isFavorite)
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#8C948E] transition-colors hover:bg-[#F4F1EA] hover:text-[#A34F46]"
+                          aria-label={
+                            food.isFavorite
+                              ? "Remove from favorites"
+                              : "Add to favorites"
+                          }
+                        >
+                          <Heart
+                            size={16}
+                            fill={food.isFavorite ? "currentColor" : "none"}
+                          />
+                        </button>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Link
+                          href={`/foods/${food.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#1B4332] hover:underline"
+                        >
+                          View <ArrowUpRight size={13} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
+        {count > 0 && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            count={count}
+            pageSize={pageSize}
+            hasPrevious={hasPrevious}
+            hasNext={hasNext}
+            onChange={setPage}
+          />
         )}
       </div>
     </PageContainer>
