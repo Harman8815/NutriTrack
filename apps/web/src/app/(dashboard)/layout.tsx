@@ -56,7 +56,7 @@ export default function DashboardLayout({
 
   return (
     <ThemeProvider>
-      <div className="min-h-screen text-text-deep">
+      <div className="text-text-deep">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-blue-dark focus:shadow-lg"
@@ -71,7 +71,7 @@ export default function DashboardLayout({
         />
 
         <div
-          className={`min-h-screen transition-all duration-200 ${
+          className={`flex min-h-screen flex-col transition-all duration-200 ${
             collapsed ? "lg:pl-[76px]" : "lg:pl-64"
           }`}
         >
@@ -80,7 +80,7 @@ export default function DashboardLayout({
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto min-h-[calc(100vh-4rem)] px-4 py-4 sm:px-6 lg:px-8 lg:py-6 bg-section"
+            className="mx-auto w-full flex-1 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 bg-section"
           >
             {children}
           </main>
