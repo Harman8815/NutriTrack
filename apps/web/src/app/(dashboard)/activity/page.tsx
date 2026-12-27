@@ -37,6 +37,7 @@ import {
   updateMetricApi,
 } from "@/lib/api";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 const ACTIVITY_GOAL_MINUTES = 60;
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -236,7 +237,19 @@ export default function ActivityPage() {
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Hero: goal progress + entry */}
-        <div className="lg:col-span-5 card-style p-5 flex flex-col items-center">
+        <div className="lg:col-span-5 card-style overflow-hidden p-5 flex flex-col items-center">
+          <div className="relative -mx-5 -mt-5 mb-5 h-32 w-[calc(100%+2.5rem)] overflow-hidden bg-brand-navy">
+            <ContextPhoto
+              src="https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=1000&auto=format&fit=crop&q=80"
+              alt="A runner moving along an outdoor path"
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/75 to-brand-navy/10" />
+            <div className="absolute bottom-4 left-5 text-white">
+              <p className="text-sm font-semibold">Movement adds up</p>
+              <p className="mt-1 text-xs text-white/75">One session at a time</p>
+            </div>
+          </div>
           <CircularProgress
             value={totalMinutes}
             max={ACTIVITY_GOAL_MINUTES}

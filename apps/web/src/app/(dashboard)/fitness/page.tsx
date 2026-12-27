@@ -34,6 +34,7 @@ import {
   listMetricsApi,
 } from "@/lib/api";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 const DAILY_TARGET_ML = 2500;
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -206,7 +207,19 @@ export default function FitnessPage() {
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Hero: circular hydration progress + quick add */}
-        <div className="lg:col-span-5 card-style p-5 flex flex-col items-center">
+        <div className="lg:col-span-5 card-style overflow-hidden p-5 flex flex-col items-center">
+          <div className="relative -mx-5 -mt-5 mb-5 h-32 w-[calc(100%+2.5rem)] overflow-hidden bg-brand-navy">
+            <ContextPhoto
+              src="https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=1000&auto=format&fit=crop&q=80"
+              alt="Clear water ready to drink"
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/75 to-brand-navy/5" />
+            <div className="absolute bottom-4 left-5 text-white">
+              <p className="text-sm font-semibold">Water logged today</p>
+              <p className="mt-1 tabular-nums text-xs text-white/80">{consumedMl.toLocaleString()} ml of {DAILY_TARGET_ML.toLocaleString()} ml</p>
+            </div>
+          </div>
           <CircularProgress
             value={consumedMl}
             max={DAILY_TARGET_ML}

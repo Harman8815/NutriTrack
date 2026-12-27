@@ -12,6 +12,7 @@ import {
   Clock,
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -145,8 +146,14 @@ export default function FoodsPage() {
       {/* Hero + search */}
       <Reveal>
         <section className="relative isolate overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm mb-6">
+          <ContextPhoto
+            src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=1000&auto=format&fit=crop&q=80"
+            alt="Fresh vegetables arranged for a meal"
+            className="absolute inset-y-0 right-0 z-0 h-full w-[38%] object-cover object-center"
+          />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[52%] bg-gradient-to-r from-card via-card/70 to-transparent" />
           <div
-            className="pointer-events-none absolute -right-4 -top-4 h-32 w-32 rounded-full bg-chart-teal/10 blur-[60px]"
+            className="pointer-events-none absolute -right-4 -top-4 z-[2] h-32 w-32 rounded-full bg-chart-teal/10 blur-[60px]"
           />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex flex-col gap-1">

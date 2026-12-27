@@ -29,6 +29,7 @@ import {
   getDailySummaryApi,
 } from "@/lib/api";
 import { Reveal } from "@/components/ui/reveal";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -203,8 +204,14 @@ export default function DashboardPage() {
 
       {/* Hero — date + greeting */}
       <div className="relative overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm mb-6">
+        <ContextPhoto
+          src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=1000&auto=format&fit=crop&q=80"
+          alt="A quiet morning outdoors"
+          className="absolute inset-y-0 right-0 z-0 h-full w-[42%] object-cover object-center"
+        />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[56%] bg-gradient-to-r from-card via-card/70 to-transparent" />
         <div
-          className="pointer-events-none absolute -right-4 -top-4 h-32 w-32 rounded-full bg-brand-blue/10 blur-[60px]"
+          className="pointer-events-none absolute -right-4 -top-4 z-[2] h-32 w-32 rounded-full bg-brand-blue/10 blur-[60px]"
         />
         <div className="relative z-10 flex items-center justify-between">
           <div>
@@ -254,7 +261,7 @@ export default function DashboardPage() {
 
       {/* Key metrics strip — full width */}
       <div className="grid gap-3 mb-6 md:grid-cols-4">
-        {[dietSummary, ...metrics].map((m) => (
+        {[dietSummary, ...metrics].filter((m): m is MetricSummary => m !== null).map((m) => (
           <div
             key={m.label}
             className={`rounded-xl border border-border bg-card p-4 shadow-sm ${m.bg}`}
@@ -351,7 +358,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick actions */}
-      <div className="grid gap-4 mb-6 lg:grid-cols-3">
+      <div className="grid gap-3 mb-6 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Log Weight", href: "/health", icon: Scale },
           { label: "Log Water", href: "/fitness", icon: Droplets },
@@ -361,11 +368,37 @@ export default function DashboardPage() {
           { label: "Profile", href: "/profile", icon: CalendarDays },
         ].map((item) => {
           const Icon = item.icon;
+          if (item.label === "Log Meal") {
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="group relative isolate flex min-h-36 items-end overflow-hidden rounded-xl border border-border bg-brand-navy p-4 shadow-sm transition-shadow hover:shadow-md sm:col-span-2"
+              >
+                <ContextPhoto
+                  src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=1000&auto=format&fit=crop&q=80"
+                  alt="A colorful plate of fresh ingredients"
+                  className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 -z-[5] bg-gradient-to-r from-brand-navy/90 via-brand-navy/55 to-transparent" />
+                <div className="flex items-center gap-3 text-white">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/15 backdrop-blur">
+                    <Icon size={17} />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold">Log a meal</span>
+                    <span className="mt-0.5 block text-xs text-white/75">Capture what is on your plate today</span>
+                  </span>
+                </div>
+              </Link>
+            );
+          }
+
           return (
             <Link
               key={item.label}
               href={item.href}
-              className="rounded-xl border border-border bg-card p-4 flex flex-col items-center gap-3 transition-all hover:shadow-sm hover:border-brand-blue-soft"
+              className="rounded-xl border border-border bg-card p-4 flex flex-col items-center justify-center gap-3 transition-all hover:shadow-sm hover:border-brand-blue-soft"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue">
                 <Icon size={17} />

@@ -147,16 +147,12 @@ export default function MealHistory() {
       quantity: entryData.quantity,
       serving_unit: String(entryData.servingSize),
     };
-    setDialogOpen(false);
-    setEditingEntry(null);
-    setPreviewEntry(null);
 
     try {
       if (editingEntry) {
         const mealId = mealIdByItemId.get(editingEntry.id);
         if (!mealId) {
-          setError("Unable to update: meal reference missing.");
-          return;
+          throw new Error("Unable to update: meal reference missing.");
         }
         await updateMealItemApi(mealId, editingEntry.id, body);
       } else {
@@ -168,7 +164,7 @@ export default function MealHistory() {
       }
       await refetch();
     } catch (err: any) {
-      setError(err.message || "Failed to save meal.");
+      throw new Error(err.message || "Failed to save meal.");
     }
   };
 

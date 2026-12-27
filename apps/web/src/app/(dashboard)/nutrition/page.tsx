@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   CalendarDays,
   Eye,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/api";
 import { MealEntry, MealType, Food } from "@/types/index";
 import { Reveal } from "@/components/ui/reveal";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -244,6 +246,16 @@ export default function NutritionPage() {
     return dates.size;
   }, [entries]);
 
+  const todayEntries = entries.filter((e) => e.date === selectedDate);
+  const todayCalories = todayEntries.reduce((s, e) => s + e.calories, 0);
+
+  const grouped = useMemo(() => {
+    return MEAL_TYPES.reduce<Record<MealType, MealEntry[]>>((acc, type) => {
+      acc[type] = todayEntries.filter((e) => e.mealType === type);
+      return acc;
+    }, { breakfast: [], lunch: [], dinner: [], snack: [] });
+  }, [todayEntries]);
+
   if (loading) {
     return (
       <PageContainer>
@@ -256,16 +268,6 @@ export default function NutritionPage() {
     );
   }
 
-  const todayEntries = entries.filter((e) => e.date === selectedDate);
-  const todayCalories = todayEntries.reduce((s, e) => s + e.calories, 0);
-
-  const grouped = useMemo(() => {
-    return MEAL_TYPES.reduce<Record<MealType, MealEntry[]>>((acc, type) => {
-      acc[type] = todayEntries.filter((e) => e.mealType === type);
-      return acc;
-    }, { breakfast: [], lunch: [], dinner: [], snack: [] });
-  }, [todayEntries]);
-
   return (
     <PageContainer>
       {error && (
@@ -277,11 +279,13 @@ export default function NutritionPage() {
       {/* Hero — image-driven meal journal */}
       <Reveal>
         <section
-          className="relative isolate overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm mb-6"
+          className="relative isolate overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm"
         >
           <Image
             src="/images/hero-bowl.jpg"
             alt="Fresh healthy meal"
+            fill
+            sizes="100vw"
             className="absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-30"
           />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center gap-6">
@@ -337,9 +341,29 @@ export default function NutritionPage() {
         </section>
       </Reveal>
 
+      <Link
+        href="/foods"
+        className="group grid overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md sm:grid-cols-[180px_minmax(0,1fr)]"
+      >
+        <div className="relative min-h-28 overflow-hidden bg-section sm:min-h-32">
+          <ContextPhoto
+            src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=700&auto=format&fit=crop&q=80"
+            alt="Fresh vegetables ready to prepare"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-4 p-4 sm:px-5">
+          <div>
+            <p className="text-sm font-semibold text-text-deep">Find your next ingredient</p>
+            <p className="mt-1 text-xs leading-5 text-text-muted">Browse foods and compare their nutrition details.</p>
+          </div>
+          <ArrowRight size={17} className="shrink-0 text-brand-blue transition-transform group-hover:translate-x-1" />
+        </div>
+      </Link>
+
       {/* Statistics row */}
       <Reveal delayMs={100}>
-        <div className="grid gap-4 mb-6 md:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-4">
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium text-text-muted">

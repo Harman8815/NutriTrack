@@ -268,6 +268,7 @@ export default function FoodDetailClient({
 }: FoodDetailClientProps) {
   const router = useRouter();
   const [food, setFood] = useState(initialFood);
+  const [foodImageFailed, setFoodImageFailed] = useState(false);
   const [categories, setCategories] = useState<
     { id: string; name: string; slug: string }[]
   >([]);
@@ -295,6 +296,10 @@ export default function FoodDetailClient({
   const [mealSaving, setMealSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setFoodImageFailed(false);
+  }, [food.image]);
 
   useEffect(() => {
     const signedIn = isAuthenticated();
@@ -567,7 +572,7 @@ export default function FoodDetailClient({
 
         <section className="grid gap-3 xl:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.35fr)_minmax(300px,1.15fr)]">
           <div className="group relative min-h-[260px] overflow-hidden rounded-xl border border-border bg-[radial-gradient(ellipse_at_25%_30%,var(--brand-blue-soft)_0%,var(--bg-section)_44%,var(--bg-card)_100%)] shadow-sm sm:min-h-[320px] xl:min-h-[280px]">
-            {food.image ? (
+            {food.image && !foodImageFailed ? (
               <Image
                 src={food.image}
                 alt={food.name}
@@ -575,6 +580,7 @@ export default function FoodDetailClient({
                 unoptimized
                 sizes="(max-width: 1280px) 100vw, 30vw"
                 className="object-cover"
+                onError={() => setFoodImageFailed(true)}
               />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden text-center">
@@ -591,6 +597,12 @@ export default function FoodDetailClient({
                 </span>
               </div>
             )}
+            <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-lg border border-white/25 bg-brand-navy/75 px-3 py-2 text-white shadow-sm backdrop-blur">
+              <p className="tabular-nums text-sm font-semibold">
+                {formatValue(servingsEnergy, "kcal")}
+              </p>
+              <p className="text-[10px] text-white/75">per {servingLabel}</p>
+            </div>
             {authenticated && (
               <button
                 type="button"

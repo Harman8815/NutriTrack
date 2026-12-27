@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 import {
   getDailySummaryApi,
   getGoalsApi,
@@ -191,9 +192,10 @@ export default function AnalyticsPage() {
   return (
     <PageContainer>
       {/* Hero: today's intake vs goal */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+      <div className="grid overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:grid-cols-[minmax(0,1.45fr)_minmax(230px,0.55fr)]">
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
             <p className="text-[11px] font-medium text-text-muted">
               {formatRangeLabel(range, endISO)}
             </p>
@@ -206,29 +208,45 @@ export default function AnalyticsPage() {
                 ? ` · ${latest.calories >= goals.calories ? "over" : "under"} goal by ${Math.abs(latest.calories - goals.calories)} kcal`
                 : ""}
             </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Flame size={20} className="text-chart-orange" />
+              <span className="tabular-nums font-semibold text-text-deep">
+                {avgCalories} kcal/day
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Flame size={20} className="text-chart-orange" />
-            <span className="tabular-nums font-semibold text-text-deep">
-              {avgCalories} kcal/day
-            </span>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: "Protein", value: `${avgProtein}g`, target: `${goals.protein}g`, color: "var(--chart-teal)" },
+              { label: "Carbs", value: `${avgCarbs}g`, target: `${goals.carbs}g`, color: "var(--chart-orange)" },
+              { label: "Fat", value: `${avgFat}g`, target: `${goals.fat}g`, color: "var(--chart-purple)" },
+              { label: "Goal", value: `${goals.calories} kcal`, target: "daily", color: "var(--brand-blue)" },
+            ].map((m) => (
+              <div key={m.label} className="rounded-lg border border-border bg-input p-3">
+                <p className="text-[11px] font-medium text-text-muted">{m.label}</p>
+                <div className="mt-1 flex items-baseline gap-1">
+                  <span className="tabular-nums text-sm font-semibold text-text-deep">{m.value}</span>
+                  <span className="text-[10px] text-text-muted">/ {m.target}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: "Protein", value: `${avgProtein}g`, target: `${goals.protein}g`, color: "var(--chart-teal)" },
-            { label: "Carbs", value: `${avgCarbs}g`, target: `${goals.carbs}g`, color: "var(--chart-orange)" },
-            { label: "Fat", value: `${avgFat}g`, target: `${goals.fat}g`, color: "var(--chart-purple)" },
-            { label: "Goal", value: `${goals.calories} kcal`, target: "daily", color: "var(--brand-blue)" },
-          ].map((m) => (
-            <div key={m.label} className="rounded-lg border border-border bg-input p-3">
-              <p className="text-[11px] font-medium text-text-muted">{m.label}</p>
-              <div className="mt-1 flex items-baseline gap-1">
-                <span className="tabular-nums text-sm font-semibold text-text-deep">{m.value}</span>
-                <span className="text-[10px] text-text-muted">/ {m.target}</span>
-              </div>
-            </div>
-          ))}
+        <div className="relative isolate flex min-h-48 items-end overflow-hidden bg-brand-navy p-5 text-white lg:min-h-full">
+          <ContextPhoto
+            src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=1000&auto=format&fit=crop&q=80"
+            alt="A balanced meal with colorful vegetables"
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 -z-[5] bg-gradient-to-t from-brand-navy/90 via-brand-navy/35 to-transparent" />
+          <div className="relative">
+            <p className="text-xs font-medium text-white/75">Period average</p>
+            <p className="mt-1 font-serif tabular-nums text-3xl font-semibold">{avgCalories.toLocaleString()} kcal</p>
+            <p className="mt-1 max-w-xs text-xs leading-5 text-white/80">
+              {days.length} {days.length === 1 ? "day" : "days"} recorded, averaging {Math.abs(avgCalories - goals.calories).toLocaleString()} kcal {avgCalories >= goals.calories ? "above" : "below"} your daily target.
+            </p>
+          </div>
         </div>
       </div>
 

@@ -7,14 +7,13 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 function Button({
-  className,
+  className = "",
   variant = "default",
   size = "default",
   asChild = false,
+  children,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? React.Fragment : "button";
-
   const base =
     "inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 
@@ -37,11 +36,21 @@ function Button({
     icon: "h-10 w-10",
   };
 
+  const classes = `${base} ${variants[variant]} ${sizes[size]} ${className}`.trim();
+
+  if (asChild) {
+    const child = React.Children.only(children as React.ReactElement);
+    const childProps = child.props as { className?: string };
+    return React.cloneElement(child as React.ReactElement<any>, {
+      className: `${childProps.className ?? ""} ${classes}`.trim(),
+      ...props,
+    }) as React.ReactElement;
+  }
+
   return (
-    <Comp
-      className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
-      {...props}
-    />
+    <button className={classes} {...props}>
+      {children}
+    </button>
   );
 }
 

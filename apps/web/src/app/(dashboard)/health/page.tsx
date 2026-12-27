@@ -37,6 +37,7 @@ import {
   getProfileApi,
 } from "@/lib/api";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
+import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 interface WeightRecord {
   id: string;
@@ -70,21 +71,6 @@ function formatDisplayDate(isoDate: string): string {
     day: "2-digit",
     year: "numeric",
   });
-}
-
-function HumanFigure() {
-  return (
-    <svg
-      viewBox="0 0 200 420"
-      fill="none"
-      aria-hidden="true"
-      className="h-full w-auto"
-    >
-      <circle cx="100" cy="64" r="40" fill="currentColor" />
-      <path d="M100 110v120c0 22-18 40-40 40h80c-22 0-40-18-40-40z" fill="currentColor" />
-      <path d="M78 300l-26 110M122 300l26 110M70 210h60" stroke="currentColor" strokeWidth="34" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 export default function HealthPage() {
@@ -348,10 +334,18 @@ export default function HealthPage() {
       </div>
 
       {/* Row 2: current weight | new weight | third box (1x3) */}
-      <div className="grid gap-4 md:grid-cols-3 mt-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mt-4">
         {/* Current weight */}
-        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm flex flex-col">
-          <div className="relative z-10">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm flex flex-col md:col-span-2">
+          <div className="absolute inset-y-0 right-0 z-0 w-[42%] bg-brand-navy">
+            <ContextPhoto
+              src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1000&auto=format&fit=crop&q=80"
+              alt="A calm path through a green landscape"
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-card via-card/35 to-transparent" />
+          </div>
+          <div className="relative z-10 max-w-[68%]">
             <div className="flex items-center gap-2 text-text-muted">
               <Scale size={16} className="text-chart-teal" />
               <p className="text-sm font-medium">Current weight</p>
@@ -397,9 +391,6 @@ export default function HealthPage() {
                 )}
               </div>
             )}
-          </div>
-          <div className="pointer-events-none absolute -right-8 -bottom-8 h-48 w-48 text-chart-teal/10">
-            <HumanFigure />
           </div>
         </div>
 
