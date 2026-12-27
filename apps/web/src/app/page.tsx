@@ -1,21 +1,19 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
-  Activity,
   ArrowRight,
+  Activity,
   BarChart3,
   CheckCircle2,
-  Droplets,
   Heart,
   Leaf,
   Scale,
   Sprout,
   Target,
-  TrendingUp,
   Utensils,
 } from "lucide-react";
 import { CircularProgress, ProgressBar } from "@/components/ui/progress";
 import { Reveal } from "@/components/ui/reveal";
-import { ScrollBowlStory } from "@/components/landing/ScrollBowlStory";
 
 const FEATURES = [
   {
@@ -83,7 +81,7 @@ const WHY_ITEMS = [
   {
     title: "Visualize Progress",
     desc: "See your journey in beautiful charts.",
-    icon: TrendingUp,
+    icon: BarChart3,
   },
   {
     title: "Achieve Your Goals",
@@ -99,439 +97,402 @@ const WHY_ITEMS = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#F6F4ED] text-[#252B27]">
-      {/* Hero Wrapper with Top-Right Organic Green Accent */}
-      <div className="relative overflow-hidden">
-        {/* Organic Top-Right Forest Green Shape */}
+    <div className="min-h-screen bg-background text-text-deep">
+      {/* Hero Section — image-driven */}
+      <section className="relative isolate overflow-hidden pt-10 pb-24 sm:pt-14 sm:pb-28 lg:pt-20 lg:pb-32 px-4 sm:px-6 lg:px-8">
+        {/* Abstract background accent */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 hidden h-[520px] w-[540px] rounded-bl-[220px] bg-gradient-to-br from-[#194C3B] to-[#123B2E] lg:block"
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[600px] w-[600px] rounded-full bg-brand-blue/10 blur-[120px] -z-10"
         />
 
-        {/* Top Navigation */}
-        <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 sm:px-10">
+        <header className="relative z-10 flex items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#194C3B] text-white">
-              <Leaf size={17} />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-text-inverse">
+              <Leaf size={16} />
             </div>
-            <span className="font-editorial text-xl font-semibold tracking-tight text-[#252B27]">
+            <span className="font-serif text-lg font-semibold tracking-tight text-text-deep sm:text-xl">
               HealthTrack
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-[#777F77] md:flex">
-            <Link
-              href="/"
-              className="border-b-2 border-[#194C3B] pb-0.5 text-[#252B27]"
-            >
+          <nav className="hidden items-center gap-8 text-sm font-medium text-text-muted md:flex">
+            <Link href="/" className="text-text-deep hover:text-brand-blue-dark transition-colors">
               Home
             </Link>
-            <a
-              href="#features"
-              className="transition-colors hover:text-[#194C3B]"
-            >
+            <Link href="#features" className="text-text-muted hover:text-text-deep transition-colors">
               Features
-            </a>
-            <a
-              href="#nutrition"
-              className="transition-colors hover:text-[#194C3B]"
-            >
-              Nutrition
-            </a>
-            <a href="#diary" className="transition-colors hover:text-[#194C3B]">
+            </Link>
+            <Link href="#diary" className="text-text-muted hover:text-text-deep transition-colors">
               Diary
-            </a>
-            <a href="#why" className="transition-colors hover:text-[#194C3B]">
+            </Link>
+            <Link href="#why" className="text-text-muted hover:text-text-deep transition-colors">
               About
-            </a>
+            </Link>
           </nav>
 
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-full border border-[#194C3B]/30 bg-[#194C3B] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#123B2E] lg:border-white/40 lg:bg-white/10 lg:backdrop-blur-sm lg:hover:bg-white lg:hover:text-[#123B2E]"
+            className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-brand-blue bg-brand-blue px-5 py-2.5 text-xs font-semibold text-text-inverse transition-colors hover:bg-brand-blue-dark"
           >
-            Open App
-            <ArrowRight size={14} />
+            Open App <ArrowRight size={14} />
           </Link>
         </header>
 
-        {/* Hero Content */}
-        <section className="relative z-10 mx-auto max-w-7xl px-6 pb-14 pt-6 sm:px-10 lg:pb-20 lg:pt-10">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-6">
-              <h1 className="font-editorial text-5xl font-semibold leading-[1.05] tracking-tight text-[#252B27] sm:text-6xl">
-                Eat Well.
+        <div
+          className="relative z-10 grid items-center gap-10 px-4 sm:px-6 lg:px-8 lg:grid-cols-12 lg:gap-16"
+        >
+          <div className="space-y-6 lg:col-span-5">
+            <Reveal delayMs={50}>
+              <h1 className="font-serif mt-2 text-4xl font-semibold leading-[1.05] tracking-tight text-text-deep sm:text-5xl lg:text-6xl">
+                Eat well.{" "}
                 <br />
-                Live <span className="text-[#4F7740]">Better.</span>
+                Live better.
               </h1>
-
-              <p className="max-w-md text-base leading-relaxed text-[#777F77]">
+            </Reveal>
+            <Reveal delayMs={100}>
+              <p className="max-w-sm text-lg leading-relaxed text-text-body">
                 Track your meals, monitor nutrition, and build healthier habits
                 — all in one place.
               </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+            </Reveal>
+            <Reveal delayMs={150}>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#194C3B] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#123B2E]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand-blue px-5 py-3 text-sm font-medium text-text-inverse transition-colors hover:bg-brand-blue-dark"
                 >
-                  Get Started
-                  <ArrowRight size={15} />
+                  Get Started <ArrowRight size={15} />
                 </Link>
                 <a
                   href="#features"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#252B27]/20 bg-white px-6 py-3 text-sm font-medium text-[#252B27] transition-colors hover:bg-[#EAE7DC]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-medium text-text-deep transition-colors hover:bg-section"
                 >
                   Explore Features
                 </a>
               </div>
-
-              <div className="flex items-center gap-3 pt-2">
+            </Reveal>
+            <Reveal delayMs={200}>
+              <div className="flex items-center gap-4 pt-4">
                 <div className="flex -space-x-2">
                   {["A", "M", "S"].map((initial) => (
                     <span
                       key={initial}
-                      className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#F6F4ED] bg-[#A9B99E] text-[11px] font-semibold text-[#123B2E]"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-background bg-brand-blue-soft text-[11px] font-semibold text-brand-blue-dark"
                     >
                       {initial}
                     </span>
                   ))}
                 </div>
-                <span className="text-xs font-medium text-[#777F77]">
+                <span className="text-xs font-medium text-text-muted">
                   Join 10k+ healthy eaters
                 </span>
               </div>
-            </div>
-
-            <div className="flex justify-center lg:col-span-6 lg:justify-end">
-              <div className="relative h-72 w-72 overflow-hidden rounded-full border-[6px] border-white bg-[#EAE7DC] shadow-xl sm:h-96 sm:w-96">
-                <img
-                  src="/images/hero-bowl.jpg"
-                  alt="Wholesome Mediterranean grain bowl"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
+            </Reveal>
           </div>
-        </section>
-      </div>
 
-      {/* Section 2: Your Nutrition at a Glance */}
-      <section id="nutrition" className="mx-auto max-w-7xl px-6 py-6 sm:px-10">
-        <Reveal>
-          <div className="grid items-center gap-6 rounded-3xl border border-[#E2DFD4] bg-[#E9EEE5]/80 p-6 sm:p-8 lg:grid-cols-12">
-            <div className="lg:col-span-3">
-              <h2 className="font-editorial text-2xl font-semibold leading-snug text-[#252B27]">
-                Your Nutrition
-                <br />
-                at a Glance
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#777F77]">
-                Stay on track with real-time insights and clear daily targets.
-              </p>
-            </div>
-
-            <div className="flex flex-col items-center lg:col-span-3">
-              <CircularProgress
-                value={1680}
-                max={2200}
-                size={140}
-                strokeWidth={11}
-                label="1,680"
-                sublabel="kcal"
+          <div className="relative lg:col-span-7 lg:justify-end">
+            <Reveal delayMs={50} className="hidden lg:block">
+              <div
+                className="absolute -top-20 -right-20 h-[500px] w-[500px] rounded-full bg-chart-teal/10 blur-[100px] -z-10"
               />
-              <p className="mt-2 text-xs font-medium text-[#777F77]">
-                of 2,200 kcal
-              </p>
-            </div>
-
-            <div className="space-y-4 lg:col-span-3">
-              {[
-                {
-                  name: "Protein",
-                  val: 118,
-                  max: 150,
-                  color: "forest" as const,
-                },
-                { name: "Carbs", val: 185, max: 250, color: "amber" as const },
-                { name: "Fat", val: 52, max: 70, color: "citrus" as const },
-              ].map((macro) => (
-                <div key={macro.name} className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-[#252B27]">
-                      {macro.name}
-                    </span>
-                    <span className="tabular-nums text-[#777F77]">
-                      {macro.val} g / {macro.max} g
-                    </span>
-                  </div>
-                  <ProgressBar
-                    value={macro.val}
-                    max={macro.max}
-                    color={macro.color}
-                    size="sm"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-3 lg:col-span-3">
-              <div className="flex items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-4">
-                <div>
-                  <p className="text-xs font-medium text-[#777F77]">
-                    Water Intake
-                  </p>
-                  <p className="font-editorial tabular-nums mt-0.5 text-xl font-semibold text-[#252B27]">
-                    2.1 <span className="font-sans text-xs font-normal">L</span>
-                  </p>
-                  <p className="text-[11px] text-[#777F77]">of 2.5 L</p>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E9EEE5] text-[#194C3B]">
-                  <Droplets size={18} />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-2xl border border-[#E2DFD4] bg-white p-4">
-                <div>
-                  <p className="text-xs font-medium text-[#777F77]">
-                    Current Weight
-                  </p>
-                  <p className="font-editorial tabular-nums mt-0.5 text-xl font-semibold text-[#252B27]">
-                    74.2{" "}
-                    <span className="font-sans text-xs font-normal">kg</span>
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F4ED] text-[#194C3B]">
-                  <Scale size={18} />
-                </div>
-              </div>
+            </Reveal>
+            <div className="relative z-10 mx-auto max-w-[520px] aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-card shadow-lg sm:max-w-[600px] sm:aspect-[3/4] lg:max-w-none lg:h-[520px] lg:w-[520px] lg:aspect-square">
+              <Image
+                src="/images/hero-bowl.jpg"
+                alt="Wholesome Mediterranean grain bowl"
+                fill
+                sizes="(max-width: 768px) 90vw, 520px"
+                className="object-cover object-center transition-transform duration-700 hover:scale-105"
+                priority
+              />
             </div>
           </div>
-        </Reveal>
+        </div>
       </section>
 
-      {/* Pinned Scroll-Driven Meal Bowl Story */}
-      <ScrollBowlStory />
-
-      {/* Section 3: Powerful Features */}
-      <section id="features" className="mx-auto max-w-7xl px-6 py-14 sm:px-10">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#777F77]">
-              Powerful Features
-            </p>
-            <h2 className="font-editorial text-3xl font-semibold leading-tight text-[#252B27] sm:text-4xl">
-              Everything You Need for a Healthier You
-            </h2>
-            <p className="text-sm leading-relaxed text-[#777F77]">
-              From meal logging to nutrition analytics, HealthTrack makes
-              healthy living simple.
-            </p>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-full bg-[#194C3B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#123B2E]"
-            >
-              Discover More
-              <ArrowRight size={14} />
-            </Link>
+      {/* Section 2: Your Nutrition at a Glance */}
+      <section id="nutrition" className="px-4 sm:px-6 lg:px-8 pt-12 pb-24 sm:pt-16 sm:pb-28 lg:pt-20 lg:pb-32 bg-section">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <Reveal>
+              <div className="space-y-4">
+                <p className="text-[11px] font-semibold text-text-muted tracking-tight uppercase">
+                  Your Nutrition
+                </p>
+                <h2 className="font-serif text-3xl font-semibold tracking-tight text-text-deep sm:text-4xl">
+                  At a Glance
+                </h2>
+                <p className="text-sm text-text-muted">
+                  Stay on track with real-time insights and clear daily targets.
+                </p>
+              </div>
+            </Reveal>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:col-span-7">
-            {FEATURES.map((feat) => {
-              const Icon = feat.icon;
-              return (
-                <div
-                  key={feat.title}
-                  className="editorial-card rounded-2xl bg-white p-5"
-                >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E9EEE5] text-[#194C3B]">
-                    <Icon size={17} />
+          <div className="lg:col-span-3">
+            <Reveal delayMs={80}>
+              <div className="card-style rounded-xl p-5">
+                <CircularProgress
+                  value={1680}
+                  max={2200}
+                  size={132}
+                  strokeWidth={12}
+                  label="1,680"
+                  sublabel="kcal of 2,200 goal"
+                  trackColor="var(--bg-section)"
+                  strokeColor="var(--chart-teal)"
+                  labelClassName="text-xl font-semibold tracking-tight text-text-deep"
+                  sublabelClassName="text-[11px] text-text-muted"
+                />
+              </div>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-5">
+            <Reveal delayMs={120}>
+              <div className="grid gap-2">
+                {[
+                  { name: "Protein", val: 118, max: 150, color: "teal" },
+                  { name: "Carbs", val: 185, max: 250, color: "cyan" },
+                  { name: "Fat", val: 52, max: 70, color: "orange" },
+                ].map((macro) => (
+                  <div key={macro.name} className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-text-body">
+                        {macro.name}
+                      </span>
+                      <span className="tabular-nums text-text-muted">
+                        {macro.val} g / {macro.max} g
+                      </span>
+                    </div>
+                    <ProgressBar
+                      value={macro.val}
+                      max={macro.max}
+                      color={macro.color as any}
+                      size="sm"
+                    />
                   </div>
-                  <h3 className="mt-3 text-sm font-semibold text-[#252B27]">
-                    {feat.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-[#777F77]">{feat.desc}</p>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Powerful Features */}
+      <section id="features" className="px-4 sm:px-6 lg:px-8 pt-16 pb-24 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32">
+        <div className="grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <Reveal>
+              <div className="space-y-4">
+                <p className="text-[11px] font-semibold text-text-muted tracking-tight uppercase">
+                  Powerful Features
+                </p>
+                <h2 className="font-serif text-3xl font-semibold tracking-tight text-text-deep sm:text-4xl">
+                  Everything You Need for a Healthier You
+                </h2>
+                <p className="text-sm text-text-muted">
+                  From meal logging to nutrition analytics, HealthTrack makes
+                  healthy living simple.
+                </p>
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-text-deep transition-colors hover:bg-section"
+                >
+                  Discover More <ArrowRight size={14} />
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-8">
+            <Reveal delayMs={100}>
+              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                {FEATURES.map((feat) => {
+                  const Icon = feat.icon;
+                  return (
+                    <div
+                      key={feat.title}
+                      className="rounded-xl border border-border bg-card p-5 transition-all hover:shadow-sm hover:border-brand-blue-soft"
+                    >
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue">
+                        <Icon size={16} />
+                      </div>
+                      <h3 className="mt-3 text-sm font-semibold text-text-deep">
+                        {feat.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-text-muted">
+                        {feat.desc}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
       {/* Section 4: Daily Food Diary */}
-      <section id="diary" className="mx-auto max-w-7xl px-6 py-8 sm:px-10">
-        <Reveal delayMs={100}>
-          <div className="grid items-center gap-8 lg:grid-cols-12">
-            <div className="overflow-hidden rounded-3xl border border-[#E2DFD4] bg-[#EAE7DC] lg:col-span-4">
-              <img
-                src="/images/meal-breakfast.jpg"
-                alt="Healthy breakfast bowl"
-                className="aspect-[4/3] w-full object-cover"
-              />
-            </div>
+      <section id="diary" className="px-4 sm:px-6 lg:px-8 pt-16 pb-24 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <Reveal delayMs={80}>
+              <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                <Image
+                  src="/images/meal-breakfast.jpg"
+                  alt="Healthy breakfast bowl"
+                  fill
+                  sizes="(max-width: 768px) 90vw, 300px"
+                  className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition-colors duration-300" />
+              </div>
+            </Reveal>
+          </div>
 
-            <div className="space-y-4 lg:col-span-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#777F77]">
-                Meal Diary
-              </p>
-              <h2 className="font-editorial text-3xl font-semibold leading-tight text-[#252B27]">
-                Your Daily Food Diary
-              </h2>
-              <p className="text-sm text-[#777F77]">
-                Log your meals, track calories and see your nutrition breakdown.
-              </p>
-              <Link
-                href="/nutrition"
-                className="inline-flex items-center gap-2 rounded-full bg-[#194C3B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#123B2E]"
-              >
-                Log a Meal
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-
-            <div className="rounded-3xl border border-[#E2DFD4] bg-white p-6 lg:col-span-5">
-              <div className="flex items-center justify-between border-b border-[#EAE7DC] pb-3">
-                <h3 className="text-sm font-semibold text-[#252B27]">
-                  Today&apos;s Meals
-                </h3>
+          <div className="lg:col-span-3">
+            <Reveal delayMs={120}>
+              <div className="space-y-4">
+                <p className="text-[11px] font-semibold text-text-muted tracking-tight uppercase">
+                  Meal Diary
+                </p>
+                <h2 className="font-serif text-3xl font-semibold tracking-tight text-text-deep">
+                  Your Daily Food Diary
+                </h2>
+                <p className="text-sm text-text-muted">
+                  Log your meals, track calories and see your nutrition breakdown.
+                </p>
                 <Link
                   href="/nutrition"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#194C3B] hover:underline"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-text-deep transition-colors hover:bg-section"
                 >
-                  View All <ArrowRight size={12} />
+                  Log a Meal <ArrowRight size={14} />
                 </Link>
               </div>
-
-              <div className="mt-3 divide-y divide-[#EAE7DC]">
-                {TODAY_MEALS.map((meal) => (
-                  <div
-                    key={meal.type}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={meal.image}
-                        alt={meal.type}
-                        className="h-10 w-10 rounded-full border border-[#E2DFD4] object-cover"
-                      />
-                      <div>
-                        <p className="text-xs font-semibold text-[#252B27]">
-                          {meal.type}{" "}
-                          <span className="font-normal text-[#777F77]">
-                            · {meal.time}
-                          </span>
-                        </p>
-                        <p className="text-[11px] text-[#777F77]">
-                          {meal.desc}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="tabular-nums text-xs font-semibold text-[#194C3B]">
-                      {meal.calories} kcal
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            </Reveal>
           </div>
-        </Reveal>
+
+          <div className="lg:col-span-5">
+            <Reveal delayMs={160}>
+              <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+                <div className="flex items-center justify-between border-b border-border-soft pb-3 mb-4">
+                  <h3 className="text-sm font-semibold text-text-deep">Today&apos;s Meals</h3>
+                  <Link
+                    href="/nutrition"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-blue hover:underline"
+                  >
+                    View All <ArrowRight size={12} />
+                  </Link>
+                </div>
+                <div className="divide-y divide-border-soft">
+                  {TODAY_MEALS.map((meal) => (
+                    <div key={meal.type} className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0">
+                      <div className="flex items-center gap-3">
+                        <Image
+                          src={meal.image}
+                          alt={meal.type}
+                          width={36}
+                          height={36}
+                          className="rounded-full border border-border-soft object-cover"
+                        />
+                        <div>
+                          <p className="text-xs font-semibold text-text-deep">
+                            {meal.type}{" "}
+                            <span className="font-normal text-text-muted">
+                              · {meal.time}
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-text-muted">
+                            {meal.desc}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="tabular-nums text-xs font-semibold text-brand-blue-dark">
+                        {meal.calories} kcal
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </div>
       </section>
 
       {/* Section 5: Why Choose HealthTrack */}
-      <section id="why" className="mx-auto max-w-7xl px-6 py-14 sm:px-10">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
+      <section id="why" className="px-4 sm:px-6 lg:px-8 pt-16 pb-24 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32 bg-section">
+        <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#777F77]">
-              Why Choose HealthTrack
-            </p>
-            <h2 className="font-editorial mt-2 text-3xl font-semibold leading-tight text-[#252B27]">
-              A Smarter Way to Healthier Living
-            </h2>
-            <p className="mt-2 text-xs text-[#777F77]">
-              Simple. Beautiful. Effective.
-            </p>
+            <Reveal>
+              <div className="space-y-4">
+                <p className="text-[11px] font-semibold text-text-muted tracking-tight uppercase">
+                  Why Choose HealthTrack
+                </p>
+                <h2 className="font-serif text-3xl font-semibold tracking-tight text-text-deep">
+                  A Smarter Way to Healthier Living
+                </h2>
+                <p className="mt-2 text-sm text-text-muted">
+                  Simple. Beautiful. Effective.
+                </p>
+              </div>
+            </Reveal>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-4 lg:col-span-8">
-            {WHY_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="space-y-2 text-center sm:text-left"
-                >
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#E9EEE5] text-[#194C3B] sm:mx-0">
-                    <Icon size={18} />
-                  </div>
-                  <h3 className="text-xs font-semibold text-[#252B27]">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] leading-relaxed text-[#777F77]">
-                    {item.desc}
-                  </p>
-                </div>
-              );
-            })}
+          <div className="lg:col-span-8">
+            <Reveal delayMs={100}>
+              <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-4">
+                {WHY_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.title} className="space-y-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue">
+                        <Icon size={17} />
+                      </div>
+                      <h3 className="text-sm font-semibold text-text-deep">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] leading-relaxed text-text-muted">
+                        {item.desc}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
       {/* Section 6: Bottom CTA Banner */}
-      <section className="mx-auto max-w-7xl px-6 pb-12 sm:px-10">
+      <section className="px-4 sm:px-6 lg:px-8 pb-24 sm:pb-28 lg:pb-32">
         <Reveal delayMs={120}>
-          <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-[#123B2E] to-[#194C3B] px-8 py-8 text-white sm:flex-row">
-            <div>
-              <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
-                Ready to start your journey?
-              </h2>
-              <p className="mt-1 text-xs text-white/80">
-                Join thousands of people living healthier with HealthTrack.
-              </p>
-            </div>
+          <div className="relative overflow-hidden rounded-xl border border-brand-blue bg-brand-blue px-8 py-8 text-text-inverse sm:py-12 lg:px-12">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -top-8 h-48 w-48 rounded-full bg-white/10 blur-[60px]"
+            />
+            <div className="relative z-10 flex flex-col items-center justify-between gap-6 sm:flex-row">
+              <div className="text-center sm:text-left">
+                <h2 className="font-serif text-2xl font-semibold sm:text-3xl">
+                  Ready to start your journey?
+                </h2>
+                <p className="mt-1 text-xs text-text-inverse/80 sm:text-sm">
+                  Join thousands of people living healthier with HealthTrack.
+                </p>
+              </div>
 
-            <Link
-              href="/dashboard"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#D8C84A] px-6 py-3 text-xs font-semibold text-[#123B2E] transition-colors hover:bg-[#c8b83d]"
-            >
-              Get Started Free
-              <ArrowRight size={14} />
-            </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white bg-white px-5 py-2.5 text-xs font-semibold text-brand-blue-dark transition-colors hover:bg-brand-blue-dark hover:text-white"
+              >
+                Get Started Free <ArrowRight size={14} />
+              </Link>
+            </div>
           </div>
         </Reveal>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-[#E2DFD4] bg-[#F6F4ED] px-6 py-8 sm:px-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-xs text-[#777F77] sm:flex-row">
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#194C3B] text-white">
-              <Leaf size={12} />
-            </div>
-            <span className="font-editorial font-semibold text-[#252B27]">
-              HealthTrack
-            </span>
-          </div>
-
-          <div className="flex gap-6">
-            <a href="#why" className="hover:text-[#194C3B]">
-              About
-            </a>
-            <a href="#features" className="hover:text-[#194C3B]">
-              Features
-            </a>
-            <Link href="/settings" className="hover:text-[#194C3B]">
-              Privacy
-            </Link>
-            <Link href="/settings" className="hover:text-[#194C3B]">
-              Terms
-            </Link>
-          </div>
-
-          <p>
-            © {new Date().getFullYear()} HealthTrack. Eat Well. Live Better.
-          </p>
-        </div>
-      </footer>
     </div>
   );
 }

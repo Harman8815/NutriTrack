@@ -1,50 +1,67 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Target,
+  Flame,
+  Zap,
+  Activity,
+  ArrowRight,
+  Clock,
+  Calories,
+} from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Target, Flame, Zap, Activity } from "lucide-react";
-import { getGoalsApi, updateGoalsApi } from "@/lib/api";
+import { Field } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { Toast } from "@/components/ui/toast";
+import { CircularProgress } from "@/components/ui/progress";
+import { CardTitle, CardDescription } from "@/components/ui/card";
+import { Reveal } from "@/components/ui/reveal";
+import { getGoalsApi, updateGoalsApi } from "@/lib/api";
 import { NutritionGoals } from "@/types/index";
 
-interface GoalField {
+const GOAL_FIELDS: Array<{
   key: keyof NutritionGoals;
   label: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   unit: string;
   color: string;
-}
-
-const GOAL_FIELDS: GoalField[] = [
+  desc: string;
+}> = [
   {
     key: "calories",
     label: "Daily Calories",
     icon: Flame,
     unit: "kcal",
-    color: "bg-rose-500",
+    color: "chart-orange",
+    desc: "Your daily energy target.",
   },
   {
     key: "protein",
     label: "Protein",
     icon: Zap,
     unit: "g",
-    color: "bg-blue-500",
+    color: "chart-teal",
+    desc: "Supports muscle and recovery.",
   },
   {
     key: "carbs",
     label: "Carbohydrates",
     icon: Activity,
     unit: "g",
-    color: "bg-emerald-500",
+    color: "chart-cyan",
+    desc: "Your primary energy source.",
   },
   {
     key: "fat",
     label: "Fat",
     icon: Target,
     unit: "g",
-    color: "bg-amber-500",
+    color: "chart-purple",
+    desc: "Essential for hormone health.",
   },
 ];
 
@@ -57,11 +74,12 @@ const EMPTY_GOALS: NutritionGoals = {
   fat: 0,
 };
 
-export default function Goals() {
+export default function GoalsPage() {
   const [editing, setEditing] = useState(false);
   const [goals, setGoals] = useState<NutritionGoals>(EMPTY_GOALS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [toastOpen, setToastOpen] = useState(false);
 
   const loadGoals = useCallback(async () => {
     setLoading(true);
@@ -70,7 +88,7 @@ export default function Goals() {
       const data = await getGoalsApi();
       setGoals(data);
     } catch (err: any) {
-      setError(err.message || "Failed to load goals.");
+      setError(err.message || "Failed to load targets.");
       setGoals(EMPTY_GOALS);
     } finally {
       setLoading(false);
@@ -88,6 +106,7 @@ export default function Goals() {
       const data = await updateGoalsApi(goals);
       setGoals(data);
       setEditing(false);
+      setToastOpen(true);
     } catch (err: any) {
       setError(err.message || "Failed to save targets. Please try again.");
     }
@@ -98,7 +117,7 @@ export default function Goals() {
       <PageContainer>
         <div className="space-y-4">
           <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-64 w-full" />
         </div>
       </PageContainer>
     );
@@ -107,79 +126,108 @@ export default function Goals() {
   return (
     <PageContainer>
       {error && (
-        <Alert variant="destructive" className="mb-4">
+        <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
           {error}
-        </Alert>
+        </div>
       )}
-      <div className="space-y-8">
-        <section className="rounded-xl border border-gray-200 bg-card p-6">
-          <div className="flex items-center justify-between mb-6">
+
+      <Reveal>
+        <section className="relative isolate overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm mb-6">
+          <div
+            className="pointer-events-none absolute -right-4 -top-4 h-32 w-32 rounded-full bg-chart-purple/10 blur-[60px]"
+          />
+          <div className="relative z-10 flex items-center justify-between">
             <div>
-              <h2 className="font-semibold">Daily Targets</h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Set your daily nutrition targets. These are reflected across the
-                dashboard and nutrition summaries.
+              <p className="text-[11px] font-medium text-text-muted tracking-tight uppercase">
+                Nutrition Targets
+              </p>
+              <h1 className="font-serif text-3xl font-semibold tracking-tight text-text-deep sm:text-4xl">
+                Your Daily Goals
+              </h1>
+              <p className="mt-1 max-w-md text-sm text-text-muted">
+                Set your daily nutrition targets. These are reflected across
+                the dashboard and nutrition summaries.
               </p>
             </div>
+
             <Button
               onClick={() => setEditing(!editing)}
-              variant={editing ? "destructive" : "default"}
-              size="sm"
+              className="rounded-lg border border-border bg-input text-text-deep hover:bg-section transition-colors"
             >
               {editing ? "Cancel" : "Edit Targets"}
             </Button>
           </div>
-
-          <form onSubmit={handleSave} className="space-y-5">
-            {GOAL_FIELDS.map((field) => (
-              <div
-                key={field.label}
-                className="flex items-center gap-4 p-4 rounded-lg border border-gray-100 bg-card"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg {field.color}20 text-[field.color.slice(4,-3)]-600">
-                  <field.icon size={18} />
-                </div>
-                <div className="flex-1">
-                  <label className="text-sm font-medium text-gray-900 block">
-                    {field.label}
-                  </label>
-                  {editing ? (
-                    <input
-                      type="number"
-                      value={String(goals[field.key])}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) {
-                          setGoals({ ...goals, [field.key]: val });
-                        }
-                      }}
-                      min="0"
-                      step="any"
-                      className="w-32 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none disabled:bg-gray-50"
-                    />
-                  ) : (
-                    <p className="text-lg font-semibold text-gray-900">
-                      {Number(goals[field.key]) > 0
-                        ? goals[field.key] + " " + field.unit
-                        : "— not set"}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            <div className="pt-4 border-t border-gray-100 flex justify-end">
-              {editing ? <Button type="submit">Save Targets</Button> : null}
-            </div>
-          </form>
         </section>
+      </Reveal>
 
-        {!editing && (
-          <section className="rounded-xl border border-gray-200 bg-card p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              How targets are used
-            </h3>
-            <div className="space-y-3 text-sm text-gray-600">
+      <Reveal delayMs={100}>
+        <form onSubmit={handleSave} className="space-y-6">
+          {GOAL_FIELDS.map((field) => (
+            <div key={field.label} className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${field.color}-soft ${field.color}`}
+                >
+                  <field.icon size={16} />
+                </div>
+                <label className="text-sm font-medium text-text-deep">
+                  {field.label}
+                </label>
+              </div>
+              {editing ? (
+                <Field
+                  label={field.unit}
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={String(goals[field.key] ?? 0)}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    if (!isNaN(val)) {
+                      setGoals({ ...goals, [field.key]: val });
+                    }
+                  }}
+                  helperText={field.desc}
+                />
+              ) : (
+                <div className="bg-section rounded-lg px-4 py-3">
+                  <p className="tabular-nums text-2xl font-bold tracking-tight text-text-deep">
+                    {goals[field.key] > 0 ? goals[field.key] : "—"}
+                    {goals[field.key] > 0 && (
+                      <span className="ml-1 text-xs font-medium text-text-muted">
+                        {field.unit}
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-[11px] text-text-muted">
+                    {field.desc}
+                  </p>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {editing && (
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Save Targets</Button>
+            </div>
+          )}
+        </form>
+      </Reveal>
+
+      {!editing && (
+        <Reveal delayMs={150}>
+          <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <Clock size={16} className="text-text-muted" />
+              <h3 className="text-sm font-semibold text-text-deep">
+                How Targets Are Used
+              </h3>
+            </div>
+            <div className="space-y-3 text-sm text-text-body leading-relaxed">
               <p>
                 • Your calorie target appears on the dashboard alongside your
                 daily consumption.
@@ -194,8 +242,10 @@ export default function Goals() {
               </p>
             </div>
           </section>
-        )}
-      </div>
+        </Reveal>
+      )}
+
+      <Toast open={toastOpen} message="Targets saved." onClose={() => setToastOpen(false)} />
     </PageContainer>
   );
 }

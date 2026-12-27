@@ -1,30 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Image,
+  Mail,
+  CalendarDays,
+  Pencil,
+  ArrowRight,
+  Scale,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/input";
+import { Alert } from "@/components/ui/alert";
+import { Toast } from "@/components/ui/toast";
 import {
   getCurrentUserApi,
   getGoalsApi,
   getProfileApi,
   updateCurrentUserApi,
-  updateGoalsApi,
   updateProfileApi,
+  updateGoalsApi,
   updateProfileImageApi,
   removeProfileImageApi,
 } from "@/lib/api";
-import { Alert } from "@/components/ui/alert";
+import { Reveal } from "@/components/ui/reveal";
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [toastOpen, setToastOpen] = useState(false);
+  const [avatarSaved, setAvatarSaved] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,14 +51,11 @@ export default function SettingsPage() {
   const [dietaryPreferences, setDietaryPreferences] = useState("");
   const [allergies, setAllergies] = useState("");
 
-  const [saved, setSaved] = useState(false);
-
   const [avatarUrl, setAvatarUrl] = useState("");
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [avatarSaved, setAvatarSaved] = useState(false);
 
   const loadData = async () => {
     try {
@@ -82,21 +90,8 @@ export default function SettingsPage() {
     loadData();
   }, []);
 
-  if (loading) {
-    return (
-      <PageContainer>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      </PageContainer>
-    );
-  }
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(false);
     setError("");
     try {
       const [firstName, ...rest] = name.trim().split(/\s+/);
@@ -128,8 +123,7 @@ export default function SettingsPage() {
         }),
       ]);
       await loadData();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      setToastOpen(true);
     } catch (err: any) {
       setError(err.message || "Failed to save changes. Please try again.");
     }
@@ -154,7 +148,6 @@ export default function SettingsPage() {
       setFile(null);
       setImageUrlInput("");
       setAvatarPreview("");
-      URL.revokeObjectURL(avatarPreview);
       setAvatarSaved(true);
       setTimeout(() => setAvatarSaved(false), 2500);
     } catch (err: any) {
@@ -195,25 +188,61 @@ export default function SettingsPage() {
     setAvatarPreview(URL.createObjectURL(f));
   };
 
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer>
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <Card className="lg:col-span-12">
-        <CardHeader>
-          <div>
-            <CardTitle>Profile Picture</CardTitle>
-            <CardDescription>
-              Upload a new image or enter an image URL for your avatar.
-            </CardDescription>
+      {error && (
+        <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
+          {error}
+        </div>
+      )}
+
+      <Reveal>
+        {/* Avatar section */}
+        <section className="rounded-xl border border-border bg-card p-6 shadow-sm mb-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <p className="text-[11px] font-medium text-text-muted tracking-tight uppercase">
+                Profile Picture
+              </p>
+              <h2 className="font-serif text-2xl font-semibold tracking-tight text-text-deep">
+                Your Avatar
+              </h2>
+              <p className="mt-1 text-sm text-text-muted">
+                Upload a new image or enter an image URL for your avatar.
+              </p>
+            </div>
+            <Button
+              type="submit"
+              onClick={(e) => {
+                e.preventDefault();
+                // Handled by form
+              }}
+              form="avatar-form"
+              disabled={uploading}
+              className="rounded-lg border border-border bg-input text-text-deep hover:bg-section transition-colors disabled:opacity-50"
+            >
+              {uploading ? "Updating…" : "Change image"}
+            </Button>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
           <form
+            id="avatar-form"
             onSubmit={handleChangeImage}
-            className="grid gap-4 lg:grid-cols-4 items-start"
+            className="mt-4 grid gap-4 md:grid-cols-4 items-start"
           >
-            <div className="lg:col-span-2 space-y-2">
-              <label className="block text-xs font-medium text-[#636B66]">
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-text-muted">
                 Current avatar
               </label>
               <div className="mt-1.5">
@@ -221,24 +250,24 @@ export default function SettingsPage() {
                   <img
                     src={avatarPreview || avatarUrl}
                     alt="Avatar"
-                    className="h-24 w-24 rounded-full object-cover border border-[#E5E1D8]"
+                    className="h-24 w-24 rounded-full object-cover border border-border"
                   />
                 ) : (
-                  <div className="h-24 w-24 rounded-full border border-[#E5E1D8] bg-[#F4F1EA] flex items-center justify-center text-[#999D94] text-xl">
-                    👤
+                  <div className="h-24 w-24 rounded-full border border-border bg-section flex items-center justify-center text-text-light text-xl">
+                    <UserRound size={20} />
                   </div>
                 )}
                 {avatarSaved && (
-                  <p className="mt-2 text-xs text-[#1B4332]">Avatar updated</p>
+                  <p className="mt-2 text-xs text-positive">Avatar updated</p>
                 )}
               </div>
             </div>
 
-            <div className="lg:col-span-2 space-y-3">
+            <div className="space-y-3">
               <div>
                 <label
                   htmlFor="image-url"
-                  className="block text-xs font-medium text-[#636B66]"
+                  className="block text-xs font-medium text-text-muted"
                 >
                   Image URL
                 </label>
@@ -252,13 +281,13 @@ export default function SettingsPage() {
                     setAvatarPreview("");
                   }}
                   placeholder="https://example.com/avatar.jpg"
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
+                  className="mt-1.5 w-full rounded-xl border border-border bg-input px-3 py-2 text-sm text-text-deep outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
                 />
               </div>
               <div>
                 <label
                   htmlFor="image-file"
-                  className="block text-xs font-medium text-[#636B66]"
+                  className="block text-xs font-medium text-text-muted"
                 >
                   Or upload an image
                 </label>
@@ -267,295 +296,201 @@ export default function SettingsPage() {
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="mt-1.5 block w-full text-sm text-[#636B66] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#E8F0EB] file:text-[#1B4332] hover:file:bg-[#E0ECEB]"
+                  className="mt-1.5 block w-full text-sm text-text-muted file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-brand-blue-soft file:text-brand-blue-dark hover:file:bg-brand-blue/30"
                 />
                 {file && (
-                  <p className="mt-1 text-xs text-[#1B4332]">
-                    {file.name} (will be converted to WebP)
+                  <p className="mt-1 text-xs text-text-muted">
+                    {file.name}
                   </p>
                 )}
               </div>
-              <div className="pt-2">
-                {avatarSaved ? (
-                  <span className="text-xs font-medium text-[#1B4332]">
-                    Avatar updated
-                  </span>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="submit"
-                      disabled={uploading}
-                      className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-60 hover:bg-[#143326]"
-                    >
-                      {uploading ? "Updating…" : "Change image"}
-                    </button>
-                    {(avatarUrl || avatarPreview) && (
-                      <button
-                        type="button"
-                        disabled={uploading}
-                        onClick={handleRemoveImage}
-                        className="rounded-lg border border-[#D8DED3] bg-white px-4 py-2 text-sm font-medium text-[#8A3B32] transition-colors disabled:opacity-60 hover:bg-[#FFF8F6]"
-                      >
-                        Remove image
-                      </button>
-                    )}
-                  </div>
+              <div className="pt-2 flex flex-wrap gap-2">
+                {(avatarUrl || avatarPreview) && (
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={handleRemoveImage}
+                    className="rounded-xl border border-border bg-input px-3 py-2 text-sm font-medium text-text-deep transition-colors disabled:opacity-50 hover:bg-error-soft hover:text-error"
+                  >
+                    Remove image
+                  </button>
                 )}
               </div>
             </div>
           </form>
-        </CardContent>
-      </Card>
-      <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
-          <CardHeader>
-            <div>
-              <CardTitle>Profile Information</CardTitle>
-              <CardDescription>
-                Your personal account details and preferences
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <label
-                htmlFor="profile-name"
-                className="block text-xs font-medium text-[#636B66]"
-              >
-                Full Name
-              </label>
-              <input
-                id="profile-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
-              />
-            </div>
+        </section>
+      </Reveal>
 
-            <div>
-              <label
-                htmlFor="profile-email"
-                className="block text-xs font-medium text-[#636B66]"
-              >
-                Email Address
-              </label>
-              <input
-                id="profile-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#636B66]">
-                Measurement Units
-              </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-3">
-                {(["metric", "imperial"] as const).map((unit) => (
-                  <button
-                    key={unit}
-                    type="button"
-                    onClick={() => setUnits(unit)}
-                    className={`rounded-lg border px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
-                      units === unit
-                        ? "border-[#1B4332] bg-[#E8F0EB] text-[#1B4332]"
-                        : "border-[#E5E1D8] bg-white text-[#636B66] hover:bg-[#FAF8F5]"
-                    }`}
-                  >
-                    {unit === "metric"
-                      ? "Metric (kg, cm, ml)"
-                      : "Imperial (lb, in, oz)"}
-                  </button>
-                ))}
+      <Reveal delayMs={100}>
+        {/* Profile Information */}
+        <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-3">
+          <section className="lg:col-span-2 rounded-xl border border-border bg-card p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-4 mb-6">
+              <div className="flex flex-col gap-1">
+                <p className="text-[11px] font-medium text-text-muted tracking-tight uppercase">
+                  Profile Information
+                </p>
+                <h2 className="font-serif text-2xl font-semibold tracking-tight text-text-deep">
+                  Personal Details
+                </h2>
               </div>
+              <Button type="submit">Save Changes</Button>
             </div>
-
             <div className="grid gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#636B66]">
-                  Height (cm)
-                </label>
-                <input
+                <Field
+                  label="Full Name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div>
+                <Field
+                  label="Email Address"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <Field
+                  label="Measurement Units"
+                  type="text"
+                  value=""
+                  onChange={() => {}}
+                  readOnly
+                  helperText={units === "metric" ? "kg, cm, ml" : "lb, in, oz"}
+                />
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                  {["metric", "imperial"].map((unit) => (
+                    <button
+                      key={unit}
+                      type="button"
+                      onClick={() => setUnits(unit)}
+                      className={`rounded-lg border px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                        units === unit
+                          ? "border-brand-blue bg-brand-blue-soft text-brand-blue-dark"
+                          : "border-border bg-input text-text-muted hover:bg-section"
+                      }`}
+                    >
+                      {unit === "metric" ? "Metric (kg, cm, ml)" : "Imperial (lb, in, oz)"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <Field
+                  label="Height (cm)"
                   type="number"
+                  step="0.1"
                   value={heightCm}
                   onChange={(e) => setHeightCm(e.target.value)}
-                  step="0.1"
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#636B66]">
-                  Weight (kg)
-                </label>
-                <input
+                <Field
+                  label="Weight (kg)"
                   type="number"
+                  step="0.1"
                   value={weightKg}
                   onChange={(e) => setWeightKg(e.target.value)}
-                  step="0.1"
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
               <div>
-                <label
-                  htmlFor="date-of-birth"
-                  className="block text-xs font-medium text-[#636B66]"
-                >
-                  Date of Birth
-                </label>
-                <input
-                  id="date-of-birth"
+                <Field
+                  label="Date of Birth"
                   type="date"
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#636B66]">
-                  Age
-                </label>
-                <input
+                <Field
+                  label="Age"
                   type="number"
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
               <div>
-                <label
-                  htmlFor="target-weight"
-                  className="block text-xs font-medium text-[#636B66]"
-                >
-                  Target Weight (kg)
-                </label>
-                <input
-                  id="target-weight"
+                <Field
+                  label="Target Weight (kg)"
                   type="number"
                   step="0.1"
                   value={targetWeightKg}
                   onChange={(e) => setTargetWeightKg(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
-              <div>
-                <label
-                  htmlFor="profile-location"
-                  className="block text-xs font-medium text-[#636B66]"
-                >
-                  Location
-                </label>
-                <input
-                  id="profile-location"
+              <div className="lg:col-span-2">
+                <Field
+                  label="Location"
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
-              <div>
-                <label
-                  htmlFor="profile-bio"
-                  className="block text-xs font-medium text-[#636B66]"
-                >
-                  Short Bio
-                </label>
-                <textarea
-                  id="profile-bio"
+              <div className="lg:col-span-2">
+                <Field
+                  label="Short Bio"
+                  as="textarea"
+                  rows={4}
                   value={bio}
                   maxLength={500}
                   onChange={(e) => setBio(e.target.value)}
-                  className="mt-1.5 min-h-24 w-full resize-y rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
-              <div>
-                <label
-                  htmlFor="dietary-preferences"
-                  className="block text-xs font-medium text-[#636B66]"
-                >
-                  Dietary Preferences
-                </label>
-                <input
-                  id="dietary-preferences"
+              <div className="lg:col-span-2">
+                <Field
+                  label="Dietary Preferences"
                   type="text"
                   value={dietaryPreferences}
                   onChange={(e) => setDietaryPreferences(e.target.value)}
                   placeholder="Vegetarian, high protein"
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
-              <div>
-                <label
-                  htmlFor="allergies"
-                  className="block text-xs font-medium text-[#636B66]"
-                >
-                  Food Allergies
-                </label>
-                <input
-                  id="allergies"
+              <div className="lg:col-span-2">
+                <Field
+                  label="Food Allergies"
                   type="text"
                   value={allergies}
                   onChange={(e) => setAllergies(e.target.value)}
                   placeholder="Peanuts, dairy"
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
                 />
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </section>
 
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <div>
-              <CardTitle>Daily Nutrition Target</CardTitle>
-              <CardDescription>
-                Baseline calorie budget used across your dashboard
-              </CardDescription>
+          <section className="lg:col-span-1 rounded-xl border border-border bg-card p-6 shadow-sm flex flex-col">
+            <div className="flex flex-col gap-1 mb-6">
+              <p className="text-[11px] font-medium text-text-muted tracking-tight uppercase">
+                Daily Nutrition Target
+              </p>
+              <h2 className="font-serif text-2xl font-semibold tracking-tight text-text-deep">
+                Calorie Budget
+              </h2>
+              <p className="mt-1 text-sm text-text-muted">
+                Baseline calorie budget used across your dashboard.
+              </p>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <label
-                htmlFor="calorie-target"
-                className="block text-xs font-medium text-[#636B66]"
-              >
-                Daily Calories (kcal)
-              </label>
-              <input
-                id="calorie-target"
+            <div className="space-y-4">
+              <Field
+                label="Daily Calories (kcal)"
                 type="number"
                 min={1000}
                 max={6000}
                 value={calorieTarget}
                 onChange={(e) => setCalorieTarget(e.target.value)}
-                className="tabular-nums mt-1.5 w-full rounded-lg border border-[#E5E1D8] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1F1D] outline-none focus:border-[#1B4332] focus:bg-white"
               />
+              <p className="text-[11px] text-text-muted">
+                Changes apply immediately.
+              </p>
             </div>
+          </section>
+        </form>
+      </Reveal>
 
-            <div className="flex items-center justify-between pt-2">
-              {saved ? (
-                <span className="text-xs font-medium text-[#1B4332]">
-                  Preferences saved
-                </span>
-              ) : (
-                <span className="text-xs text-[#8C948E]">
-                  Changes apply immediately
-                </span>
-              )}
-              {error ? null : (
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#1B4332] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143326]"
-                >
-                  Save Changes
-                </button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </form>
+      <Toast open={toastOpen} message="Preferences saved." onClose={() => setToastOpen(false)} />
     </PageContainer>
   );
 }
