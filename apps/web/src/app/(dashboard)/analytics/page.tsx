@@ -214,7 +214,7 @@ export default function AnalyticsPage() {
             </span>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: "Protein", value: `${avgProtein}g`, target: `${goals.protein}g`, color: "var(--chart-teal)" },
             { label: "Carbs", value: `${avgCarbs}g`, target: `${goals.carbs}g`, color: "var(--chart-orange)" },
@@ -232,9 +232,9 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Calorie trend line chart */}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm lg:col-span-1">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm md:col-span-1">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
               <CardTitle className="text-sm">Calorie trend</CardTitle>
@@ -256,7 +256,7 @@ export default function AnalyticsPage() {
           {days.length === 0 ? (
             <EmptyState icon={<Scale size={18} />} title="No calorie data" description="Log meals to see your intake trend." />
           ) : (
-            <div className="h-[300px]">
+            <div className="h-[240px] sm:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} />
@@ -272,7 +272,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Macro doughnut */}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm lg:col-span-1">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm md:col-span-1">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
               <CardTitle className="text-sm">Macronutrient mix</CardTitle>
@@ -281,7 +281,7 @@ export default function AnalyticsPage() {
               </CardDescription>
             </div>
           </div>
-          <div className="flex items-center justify-center h-[260px]">
+          <div className="flex items-center justify-center h-[200px] sm:h-[260px]">
             <PieChart width={260} height={260}>
               <Pie
                 data={[
@@ -315,9 +315,9 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Weekly comparison */}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm lg:col-span-2">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm md:col-span-2">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
               <CardTitle className="text-sm">Weekly comparison</CardTitle>
@@ -331,7 +331,7 @@ export default function AnalyticsPage() {
               <EmptyState icon={<Flame size={18} />} title="No data" description="Log meals to see comparisons." />
             </div>
           ) : (
-            <div className="h-[260px]">
+            <div className="h-[200px] sm:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 28 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} />
@@ -347,7 +347,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Quick log + goals */}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm lg:col-span-1">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm md:col-span-1">
           <CardTitle className="text-sm mb-3">Log a meal</CardTitle>
           <p className="text-xs text-text-muted mb-4">
             Record what you ate to keep your analytics up to date.

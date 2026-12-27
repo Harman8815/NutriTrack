@@ -263,7 +263,7 @@ export default function HealthPage() {
       )}
 
       {/* Row 1: weight history graph | weight history list (1x2) */}
-      <div className="grid gap-4 lg:grid-cols-2 flex-1 min-h-0">
+      <div className="grid gap-4 md:grid-cols-2 flex-1 min-h-0">
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
@@ -294,7 +294,7 @@ export default function HealthPage() {
           {chartData.length === 0 ? (
             <EmptyState icon={<Scale size={18} />} title="No weight data in this range" description="Log a weight to start your trend, or try a wider date range." />
           ) : (
-            <div className="h-[260px]">
+            <div className="h-[200px] sm:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={trendData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} />
@@ -348,7 +348,7 @@ export default function HealthPage() {
       </div>
 
       {/* Row 2: current weight | new weight | third box (1x3) */}
-      <div className="grid gap-4 lg:grid-cols-3 mt-4">
+      <div className="grid gap-4 md:grid-cols-3 mt-4">
         {/* Current weight */}
         <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm flex flex-col">
           <div className="relative z-10">
