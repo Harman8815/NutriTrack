@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export default function Footer() {
-  const year = new Date().getFullYear();
+  const year = new Date().getUTCFullYear();
 
   return (
     <footer className="border-t border-border bg-card">

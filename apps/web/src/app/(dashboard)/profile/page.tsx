@@ -1012,7 +1012,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1 border-b border-border-soft py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-sm text-text-muted">{label}</span>
-      <span className="break-all text-sm font-medium text-text-deep">{value}</span>
+      <span className="break-all text-sm font-medium text-text-deep" suppressHydrationWarning>{value}</span>
     </div>
   );
 }

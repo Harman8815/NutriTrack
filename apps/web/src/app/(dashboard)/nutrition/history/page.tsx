@@ -274,7 +274,7 @@ export default function MealHistory() {
                     <div key={date} className="overflow-hidden">
                       <div className="flex items-center justify-between gap-3 bg-section px-5 py-3">
                         <div>
-                          <h4 className="text-sm font-semibold text-text-deep">
+                          <h4 className="text-sm font-semibold text-text-deep" suppressHydrationWarning>
                             {formattedDate}
                           </h4>
                           <p className="mt-0.5 text-xs text-text-muted">

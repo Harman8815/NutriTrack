@@ -214,7 +214,7 @@ export default function DashboardPage() {
             <h1 className="font-serif text-3xl font-semibold tracking-tight text-text-deep">
               Welcome back
             </h1>
-            <p className="mt-1 text-xs text-text-muted">
+            <p className="mt-1 text-xs text-text-muted" suppressHydrationWarning>
               {formattedDate} · {new Date(today).toLocaleDateString("en-US", {
                 year: "numeric",
               })}

@@ -217,7 +217,7 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
         ) : (
           <div className="hidden items-center gap-2 rounded-xl border border-border bg-input px-3 py-1.5 text-[11px] font-medium text-text-muted sm:flex">
             <Calendar size={13} className="text-brand-blue-dark" />
-            <span>{todayFormatted}</span>
+            <span suppressHydrationWarning>{todayFormatted}</span>
           </div>
         )}
 
