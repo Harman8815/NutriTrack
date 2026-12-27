@@ -27,6 +27,7 @@ import {
   getGoalsApi,
   listMetricsApi,
   getDailySummaryApi,
+  seedDevelopmentDataApi,
 } from "@/lib/api";
 import { Reveal } from "@/components/ui/reveal";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
@@ -47,6 +48,7 @@ export default function DashboardPage() {
   const [today, setToday] = useState(TODAY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [seeding, setSeeding] = useState(false);
   const [weight, setWeight] = useState<number | null>(null);
   const [targetWeight, setTargetWeight] = useState<number | null>(null);
   const [heightCm, setHeightCm] = useState<number | null>(null);
@@ -90,6 +92,19 @@ export default function DashboardPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleSeed = async () => {
+    setSeeding(true);
+    setError("");
+    try {
+      await seedDevelopmentDataApi();
+      await loadData();
+    } catch (err: any) {
+      setError(err.message || "Failed to generate demo data.");
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const prevDay = () => {
     const d = new Date(today);
@@ -181,7 +196,18 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <PageContainer>
+    <PageContainer
+      actions={
+        <Button
+          onClick={handleSeed}
+          loading={seeding}
+          loadingText="Generating…"
+          className="rounded-xl bg-brand-blue px-4 py-2 text-sm font-semibold text-text-inverse hover:bg-brand-blue-dark disabled:opacity-60"
+        >
+          Generate demo data
+        </Button>
+      }
+    >
         <div className="space-y-4">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="h-64 w-full" />

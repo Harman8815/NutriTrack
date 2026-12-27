@@ -1,9 +1,12 @@
 import * as React from "react";
+import { Loader2 } from "lucide-react";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
   size?: "default" | "sm" | "lg" | "icon";
   asChild?: boolean;
+  loading?: boolean;
+  loadingText?: string;
 }
 
 function Button({
@@ -11,6 +14,8 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  loading = false,
+  loadingText,
   children,
   ...props
 }: ButtonProps) {
@@ -48,8 +53,13 @@ function Button({
   }
 
   return (
-    <button className={classes} {...props}>
-      {children}
+    <button
+      className={classes}
+      disabled={loading}
+      {...props}
+    >
+      {loading && <Loader2 size={16} className="animate-spin mr-2" aria-hidden="true" />}
+      {loading ? (loadingText ?? "Working…") : children}
     </button>
   );
 }
