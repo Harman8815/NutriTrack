@@ -7,6 +7,7 @@ import MealDialog from "@/components/dashboard/MealDialog";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ChevronLeft, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { MealEntry, MealType, Food } from "@/types/index";
 import {
   createMealApi,
@@ -17,6 +18,13 @@ import {
 } from "@/lib/api";
 
 const MEAL_TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
+
+const MEAL_CONFIG: Record<MealType, { label: string; icon: string }> = {
+  breakfast: { label: "Breakfast", icon: "☀" },
+  lunch: { label: "Lunch", icon: "◈" },
+  dinner: { label: "Dinner", icon: "☽" },
+  snack: { label: "Snack", icon: "●" },
+};
 
 function formatTime(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -199,193 +207,176 @@ export default function MealHistory() {
       actions={
         <Button
           onClick={openAddDialog}
-          className="rounded-full bg-[#D4D65C] text-[#193C2D] hover:bg-[#e0e477]"
+          className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-text-inverse hover:bg-brand-blue-dark"
         >
-          <Plus size={16} className="mr-1" />
+          <Plus size={15} className="mr-1.5" />
           Log a meal
         </Button>
       }
     >
       {error && (
-        <div className="mb-4 rounded-lg border border-[#C46A4A]/35 bg-[#F9EDE8] px-4 py-3 text-sm text-[#8F3F24]">
+        <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
           {error}
         </div>
       )}
       <Link
         href="/nutrition"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#194B38] hover:underline mb-4"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-blue hover:underline mb-4"
       >
         <ChevronLeft size={14} /> Back to today
       </Link>
 
-      <section className="rounded-2xl border border-[#E9E7DD] bg-card p-6">
-        <div className="flex items-baseline justify-between mb-6">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-[#193C2D]">
-              Meal History
-            </h2>
-            <p className="mt-1 text-xs text-gray-500">
-              All logged meals organized by day
-            </p>
-          </div>
-          <span className="rounded-full bg-[#E7F1E6] px-3 py-1 text-xs font-semibold text-[#24583E]">
-            {totalCalories.toLocaleString()} kcal total
-          </span>
-        </div>
-
-        <div className="divide-y divide-[#EFEEE8]">
-          {sortedDates.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
-              <h3 className="font-serif text-xl font-semibold text-[#193C2D]">
-                No meal history yet
-              </h3>
-              <p className="mt-2 max-w-xs text-sm text-gray-500">
-                Start logging meals to see your history here.
+      <section className="rounded-xl border border-border bg-card shadow-sm">
+        <div className="p-6">
+          <div className="flex items-baseline justify-between mb-6">
+            <div>
+              <h2 className="font-serif text-2xl font-semibold tracking-tight text-text-deep">
+                Meal History
+              </h2>
+              <p className="mt-1 text-xs text-text-muted">
+                All logged meals organized by day
               </p>
             </div>
-          ) : (
-            sortedDates.map((date) => {
-              const meals = grouped[date];
-              const dateEntries = MEAL_TYPES.flatMap((type) => meals[type]);
-              const dateTotal = dateEntries.reduce(
-                (sum, entry) => sum + entry.calories,
-                0,
-              );
-              const formattedDate = new Date(
-                `${date}T00:00:00`,
-              ).toLocaleDateString(undefined, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              });
+            <Badge className="rounded-full bg-brand-blue-soft text-brand-blue-dark px-3 py-1 text-xs font-semibold">
+              {totalCalories.toLocaleString()} kcal total
+            </Badge>
+          </div>
 
-              return (
-                <div key={date}>
-                  <div className="flex items-center justify-between gap-3 bg-[#F8F8F3] px-5 py-3">
-                    <div>
-                      <h4 className="text-sm font-semibold text-[#263B2F]">
-                        {formattedDate}
-                      </h4>
-                      <p className="mt-0.5 text-xs text-gray-500">
-                        {dateEntries.length} food entries
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-[#E7F1E6] px-3 py-1 text-xs font-semibold text-[#24583E]">
-                      {dateTotal.toLocaleString()} kcal
-                    </span>
-                  </div>
-                  <div className="px-4 sm:px-5">
-                    {MEAL_TYPES.map((mealType) => {
-                      const mealEntries = meals[mealType];
-                      if (!mealEntries.length) return null;
-                      const config = {
-                        breakfast: {
-                          label: "Breakfast",
-                          icon: "☀",
-                          color: "bg-amber-50 text-amber-700",
-                        },
-                        lunch: {
-                          label: "Lunch",
-                          icon: "◈",
-                          color: "bg-emerald-50 text-emerald-800",
-                        },
-                        dinner: {
-                          label: "Dinner",
-                          icon: "☾",
-                          color: "bg-indigo-50 text-indigo-700",
-                        },
-                        snack: {
-                          label: "Snacks",
-                          icon: "●",
-                          color: "bg-lime-50 text-lime-800",
-                        },
-                      }[mealType];
-                      const mealTotal = mealEntries.reduce(
-                        (sum, entry) => sum + entry.calories,
-                        0,
-                      );
-                      return (
-                        <div
-                          key={mealType}
-                          className="border-b border-[#F0EFE9] py-3 last:border-0"
-                        >
-                          <div className="mb-2 flex items-center gap-2">
-                            <span
-                              className={`flex size-8 items-center justify-center rounded-lg text-sm ${config.color}`}
-                            >
-                              {config.icon}
-                            </span>
-                            <div>
-                              <h5 className="text-sm font-semibold text-[#263B2F]">
-                                {config.label}
-                              </h5>
-                            </div>
-                            <div className="ml-auto text-xs font-semibold text-[#315C43]">
-                              {mealTotal} kcal
-                            </div>
-                          </div>
-                          <div className="ml-2 space-y-1 sm:ml-10">
-                            {mealEntries.map((entry) => {
-                              return (
-                                <div
-                                  key={entry.id}
-                                  className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#F8F8F3]"
-                                >
-                                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F0F1E8] text-[#527054]">
-                                    <Plus size={16} />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium text-[#27382E]">
-                                      {entry.foodName}
-                                    </p>
-                                    <p className="text-xs text-gray-400">
-                                      {entry.quantity} {entry.servingUnit}
-                                    </p>
-                                  </div>
-                                  <div className="shrink-0 text-right">
-                                    <p className="text-sm font-semibold text-[#263B2F]">
-                                      {entry.calories} kcal
-                                    </p>
-                                  </div>
-                                  <div className="flex items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handlePreview(entry)}
-                                      aria-label="Preview meal entry"
-                                      className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
-                                    >
-                                      <span>👁</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleEdit(entry)}
-                                      aria-label="Edit food entry"
-                                      className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[#E9F0E7] hover:text-[#24583E]"
-                                    >
-                                      <span>✏</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDelete(entry.id)}
-                                      aria-label="Delete food entry"
-                                      className="rounded-md p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                                    >
-                                      <span>🗑</span>
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
+          <div className="divide-y divide-border-soft">
+            {sortedDates.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
+                <h3 className="font-serif text-xl font-semibold text-text-deep">
+                  No meal history yet
+                </h3>
+                <p className="mt-2 max-w-xs text-sm text-text-muted">
+                  Start logging meals to see your history here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {sortedDates.map((date) => {
+                  const meals = grouped[date];
+                  const dateEntries = MEAL_TYPES.flatMap((type) => meals[type]);
+                  const dateTotal = dateEntries.reduce(
+                    (sum, entry) => sum + entry.calories,
+                    0,
+                  );
+                  const formattedDate = new Date(
+                    `${date}T00:00:00`,
+                  ).toLocaleDateString(undefined, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  });
+
+                  return (
+                    <div key={date} className="overflow-hidden">
+                      <div className="flex items-center justify-between gap-3 bg-section px-5 py-3">
+                        <div>
+                          <h4 className="text-sm font-semibold text-text-deep">
+                            {formattedDate}
+                          </h4>
+                          <p className="mt-0.5 text-xs text-text-muted">
+                            {dateEntries.length} food entries
+                          </p>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })
-          )}
+                        <Badge className="bg-brand-blue-soft text-brand-blue-dark px-3 py-1 text-xs font-semibold">
+                          {dateTotal.toLocaleString()} kcal
+                        </Badge>
+                      </div>
+                      <div className="px-4 sm:px-5">
+                        {MEAL_TYPES.map((mealType) => {
+                          const mealEntries = meals[mealType];
+                          if (!mealEntries.length) return null;
+                          const config = MEAL_CONFIG[mealType];
+                          const mealTotal = mealEntries.reduce(
+                            (sum, entry) => sum + entry.calories,
+                            0,
+                          );
+                          return (
+                            <div
+                              key={mealType}
+                              className="border-b border-border-soft py-3 last:border-0"
+                            >
+                              <div className="mb-2 flex items-center gap-2">
+                                <span
+                                  className="flex size-8 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue-dark text-sm"
+                                >
+                                  {config.icon}
+                                </span>
+                                <div>
+                                  <h5 className="text-sm font-semibold text-text-deep">
+                                    {config.label}
+                                  </h5>
+                                </div>
+                                <div className="ml-auto text-xs font-semibold text-text-muted">
+                                  {mealTotal} kcal
+                                </div>
+                              </div>
+                              <div className="ml-2 space-y-1 sm:ml-10">
+                                {mealEntries.map((entry) => {
+                                  return (
+                                    <div
+                                      key={entry.id}
+                                      className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-section"
+                                    >
+                                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue-dark">
+                                        <Plus size={16} />
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-medium text-text-deep">
+                                          {entry.foodName}
+                                        </p>
+                                        <p className="text-xs text-text-muted">
+                                          {entry.quantity} {entry.servingUnit}
+                                        </p>
+                                      </div>
+                                      <div className="shrink-0 text-right">
+                                        <p className="text-sm font-semibold text-text-deep">
+                                          {entry.calories} kcal
+                                        </p>
+                                      </div>
+                                      <div className="flex items-center gap-0.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => handlePreview(entry)}
+                                          aria-label="Preview meal entry"
+                                          className="rounded-md p-2 text-text-light transition-colors hover:bg-brand-blue/10 hover:text-brand-blue"
+                                        >
+                                          <span>👁</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleEdit(entry)}
+                                          aria-label="Edit food entry"
+                                          className="rounded-md p-2 text-text-light transition-colors hover:bg-brand-blue/10 hover:text-brand-blue"
+                                        >
+                                          <span>✏</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDelete(entry.id)}
+                                          aria-label="Delete food entry"
+                                          className="rounded-md p-2 text-text-light transition-colors hover:bg-error-soft hover:text-error"
+                                        >
+                                          <span>🗑</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
