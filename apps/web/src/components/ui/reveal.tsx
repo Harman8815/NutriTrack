@@ -1,42 +1,73 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface RevealProps {
   children: React.ReactNode;
-  className?: string;
   delayMs?: number;
+  threshold?: number;
+  once?: boolean;
+  className?: string;
 }
 
-export function Reveal({ children, className = "", delayMs = 0 }: RevealProps) {
+/**
+ * Single orchestrated reveal: fades content up as it enters the viewport.
+ * Respects reduced-motion preferences.
+ */
+export function Reveal({
+  children,
+  delayMs = 0,
+  threshold = 0.12,
+  once = true,
+  className = "",
+}: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [hasAnimated, setHasAnimated] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    if (typeof window === "undefined") return;
+    if (once && hasAnimated) return;
 
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReduced) {
+      setVisible(true);
+      return;
+    }
+
+    const el = ref.current!;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.unobserve(el);
-        }
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && (!once || !hasAnimated)) {
+            setTimeout(() => {
+              setVisible(true);
+              setHasAnimated(true);
+            }, delayMs);
+            observer.disconnect();
+          }
+        });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" },
+      { threshold },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [delayMs, threshold, once, hasAnimated]);
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
-      } ${className}`}
+      className={className}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0)" : "translateY(12px)",
+        transition: visible
+          ? `all 600ms cubic-bezier(0.2, 0, 0, 1) ${delayMs}ms`
+          : `all 600ms cubic-bezier(0.2, 0, 0, 1) ${delayMs}ms`,
+      }}
     >
       {children}
     </div>
