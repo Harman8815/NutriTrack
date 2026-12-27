@@ -196,18 +196,7 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-    <PageContainer
-      actions={
-        <Button
-          onClick={handleSeed}
-          loading={seeding}
-          loadingText="Generating…"
-          className="rounded-xl bg-brand-blue px-4 py-2 text-sm font-semibold text-text-inverse hover:bg-brand-blue-dark disabled:opacity-60"
-        >
-          Generate demo data
-        </Button>
-      }
-    >
+      <PageContainer>
         <div className="space-y-4">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="h-64 w-full" />
@@ -221,7 +210,19 @@ export default function DashboardPage() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer
+      actions={
+        // Temporary demo-data generator — remove before production.
+        <Button
+          onClick={handleSeed}
+          loading={seeding}
+          loadingText="Generating…"
+          className="rounded-xl bg-brand-blue px-4 py-2 text-sm font-semibold text-text-inverse hover:bg-brand-blue-dark disabled:opacity-60"
+        >
+          Generate demo data
+        </Button>
+      }
+    >
       {error && (
         <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
           {error}
