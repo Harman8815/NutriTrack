@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { Toast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/toast-provider";
 import { CircularProgress } from "@/components/ui/progress";
 import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Reveal } from "@/components/ui/reveal";
@@ -79,7 +79,7 @@ export default function GoalsPage() {
   const [goals, setGoals] = useState<NutritionGoals>(EMPTY_GOALS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [toastOpen, setToastOpen] = useState(false);
+  const toast = useToast();
 
   const loadGoals = useCallback(async () => {
     setLoading(true);
@@ -106,7 +106,7 @@ export default function GoalsPage() {
       const data = await updateGoalsApi(goals);
       setGoals(data);
       setEditing(false);
-      setToastOpen(true);
+      toast.success("Targets saved.");
     } catch (err: any) {
       setError(err.message || "Failed to save targets. Please try again.");
     }
@@ -133,9 +133,7 @@ export default function GoalsPage() {
 
       <Reveal>
         <section className="relative isolate overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm mb-6">
-          <div
-            className="pointer-events-none absolute -right-4 -top-4 h-32 w-32 rounded-full bg-chart-purple/10 blur-[60px]"
-          />
+          <div className="pointer-events-none absolute -right-4 -top-4 h-32 w-32 rounded-full bg-chart-purple/10 blur-[60px]" />
           <div className="relative z-10 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-medium text-text-muted tracking-tight uppercase">
@@ -145,8 +143,8 @@ export default function GoalsPage() {
                 Your Daily Goals
               </h1>
               <p className="mt-1 max-w-md text-sm text-text-muted">
-                Set your daily nutrition targets. These are reflected across
-                the dashboard and nutrition summaries.
+                Set your daily nutrition targets. These are reflected across the
+                dashboard and nutrition summaries.
               </p>
             </div>
 
@@ -209,7 +207,11 @@ export default function GoalsPage() {
 
           {editing && (
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setEditing(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditing(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit">Save Targets</Button>
@@ -244,8 +246,6 @@ export default function GoalsPage() {
           </section>
         </Reveal>
       )}
-
-      <Toast open={toastOpen} message="Targets saved." onClose={() => setToastOpen(false)} />
     </PageContainer>
   );
 }

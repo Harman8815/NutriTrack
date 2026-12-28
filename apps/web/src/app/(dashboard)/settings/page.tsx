@@ -18,7 +18,7 @@ import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { Toast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   getCurrentUserApi,
   getGoalsApi,
@@ -34,7 +34,7 @@ import { Reveal } from "@/components/ui/reveal";
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [toastOpen, setToastOpen] = useState(false);
+  const toast = useToast();
   const [avatarSaved, setAvatarSaved] = useState(false);
 
   const [name, setName] = useState("");
@@ -123,7 +123,7 @@ export default function SettingsPage() {
         }),
       ]);
       await loadData();
-      setToastOpen(true);
+      toast.success("Preferences saved.");
     } catch (err: any) {
       setError(err.message || "Failed to save changes. Please try again.");
     }
@@ -299,9 +299,7 @@ export default function SettingsPage() {
                   className="mt-1.5 block w-full text-sm text-text-muted file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-brand-blue-soft file:text-brand-blue-dark hover:file:bg-brand-blue/30"
                 />
                 {file && (
-                  <p className="mt-1 text-xs text-text-muted">
-                    {file.name}
-                  </p>
+                  <p className="mt-1 text-xs text-text-muted">{file.name}</p>
                 )}
               </div>
               <div className="pt-2 flex flex-wrap gap-2">
@@ -374,7 +372,9 @@ export default function SettingsPage() {
                           : "border-border bg-input text-text-muted hover:bg-section"
                       }`}
                     >
-                      {unit === "metric" ? "Metric (kg, cm, ml)" : "Imperial (lb, in, oz)"}
+                      {unit === "metric"
+                        ? "Metric (kg, cm, ml)"
+                        : "Imperial (lb, in, oz)"}
                     </button>
                   ))}
                 </div>
@@ -489,8 +489,6 @@ export default function SettingsPage() {
           </section>
         </form>
       </Reveal>
-
-      <Toast open={toastOpen} message="Preferences saved." onClose={() => setToastOpen(false)} />
     </PageContainer>
   );
 }

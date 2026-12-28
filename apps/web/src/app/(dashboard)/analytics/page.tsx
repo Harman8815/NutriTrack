@@ -23,7 +23,7 @@ import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Toast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/toast-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
@@ -62,23 +62,39 @@ export default function AnalyticsPage() {
   const [endISO, setEndISO] = useState<string>(
     searchParams.get("date") || new Date().toISOString().slice(0, 10),
   );
-  const [days, setDays] = useState<Array<{
-    iso: string;
+  const [days, setDays] = useState<
+    Array<{
+      iso: string;
+      calories: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+    }>
+  >([]);
+  const [goals, setGoals] = useState<{
     calories: number;
     protein: number;
     carbs: number;
     fat: number;
-  }>>([]);
-  const [goals, setGoals] = useState<{ calories: number; protein: number; carbs: number; fat: number }>({
-    calories: 2200, protein: 150, carbs: 250, fat: 70,
+  }>({
+    calories: 2200,
+    protein: 150,
+    carbs: 250,
+    fat: 70,
   });
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [error, setError] = useState("");
-  const [toastOpen, setToastOpen] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
-    setRange((searchParams.get("range") as "daily" | "weekly" | "monthly") ?? "weekly");
-    setEndISO(searchParams.get("date") || new Date().toISOString().slice(0, 10));
+    setRange(
+      (searchParams.get("range") as "daily" | "weekly" | "monthly") ?? "weekly",
+    );
+    setEndISO(
+      searchParams.get("date") || new Date().toISOString().slice(0, 10),
+    );
   }, [searchParams]);
 
   const load = useCallback(async () => {
@@ -180,7 +196,11 @@ export default function AnalyticsPage() {
           <p className="text-sm font-medium text-text-deep">
             {error || "Couldn't load nutrition data for this period."}
           </p>
-          <Button type="button" onClick={load} className="mt-4 inline-flex items-center gap-2">
+          <Button
+            type="button"
+            onClick={load}
+            className="mt-4 inline-flex items-center gap-2"
+          >
             <Plus size={14} className="mr-1.5" />
             Try again
           </Button>
@@ -196,18 +216,18 @@ export default function AnalyticsPage() {
         <div className="p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-            <p className="text-[11px] font-medium text-text-muted">
-              {formatRangeLabel(range, endISO)}
-            </p>
-            <h1 className="font-serif mt-1 text-3xl font-semibold tracking-tight text-text-deep sm:text-4xl">
-              {latest?.calories ?? 0} kcal
-            </h1>
-            <p className="mt-1 text-xs text-text-muted">
-              {latest ? `on ${formatDate(latest.iso)}` : "no data yet"}
-              {goals.calories > 0 && latest
-                ? ` · ${latest.calories >= goals.calories ? "over" : "under"} goal by ${Math.abs(latest.calories - goals.calories)} kcal`
-                : ""}
-            </p>
+              <p className="text-[11px] font-medium text-text-muted">
+                {formatRangeLabel(range, endISO)}
+              </p>
+              <h1 className="font-serif mt-1 text-3xl font-semibold tracking-tight text-text-deep sm:text-4xl">
+                {latest?.calories ?? 0} kcal
+              </h1>
+              <p className="mt-1 text-xs text-text-muted">
+                {latest ? `on ${formatDate(latest.iso)}` : "no data yet"}
+                {goals.calories > 0 && latest
+                  ? ` · ${latest.calories >= goals.calories ? "over" : "under"} goal by ${Math.abs(latest.calories - goals.calories)} kcal`
+                  : ""}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <Flame size={20} className="text-chart-orange" />
@@ -218,16 +238,45 @@ export default function AnalyticsPage() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "Protein", value: `${avgProtein}g`, target: `${goals.protein}g`, color: "var(--chart-teal)" },
-              { label: "Carbs", value: `${avgCarbs}g`, target: `${goals.carbs}g`, color: "var(--chart-orange)" },
-              { label: "Fat", value: `${avgFat}g`, target: `${goals.fat}g`, color: "var(--chart-purple)" },
-              { label: "Goal", value: `${goals.calories} kcal`, target: "daily", color: "var(--brand-blue)" },
+              {
+                label: "Protein",
+                value: `${avgProtein}g`,
+                target: `${goals.protein}g`,
+                color: "var(--chart-teal)",
+              },
+              {
+                label: "Carbs",
+                value: `${avgCarbs}g`,
+                target: `${goals.carbs}g`,
+                color: "var(--chart-orange)",
+              },
+              {
+                label: "Fat",
+                value: `${avgFat}g`,
+                target: `${goals.fat}g`,
+                color: "var(--chart-purple)",
+              },
+              {
+                label: "Goal",
+                value: `${goals.calories} kcal`,
+                target: "daily",
+                color: "var(--brand-blue)",
+              },
             ].map((m) => (
-              <div key={m.label} className="rounded-lg border border-border bg-input p-3">
-                <p className="text-[11px] font-medium text-text-muted">{m.label}</p>
+              <div
+                key={m.label}
+                className="rounded-lg border border-border bg-input p-3"
+              >
+                <p className="text-[11px] font-medium text-text-muted">
+                  {m.label}
+                </p>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="tabular-nums text-sm font-semibold text-text-deep">{m.value}</span>
-                  <span className="text-[10px] text-text-muted">/ {m.target}</span>
+                  <span className="tabular-nums text-sm font-semibold text-text-deep">
+                    {m.value}
+                  </span>
+                  <span className="text-[10px] text-text-muted">
+                    / {m.target}
+                  </span>
                 </div>
               </div>
             ))}
@@ -242,9 +291,15 @@ export default function AnalyticsPage() {
           <div className="absolute inset-0 -z-[5] bg-gradient-to-t from-brand-navy/90 via-brand-navy/35 to-transparent" />
           <div className="relative">
             <p className="text-xs font-medium text-white/75">Period average</p>
-            <p className="mt-1 font-serif tabular-nums text-3xl font-semibold">{avgCalories.toLocaleString()} kcal</p>
+            <p className="mt-1 font-serif tabular-nums text-3xl font-semibold">
+              {avgCalories.toLocaleString()} kcal
+            </p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-white/80">
-              {days.length} {days.length === 1 ? "day" : "days"} recorded, averaging {Math.abs(avgCalories - goals.calories).toLocaleString()} kcal {avgCalories >= goals.calories ? "above" : "below"} your daily target.
+              {days.length} {days.length === 1 ? "day" : "days"} recorded,
+              averaging{" "}
+              {Math.abs(avgCalories - goals.calories).toLocaleString()} kcal{" "}
+              {avgCalories >= goals.calories ? "above" : "below"} your daily
+              target.
             </p>
           </div>
         </div>
@@ -272,17 +327,64 @@ export default function AnalyticsPage() {
             </div>
           </div>
           {days.length === 0 ? (
-            <EmptyState icon={<Scale size={18} />} title="No calorie data" description="Log meals to see your intake trend." />
+            <EmptyState
+              icon={<Scale size={18} />}
+              title="No calorie data"
+              description="Log meals to see your intake trend."
+            />
           ) : (
             <div className="h-[240px] sm:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} />
-                  <XAxis dataKey="iso" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={40} domain={[0, maxCalories]} />
-                  <RechartsTooltip content={<ChartTooltip formatValue={(v) => `${Number(v)} kcal`} />} />
-                  <ReferenceLine y={goals.calories} stroke="var(--chart-orange)" strokeDasharray="4 4" label={{ value: "Goal", position: "insideTopRight", fontSize: 10, fill: "var(--chart-orange)" }} />
-                  <Line type="monotone" dataKey="calories" stroke="var(--chart-teal)" strokeWidth={2.5} dot={{ r: 3, fill: "var(--chart-teal)", stroke: "var(--bg-card)" }} activeDot={{ r: 5 }} />
+                <LineChart
+                  data={chartData}
+                  margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--border)"
+                    strokeOpacity={0.6}
+                  />
+                  <XAxis
+                    dataKey="iso"
+                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={40}
+                    domain={[0, maxCalories]}
+                  />
+                  <RechartsTooltip
+                    content={
+                      <ChartTooltip formatValue={(v) => `${Number(v)} kcal`} />
+                    }
+                  />
+                  <ReferenceLine
+                    y={goals.calories}
+                    stroke="var(--chart-orange)"
+                    strokeDasharray="4 4"
+                    label={{
+                      value: "Goal",
+                      position: "insideTopRight",
+                      fontSize: 10,
+                      fill: "var(--chart-orange)",
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="calories"
+                    stroke="var(--chart-teal)"
+                    strokeWidth={2.5}
+                    dot={{
+                      r: 3,
+                      fill: "var(--chart-teal)",
+                      stroke: "var(--bg-card)",
+                    }}
+                    activeDot={{ r: 5 }}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -303,12 +405,30 @@ export default function AnalyticsPage() {
             <PieChart width={260} height={260}>
               <Pie
                 data={[
-                  { name: "Protein", value: avgProtein, color: "var(--chart-teal)" },
-                  { name: "Carbs", value: avgCarbs, color: "var(--chart-orange)" },
+                  {
+                    name: "Protein",
+                    value: avgProtein,
+                    color: "var(--chart-teal)",
+                  },
+                  {
+                    name: "Carbs",
+                    value: avgCarbs,
+                    color: "var(--chart-orange)",
+                  },
                   { name: "Fat", value: avgFat, color: "var(--chart-purple)" },
                 ]}
-                cx={130} cy={130} innerRadius={70} outerRadius={110} startAngle={180} endAngle={0}
-                labelLine={false} label={{ position: "outside", fontSize: 11, fill: "var(--text-muted)" }}
+                cx={130}
+                cy={130}
+                innerRadius={70}
+                outerRadius={110}
+                startAngle={180}
+                endAngle={0}
+                labelLine={false}
+                label={{
+                  position: "outside",
+                  fontSize: 11,
+                  fill: "var(--text-muted)",
+                }}
               >
                 {MACROS.map((m) => (
                   <Cell key={m.key} fill={m.color} />
@@ -318,14 +438,29 @@ export default function AnalyticsPage() {
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {MACROS.map((m) => {
-              const val = m.key === "protein" ? avgProtein : m.key === "carbs" ? avgCarbs : avgFat;
-              const goal = m.key === "protein" ? goals.protein : m.key === "carbs" ? goals.carbs : goals.fat;
+              const val =
+                m.key === "protein"
+                  ? avgProtein
+                  : m.key === "carbs"
+                    ? avgCarbs
+                    : avgFat;
+              const goal =
+                m.key === "protein"
+                  ? goals.protein
+                  : m.key === "carbs"
+                    ? goals.carbs
+                    : goals.fat;
               const pct = goal > 0 ? Math.round((val / goal) * 100) : 0;
               return (
                 <div key={m.key} className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: m.color }} />
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: m.color }}
+                  />
                   <span className="text-[11px] text-text-muted">{m.label}</span>
-                  <span className="ml-auto tabular-nums text-xs font-semibold text-text-deep">{val}g ({pct}%)</span>
+                  <span className="ml-auto tabular-nums text-xs font-semibold text-text-deep">
+                    {val}g ({pct}%)
+                  </span>
                 </div>
               );
             })}
@@ -346,18 +481,58 @@ export default function AnalyticsPage() {
           </div>
           {days.length === 0 ? (
             <div className="h-[260px] flex items-center justify-center">
-              <EmptyState icon={<Flame size={18} />} title="No data" description="Log meals to see comparisons." />
+              <EmptyState
+                icon={<Flame size={18} />}
+                title="No data"
+                description="Log meals to see comparisons."
+              />
             </div>
           ) : (
             <div className="h-[200px] sm:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 28 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} />
-                  <XAxis dataKey="iso" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={36} domain={[0, maxCalories]} />
-                  <RechartsTooltip content={<ChartTooltip formatValue={(v) => `${Number(v)} kcal`} />} />
-                  <ReferenceLine y={goals.calories} stroke="var(--chart-orange)" strokeDasharray="4 4" label={{ value: "Goal", position: "insideTopRight", fontSize: 10, fill: "var(--chart-orange)" }} />
-                  <Bar dataKey="calories" fill="var(--chart-teal)" radius={[4, 4, 0, 0]} />
+                <BarChart
+                  data={chartData}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 28 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--border)"
+                    strokeOpacity={0.6}
+                  />
+                  <XAxis
+                    dataKey="iso"
+                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={36}
+                    domain={[0, maxCalories]}
+                  />
+                  <RechartsTooltip
+                    content={
+                      <ChartTooltip formatValue={(v) => `${Number(v)} kcal`} />
+                    }
+                  />
+                  <ReferenceLine
+                    y={goals.calories}
+                    stroke="var(--chart-orange)"
+                    strokeDasharray="4 4"
+                    label={{
+                      value: "Goal",
+                      position: "insideTopRight",
+                      fontSize: 10,
+                      fill: "var(--chart-orange)",
+                    }}
+                  />
+                  <Bar
+                    dataKey="calories"
+                    fill="var(--chart-teal)"
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -370,7 +545,10 @@ export default function AnalyticsPage() {
           <p className="text-xs text-text-muted mb-4">
             Record what you ate to keep your analytics up to date.
           </p>
-          <Link href={`/nutrition?date=${endISO}`} className="inline-flex items-center gap-2 rounded-lg border border-border bg-input px-4 py-3 text-sm font-medium text-text-deep transition-colors hover:bg-section hover:text-brand-blue-dark w-full justify-center">
+          <Link
+            href={`/nutrition?date=${endISO}`}
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-input px-4 py-3 text-sm font-medium text-text-deep transition-colors hover:bg-section hover:text-brand-blue-dark w-full justify-center"
+          >
             <Plus size={15} className="mr-1.5" />
             Log meal
           </Link>
@@ -385,8 +563,6 @@ export default function AnalyticsPage() {
           </div>
         </div>
       </div>
-
-      <Toast open={toastOpen} message="Analytics refreshed." onClose={() => setToastOpen(false)} />
     </PageContainer>
   );
 }
