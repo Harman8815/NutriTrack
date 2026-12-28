@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Leaf } from "lucide-react";
 import { loginApi } from "@/lib/api";
-import AuthShell from "@/components/auth/AuthShell";
-import AuthBranding from "@/components/auth/AuthBranding";
+import AuthBrandPanel from "@/components/auth/AuthBrandPanel";
+import AuthFormPanel from "@/components/auth/AuthFormPanel";
 import AuthField from "@/components/auth/AuthField";
 import AuthButton from "@/components/auth/AuthButton";
 import { Alert } from "@/components/ui/alert";
@@ -46,9 +46,18 @@ export default function Login() {
   };
 
   return (
-    <AuthShell
-      branding={
-        <AuthBranding
+    <main className="relative min-h-screen overflow-hidden text-text-deep">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(105deg, #0f172a 0%, #1e293b 22%, #2563eb 48%, #06b6d4 62%, #fafbfd 78%, #ffffff 100%)",
+        }}
+      />
+      <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-[44%_56%]">
+        <AuthBrandPanel
+          variant="login"
           headline="Your health, in clear numbers."
           description="Track meals, water, weight, and activity — all in one premium wellness platform."
           benefits={[
@@ -57,89 +66,83 @@ export default function Login() {
             "Daily insights that fit your life",
           ]}
         />
-      }
-      mobileBrand={
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-blue text-white">
-            <Leaf size={15} strokeWidth={2.4} />
-          </div>
-          <span className="font-serif text-lg font-semibold tracking-tight text-text-deep">
-            HealthTrack
-          </span>
-        </div>
-      }
-    >
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-serif text-2xl font-semibold tracking-tight text-text-deep">
-            Welcome back
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            Sign in to continue your health journey.
-          </p>
-        </div>
 
-        {error && (
-          <Alert variant="destructive">{error}</Alert>
-        )}
+        <AuthFormPanel
+          badge="Welcome back"
+          title="Sign in to continue"
+          subtitle="Pick up where your health journey left off."
+          mobileBrand={
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-blue text-white">
+                <Leaf size={15} strokeWidth={2.4} />
+              </div>
+              <span className="font-serif text-lg font-semibold tracking-tight text-text-deep">
+                HealthTrack
+              </span>
+            </div>
+          }
+          footer={
+            <>
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-brand-blue underline-offset-4 transition-colors hover:text-brand-blue-dark hover:underline"
+              >
+                Create your account
+              </Link>
+            </>
+          }
+        >
+          {error && <Alert variant="destructive">{error}</Alert>}
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <AuthField
-            id="login-email"
-            label="Email"
-            type="email"
-            value={email}
-            onChange={setEmail}
-            placeholder="you@example.com"
-            autoComplete="email"
-            required
-            icon={<Mail size={17} />}
-            error={
-              email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-                ? "Enter a valid email address."
-                : undefined
-            }
-          />
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <AuthField
+              id="login-email"
+              label="Email"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+              icon={<Mail size={17} />}
+              error={
+                email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+                  ? "Enter a valid email address."
+                  : undefined
+              }
+            />
 
-          <AuthField
-            id="login-password"
-            label="Password"
-            type="password"
-            value={password}
-            onChange={setPassword}
-            placeholder="Enter your password"
-            autoComplete="current-password"
-            required
-            icon={<Lock size={17} />}
-            passwordToggle
-            showPassword={showPassword}
-            onTogglePassword={() => setShowPassword((v) => !v)}
-          />
+            <AuthField
+              id="login-password"
+              label="Password"
+              type="password"
+              value={password}
+              onChange={setPassword}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+              icon={<Lock size={17} />}
+              passwordToggle
+              showPassword={showPassword}
+              onTogglePassword={() => setShowPassword((v) => !v)}
+            />
 
-          <AuthButton type="submit" loading={loading} loadingText="Signing in…">
-            Sign in
-          </AuthButton>
+            <AuthButton type="submit" loading={loading} loadingText="Signing in…">
+              Sign in
+            </AuthButton>
 
-          <button
-            type="button"
-            onClick={() => signInWith(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password)}
-            disabled={loading}
-            className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm font-semibold text-text-deep transition-colors hover:bg-section disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Signing in…" : "Sign in with default account"}
-          </button>
-        </form>
-
-        <p className="text-center text-sm text-text-muted">
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-brand-blue underline-offset-4 transition-colors hover:text-brand-blue-dark hover:underline"
-          >
-            Create your account
-          </Link>
-        </p>
+            <button
+              type="button"
+              onClick={() => signInWith(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password)}
+              disabled={loading}
+              className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm font-semibold text-text-deep transition-colors hover:bg-section disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Signing in…" : "Sign in with default account"}
+            </button>
+          </form>
+        </AuthFormPanel>
       </div>
-    </AuthShell>
+    </main>
   );
 }

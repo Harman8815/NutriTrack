@@ -92,16 +92,8 @@ export default function AuthBrandPanel({
   const isRegister = variant === "register";
 
   return (
-    <div
-      ref={rootRef}
-      className="relative hidden min-h-screen flex-col overflow-hidden lg:flex "
-      style={{
-        background: isRegister
-          ? "linear-gradient(135deg, #0f172a 0%, #1e293b 35%, #2563eb 100%)"
-          : "linear-gradient(135deg, #1e293b 0%, #2563eb 50%, #06b6d4 100%)",
-      }}
-    >
-      {/* Decorative orbs */}
+    <div ref={rootRef} className="relative hidden min-h-screen flex-col overflow-hidden lg:flex">
+      {/* Ambient orbs */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-cyan-400/20 blur-3xl brand-orb"
@@ -136,27 +128,6 @@ export default function AuthBrandPanel({
         <circle cx="200" cy="200" r="130" stroke="white" strokeOpacity="0.1" strokeWidth="1" strokeDasharray="4 6" />
       </svg>
 
-      {/* Multi-layer fade-out boundary into the form panel */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 h-full"
-        style={{ width: "14rem" }}
-      >
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(to right, rgba(6,182,212,0) 0%, rgba(6,182,212,0.25) 15%, rgba(59,130,246,0.35) 40%, rgba(250,251,253,0.6) 70%, #fafbfd 100%)",
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 80% 120% at 20% 50%, rgba(6,182,212,0.2) 0%, transparent 60%)",
-          }}
-        />
-      </div>
       {/* Ambient orb bleeding across boundary */}
       <div
         aria-hidden="true"

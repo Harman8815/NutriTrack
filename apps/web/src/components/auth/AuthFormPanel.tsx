@@ -45,7 +45,7 @@ export default function AuthFormPanel({
   }, []);
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#fafbfd]">
+    <div className="relative flex min-h-screen flex-col overflow-hidden">
       {/* Ambient blue lighting bleeding in from the brand panel */}
       <div
         aria-hidden="true"
