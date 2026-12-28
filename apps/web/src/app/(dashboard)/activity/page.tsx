@@ -1,13 +1,6 @@
 "use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Activity,
-  Clock,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Activity, Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -21,12 +14,9 @@ import {
 } from "recharts";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Toast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/toast-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CircularProgress } from "@/components/ui/progress";
 import { Field } from "@/components/ui/input";
@@ -38,23 +28,19 @@ import {
 } from "@/lib/api";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
-
 const ACTIVITY_GOAL_MINUTES = 60;
 const TODAY = new Date().toISOString().slice(0, 10);
-
 interface ActivityRecord {
   id: string;
   date: string;
   minutes: number;
 }
-
 const QUICK_DURATIONS = [
   { minutes: 15, label: "Quick" },
   { minutes: 30, label: "Half hour" },
   { minutes: 45, label: "Long" },
   { minutes: 60, label: "Full hour" },
 ];
-
 function formatDisplayDate(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString("en-US", {
     month: "short",
@@ -62,18 +48,20 @@ function formatDisplayDate(isoDate: string): string {
     year: "numeric",
   });
 }
-
 export default function ActivityPage() {
   const [records, setRecords] = useState<ActivityRecord[]>([]);
-  const [daily, setDaily] = useState<Array<{ day: string; minutes: number }>>([]);
-  const [toastOpen, setToastOpen] = useState(false);
+  const [daily, setDaily] = useState<Array<{ day: string; minutes: number }>>(
+    [],
+  );
+  const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [newMinutes, setNewMinutes] = useState("");
   const [editing, setEditing] = useState<ActivityRecord | null>(null);
   const [editMinutes, setEditMinutes] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState<ActivityRecord | null>(null);
-
+  const [confirmDelete, setConfirmDelete] = useState<ActivityRecord | null>(
+    null,
+  );
   const loadActivities = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -88,33 +76,29 @@ export default function ActivityPage() {
             d.setDate(d.getDate() - i);
             const iso = d.toISOString().slice(0, 10);
             promises.push(
-              listMetricsApi({ type: "activity", date: iso, page_size: "100" }).then(
-                (res) => {
-                  const sum = res.results.reduce((s, r) => s + r.value, 0);
-                  days.push({
-                    day: new Date(iso).toLocaleDateString("en-US", {
-                      weekday: "short",
-                      day: "numeric",
-                    }),
-                    minutes: sum,
-                  });
-                },
-              ),
+              listMetricsApi({
+                type: "activity",
+                date: iso,
+                page_size: "100",
+              }).then((res) => {
+                const sum = res.results.reduce((s, r) => s + r.value, 0);
+                days.push({
+                  day: new Date(iso).toLocaleDateString("en-US", {
+                    weekday: "short",
+                    day: "numeric",
+                  }),
+                  minutes: sum,
+                });
+              }),
             );
           }
           await Promise.all(promises);
           return days;
         })(),
       ]);
-
       const mapped: ActivityRecord[] = todayData.results
-        .map((m) => ({
-          id: m.id,
-          date: m.date,
-          minutes: Math.round(m.value),
-        }))
+        .map((m) => ({ id: m.id, date: m.date, minutes: Math.round(m.value) }))
         .sort((a, b) => b.date.localeCompare(a.date));
-
       setRecords(mapped);
       setDaily(weeklyData);
     } catch (err: any) {
@@ -125,18 +109,18 @@ export default function ActivityPage() {
       setLoading(false);
     }
   }, []);
-
   useEffect(() => {
     loadActivities();
   }, [loadActivities]);
-
   const totalMinutes = useMemo(
     () => records.reduce((sum, r) => sum + r.minutes, 0),
     [records],
   );
-  const goalPct = Math.min(100, Math.round((totalMinutes / ACTIVITY_GOAL_MINUTES) * 100));
+  const goalPct = Math.min(
+    100,
+    Math.round((totalMinutes / ACTIVITY_GOAL_MINUTES) * 100),
+  );
   const remainingGoal = Math.max(0, ACTIVITY_GOAL_MINUTES - totalMinutes);
-
   const dailyWithTrend = useMemo(() => {
     const windowSize = 3;
     return daily.map((d, i) => {
@@ -145,7 +129,6 @@ export default function ActivityPage() {
       return { ...d, trend: Number(avg.toFixed(0)) };
     });
   }, [daily]);
-
   const weekTotal = useMemo(
     () => daily.reduce((sum, d) => sum + d.minutes, 0),
     [daily],
@@ -162,12 +145,10 @@ export default function ActivityPage() {
     () => daily.filter((d) => d.minutes > 0).length,
     [daily],
   );
-
   const handleAddActivity = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseFloat(newMinutes);
     if (Number.isNaN(parsed) || parsed <= 0) return;
-
     setError("");
     try {
       await createMetricApi({
@@ -178,78 +159,79 @@ export default function ActivityPage() {
       });
       setNewMinutes("");
       await loadActivities();
-      setToastOpen(true);
+      toast.success("Activity updated.");
     } catch (err: any) {
       setError(err.message || "Failed to log activity.");
     }
   };
-
   const handleEditActivity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
     const parsed = parseFloat(editMinutes);
     if (Number.isNaN(parsed) || parsed <= 0) return;
-
     setError("");
     try {
-      await updateMetricApi(editing.id, {
-        value: parsed,
-        date: editing.date,
-      });
+      await updateMetricApi(editing.id, { value: parsed, date: editing.date });
       setEditing(null);
       await loadActivities();
-      setToastOpen(true);
+      toast.success("Activity updated.");
     } catch (err: any) {
       setError(err.message || "Failed to update activity.");
     }
   };
-
   const handleDeleteActivity = async () => {
     if (!confirmDelete) return;
     try {
       await deleteMetricApi(confirmDelete.id);
       setConfirmDelete(null);
       await loadActivities();
-      setToastOpen(true);
+      toast.success("Activity updated.");
     } catch (err: any) {
       setError(err.message || "Failed to delete activity record.");
     }
   };
-
   if (loading) {
     return (
       <PageContainer>
+        {" "}
         <div className="space-y-4">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+          {" "}
+          <Skeleton className="h-8 w-40" />{" "}
+          <Skeleton className="h-64 w-full" />{" "}
+        </div>{" "}
       </PageContainer>
     );
   }
-
   return (
     <PageContainer>
+      {" "}
       {error && (
         <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
-          {error}
+          {" "}
+          {error}{" "}
         </div>
-      )}
-
+      )}{" "}
       <div className="grid gap-4 lg:grid-cols-12">
-        {/* Hero: goal progress + entry */}
+        {" "}
+        {/* Hero: goal progress + entry */}{" "}
         <div className="lg:col-span-5 card-style overflow-hidden p-5 flex flex-col items-center">
+          {" "}
           <div className="relative -mx-5 -mt-5 mb-5 h-32 w-[calc(100%+2.5rem)] overflow-hidden bg-brand-navy">
+            {" "}
             <ContextPhoto
               src="https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=1000&auto=format&fit=crop&q=80"
               alt="A runner moving along an outdoor path"
               className="absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/75 to-brand-navy/10" />
+            />{" "}
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/75 to-brand-navy/10" />{" "}
             <div className="absolute bottom-4 left-5 text-white">
-              <p className="text-sm font-semibold">Movement adds up</p>
-              <p className="mt-1 text-xs text-white/75">One session at a time</p>
-            </div>
-          </div>
+              {" "}
+              <p className="text-sm font-semibold">Movement adds up</p>{" "}
+              <p className="mt-1 text-xs text-white/75">
+                One session at a time
+              </p>{" "}
+            </div>{" "}
+          </div>{" "}
           <CircularProgress
             value={totalMinutes}
             max={ACTIVITY_GOAL_MINUTES}
@@ -259,25 +241,29 @@ export default function ActivityPage() {
             sublabel={`of ${ACTIVITY_GOAL_MINUTES} min goal`}
             trackColor="var(--bg-section)"
             strokeColor="var(--chart-purple)"
-          />
-
+          />{" "}
           <div className="mt-4 text-center">
+            {" "}
             <p className="text-sm text-text-muted">
+              {" "}
               {remainingGoal > 0
                 ? `${remainingGoal} min to reach today's goal`
-                : "Goal reached. Well done."}
-            </p>
+                : "Goal reached. Well done."}{" "}
+            </p>{" "}
             <p className="text-xs text-text-muted">
-              {goalPct}% of daily goal · {records.length} log
-              {records.length === 1 ? "" : "s"} today
-            </p>
-          </div>
-
+              {" "}
+              {goalPct}% of daily goal · {records.length} log{" "}
+              {records.length === 1 ? "" : "s"} today{" "}
+            </p>{" "}
+          </div>{" "}
           <div className="mt-4 w-full">
+            {" "}
             <p className="mb-2 text-xs font-medium text-text-deep">
-              Quick log duration
-            </p>
+              {" "}
+              Quick log duration{" "}
+            </p>{" "}
             <div className="flex flex-wrap gap-2">
+              {" "}
               {QUICK_DURATIONS.map((q) => (
                 <button
                   key={q.minutes}
@@ -285,14 +271,15 @@ export default function ActivityPage() {
                   onClick={() => setNewMinutes(String(q.minutes))}
                   className="flex items-center gap-2 rounded-xl border border-border bg-input px-3 py-2 text-sm font-medium text-text-deep transition-colors hover:bg-chart-purple-soft hover:border-chart-purple"
                 >
-                  <Clock size={14} className="text-text-muted" />
-                  {q.label}
+                  {" "}
+                  <Clock size={14} className="text-text-muted" /> {q.label}{" "}
                 </button>
-              ))}
-            </div>
-
+              ))}{" "}
+            </div>{" "}
             <form onSubmit={handleAddActivity} className="mt-3 flex gap-2">
+              {" "}
               <div className="flex-1">
+                {" "}
                 <Field
                   label="Minutes"
                   type="number"
@@ -302,29 +289,32 @@ export default function ActivityPage() {
                   value={newMinutes}
                   onChange={(e) => setNewMinutes(e.target.value)}
                   placeholder="e.g. 30"
-                />
-              </div>
+                />{" "}
+              </div>{" "}
               <Button type="submit" size="lg" className="self-end">
-                <Plus size={15} className="mr-1.5" />
-                Log
-              </Button>
-            </form>
-          </div>
-        </div>
-
+                {" "}
+                <Plus size={15} className="mr-1.5" /> Log{" "}
+              </Button>{" "}
+            </form>{" "}
+          </div>{" "}
+        </div>{" "}
         <div className="lg:col-span-7 flex flex-col gap-4">
-          {/* Weekly trend */}
+          {" "}
+          {/* Weekly trend */}{" "}
           <div className="card-style p-5 flex-1">
+            {" "}
             <div className="flex items-start justify-between">
+              {" "}
               <div>
-                <CardTitle>Activity trend</CardTitle>
+                {" "}
+                <CardTitle>Activity trend</CardTitle>{" "}
                 <CardDescription>
-                  Daily totals for the last 7 days.
-                </CardDescription>
-              </div>
-              <Activity size={18} className="text-chart-purple" />
-            </div>
-
+                  {" "}
+                  Daily totals for the last 7 days.{" "}
+                </CardDescription>{" "}
+              </div>{" "}
+              <Activity size={18} className="text-chart-purple" />{" "}
+            </div>{" "}
             {daily.length === 0 ? (
               <EmptyState
                 icon={<Activity size={20} />}
@@ -333,35 +323,38 @@ export default function ActivityPage() {
               />
             ) : (
               <div className="mt-4 h-44">
+                {" "}
                 <ResponsiveContainer width="100%" height="100%">
+                  {" "}
                   <BarChart
                     data={dailyWithTrend}
                     margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                   >
+                    {" "}
                     <CartesianGrid
                       strokeDasharray="3 3"
                       stroke="var(--border)"
                       strokeOpacity={0.6}
-                    />
+                    />{" "}
                     <XAxis
                       dataKey="day"
                       tick={{ fontSize: 11, fill: "var(--text-muted)" }}
                       axisLine={false}
                       tickLine={false}
-                    />
+                    />{" "}
                     <YAxis
                       tick={{ fontSize: 11, fill: "var(--text-muted)" }}
                       axisLine={false}
                       tickLine={false}
                       width={40}
-                    />
+                    />{" "}
                     <RechartsTooltip
                       content={
                         <ChartTooltip
                           formatValue={(v) => `${Number(v).toFixed(0)} min`}
                         />
                       }
-                    />
+                    />{" "}
                     <ReferenceLine
                       y={ACTIVITY_GOAL_MINUTES}
                       stroke="var(--chart-orange)"
@@ -372,12 +365,12 @@ export default function ActivityPage() {
                         fontSize: 10,
                         fill: "var(--chart-orange)",
                       }}
-                    />
+                    />{" "}
                     <Bar
                       dataKey="minutes"
                       fill="var(--chart-purple)"
                       radius={[4, 4, 0, 0]}
-                    />
+                    />{" "}
                     <Line
                       type="monotone"
                       dataKey="trend"
@@ -386,27 +379,30 @@ export default function ActivityPage() {
                       strokeDasharray="6 4"
                       dot={false}
                       activeDot={{ r: 4 }}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                    />{" "}
+                  </BarChart>{" "}
+                </ResponsiveContainer>{" "}
               </div>
-            )}
-          </div>
-
-          {/* Today's log */}
+            )}{" "}
+          </div>{" "}
+          {/* Today's log */}{" "}
           <div className="card-style p-5">
+            {" "}
             <div className="flex items-start justify-between">
+              {" "}
               <div>
-                <CardTitle>Today&apos;s log</CardTitle>
+                {" "}
+                <CardTitle>Today&apos;s log</CardTitle>{" "}
                 <CardDescription>
-                  Activity sessions today, newest first.
-                </CardDescription>
-              </div>
+                  {" "}
+                  Activity sessions today, newest first.{" "}
+                </CardDescription>{" "}
+              </div>{" "}
               <span className="inline-flex items-center rounded-full border border-border bg-section px-2.5 py-0.5 text-[11px] font-semibold text-text-muted">
-                {records.length} entries
-              </span>
-            </div>
-
+                {" "}
+                {records.length} entries{" "}
+              </span>{" "}
+            </div>{" "}
             {records.length === 0 ? (
               <EmptyState
                 icon={<Activity size={20} />}
@@ -415,18 +411,23 @@ export default function ActivityPage() {
               />
             ) : (
               <div className="mt-3 divide-y divide-border-soft">
+                {" "}
                 {records.map((rec) => (
                   <div
                     key={rec.id}
                     className="flex items-center justify-between gap-3 py-2.5"
                   >
+                    {" "}
                     <span className="text-sm text-text-muted tabular-nums">
-                      {formatDisplayDate(rec.date)}
-                    </span>
+                      {" "}
+                      {formatDisplayDate(rec.date)}{" "}
+                    </span>{" "}
                     <span className="tabular-nums font-semibold text-text-deep">
-                      {rec.minutes} min
-                    </span>
+                      {" "}
+                      {rec.minutes} min{" "}
+                    </span>{" "}
                     <div className="flex items-center gap-1.5">
+                      {" "}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -436,8 +437,9 @@ export default function ActivityPage() {
                           setEditMinutes(String(rec.minutes));
                         }}
                       >
-                        <Pencil size={15} />
-                      </Button>
+                        {" "}
+                        <Pencil size={15} />{" "}
+                      </Button>{" "}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -445,21 +447,26 @@ export default function ActivityPage() {
                         onClick={() => setConfirmDelete(rec)}
                         className="hover:bg-error-soft hover:text-error"
                       >
-                        <Trash2 size={15} />
-                      </Button>
-                    </div>
+                        {" "}
+                        <Trash2 size={15} />{" "}
+                      </Button>{" "}
+                    </div>{" "}
                   </div>
-                ))}
+                ))}{" "}
               </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Weekly metrics strip */}
+            )}{" "}
+          </div>{" "}
+        </div>{" "}
+      </div>{" "}
+      {/* Weekly metrics strip */}{" "}
       <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+        {" "}
         {[
-          { label: "This week", value: `${weekTotal} min`, note: "7-day total" },
+          {
+            label: "This week",
+            value: `${weekTotal} min`,
+            note: "7-day total",
+          },
           { label: "Daily average", value: `${weekAvg} min`, note: "per day" },
           {
             label: "Best day",
@@ -473,88 +480,110 @@ export default function ActivityPage() {
           },
         ].map((item) => (
           <div key={item.label} className="bg-card px-4 py-3">
+            {" "}
             <p className="text-[11px] font-medium text-text-muted">
-              {item.label}
-            </p>
+              {" "}
+              {item.label}{" "}
+            </p>{" "}
             <p className="mt-1 font-serif tabular-nums text-lg font-semibold tracking-tight text-text-deep">
-              {item.value}
-            </p>
-            <p className="text-[11px] text-text-muted">{item.note}</p>
+              {" "}
+              {item.value}{" "}
+            </p>{" "}
+            <p className="text-[11px] text-text-muted">{item.note}</p>{" "}
           </div>
-        ))}
-      </div>
-
-      <Toast
-        open={toastOpen}
-        message="Activity updated."
-        onClose={() => setToastOpen(false)}
-      />
-
+        ))}{" "}
+      </div>{" "}
       {editing && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center"
           role="dialog"
           aria-modal="true"
         >
+          {" "}
           <div
             className="fixed inset-0 z-[99] bg-black/40"
             onClick={() => setEditing(null)}
-          />
+          />{" "}
           <div className="relative z-[100] w-full max-w-sm mx-4 rounded-xl border border-border bg-card p-6 shadow-lg">
+            {" "}
             <h2 className="text-lg font-semibold tracking-tight text-text-deep">
-              Edit activity
-            </h2>
+              {" "}
+              Edit activity{" "}
+            </h2>{" "}
             <p className="mt-1 text-xs text-text-muted">
-              Update the duration for {formatDisplayDate(editing.date)}.
-            </p>
+              {" "}
+              Update the duration for {formatDisplayDate(editing.date)}.{" "}
+            </p>{" "}
             <form onSubmit={handleEditActivity} className="mt-4 space-y-3">
+              {" "}
               <Field
                 label="Minutes"
                 type="number"
                 step="1"
                 value={editMinutes}
                 onChange={(e) => setEditMinutes(e.target.value)}
-              />
+              />{" "}
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit">Save</Button>
-              </div>
-            </form>
-          </div>
+                {" "}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditing(null)}
+                >
+                  {" "}
+                  Cancel{" "}
+                </Button>{" "}
+                <Button type="submit">Save</Button>{" "}
+              </div>{" "}
+            </form>{" "}
+          </div>{" "}
         </div>
-      )}
-
+      )}{" "}
       {confirmDelete && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center"
           role="dialog"
           aria-modal="true"
         >
+          {" "}
           <div
             className="fixed inset-0 z-[99] bg-black/40"
             onClick={() => setConfirmDelete(null)}
-          />
+          />{" "}
           <div className="relative z-[100] w-full max-w-sm mx-4 rounded-xl border border-border bg-card p-6 shadow-lg">
+            {" "}
             <h2 className="text-lg font-semibold tracking-tight text-text-deep">
-              Delete activity record
-            </h2>
+              {" "}
+              Delete activity record{" "}
+            </h2>{" "}
             <p className="mt-1 text-sm text-text-body">
+              {" "}
               Remove the {confirmDelete.minutes} min entry dated{" "}
-              {formatDisplayDate(confirmDelete.date)}? This cannot be undone.
-            </p>
+              {formatDisplayDate(confirmDelete.date)}? This cannot be
+              undone.{" "}
+            </p>{" "}
             <div className="mt-4 flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setConfirmDelete(null)}>
-                Cancel
-              </Button>
-              <Button type="button" variant="destructive" onClick={handleDeleteActivity}>
-                Delete
-              </Button>
-            </div>
-          </div>
+              {" "}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmDelete(null)}
+              >
+                {" "}
+                Cancel{" "}
+              </Button>{" "}
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleDeleteActivity}
+              >
+                {" "}
+                Delete{" "}
+              </Button>{" "}
+            </div>{" "}
+          </div>{" "}
         </div>
-      )}
+      )}{" "}
     </PageContainer>
   );
 }
