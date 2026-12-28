@@ -214,16 +214,18 @@ export default function ActivityPage() {
       <div className="grid gap-4 lg:grid-cols-12">
         
         {/* Hero: goal progress + entry */}
-        <div className="lg:col-span-5 card-style overflow-hidden p-5 flex flex-col items-center">
+        <div className="lg:col-span-5 card-style overflow-hidden p-5 flex flex-col items-center relative">
           
-          <div className="relative -mx-5 -mt-5 mb-5 h-32 w-[calc(100%+2.5rem)] overflow-hidden bg-brand-navy">
-            
+          <div className="absolute inset-0 z-0">
             <ContextPhoto
               src="https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=1000&auto=format&fit=crop&q=80"
               alt="A runner moving along an outdoor path"
               className="absolute inset-0 h-full w-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/75 to-brand-navy/10" />
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/70 to-brand-navy/40" />
+          </div>
+
+          <div className="relative z-10 flex flex-col items-center pt-16 pb-5 px-5 w-full">
             <div className="absolute bottom-4 left-5 text-white">
               
               <p className="text-sm font-semibold">Movement adds up</p>
@@ -231,8 +233,7 @@ export default function ActivityPage() {
                 One session at a time
               </p>
             </div>
-          </div>
-          <CircularProgress
+            <CircularProgress
             value={totalMinutes}
             max={ACTIVITY_GOAL_MINUTES}
             size={200}
@@ -298,6 +299,7 @@ export default function ActivityPage() {
             </form>
           </div>
         </div>
+      </div>
         <div className="lg:col-span-7 flex flex-col gap-4">
           
           {/* Weekly trend */}
