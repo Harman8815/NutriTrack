@@ -139,7 +139,11 @@ export default function AuthBrandPanel({
       {/* Soft fade-out boundary into the form panel */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 h-full w-40 bg-gradient-to-r from-transparent via-brand-blue/20 to-[#fafbfd]"
+        className="pointer-events-none absolute right-0 top-0 h-full w-56"
+        style={{
+          background:
+            "linear-gradient(to right, rgba(6,182,212,0) 0%, rgba(6,182,212,0.35) 20%, rgba(96,165,250,0.55) 50%, #fafbfd 100%)",
+        }}
       />
         <div className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-brand-blue-dark shadow-lg shadow-blue-900/20">
