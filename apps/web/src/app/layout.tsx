@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { ToastProvider } from "@/components/ui/toast-provider";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -43,7 +44,7 @@ export default function RootLayout({
               "try{var t=localStorage.getItem('health-theme');if(t){document.documentElement.setAttribute('data-theme',t)}}catch(e){}",
           }}
         />
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );
