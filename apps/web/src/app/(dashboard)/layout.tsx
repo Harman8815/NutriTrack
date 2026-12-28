@@ -83,7 +83,7 @@ export default function DashboardLayout({
             {children}
           </main>
 
-          <Footer />
+          {/* <Footer /> */}
         </div>
       </div>
     </ThemeProvider>

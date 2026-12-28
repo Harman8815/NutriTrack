@@ -44,19 +44,41 @@ export default function Register() {
 
   return (
     <main className="relative min-h-screen overflow-hidden text-text-deep">
+
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
         style={{
           background: `
-            radial-gradient(120% 80% at 0% 50%, var(--auth-navy) 0%, transparent 55%),
-            radial-gradient(90% 70% at 35% 40%, var(--auth-blue) 0%, transparent 60%),
-            radial-gradient(70% 60% at 60% 50%, var(--auth-cyan) 0%, transparent 65%),
-            linear-gradient(105deg, var(--auth-navy) 0%, var(--auth-blue) 38%, var(--auth-cyan) 58%, var(--auth-pale) 78%, var(--auth-surface) 100%)
-          `,
-          backgroundBlendMode: "screen, screen, screen, normal",
+      radial-gradient(
+        ellipse 75% 90% at 5% 45%,
+        color-mix(in srgb, var(--auth-navy) 85%, transparent) 0%,
+        transparent 75%
+      ),
+      radial-gradient(
+        ellipse 65% 85% at 38% 35%,
+        color-mix(in srgb, var(--auth-blue) 65%, transparent) 0%,
+        transparent 80%
+      ),
+      radial-gradient(
+        ellipse 55% 65% at 68% 55%,
+        color-mix(in srgb, var(--auth-cyan) 22%, transparent) 0%,
+        transparent 85%
+      ),
+      linear-gradient(
+        112deg,
+        var(--auth-navy) 0%,
+        var(--auth-blue) 40%,
+        #277fcf 57%,
+        #9bdde5 75%,
+        var(--auth-pale) 88%,
+        var(--auth-surface) 100%
+      )
+    `,
+          backgroundBlendMode: "normal",
         }}
       />
+
       <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-[44%_56%]">
         <AuthBrandPanel
           variant="register"

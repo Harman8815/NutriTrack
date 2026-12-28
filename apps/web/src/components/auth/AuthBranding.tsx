@@ -14,7 +14,7 @@ export default function AuthBranding({
   benefits,
 }: AuthBrandingProps) {
   return (
-    <div className="relative hidden min-h-screen w-[42%] flex-col overflow-hidden bg-gradient-to-br from-brand-blue-dark via-brand-blue to-chart-cyan p-10 text-white lg:flex xl:p-14">
+    <div className="relative hidden min-h-screen flex-col overflow-hidden bg-gradient-to-br from-brand-blue-dark via-brand-blue to-chart-cyan p-10 text-white lg:flex xl:p-14">
       <BrandPattern />
 
       <div className="relative z-10 flex items-center gap-2.5">

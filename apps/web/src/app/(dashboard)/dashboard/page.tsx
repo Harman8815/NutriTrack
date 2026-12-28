@@ -207,34 +207,7 @@ export default function DashboardPage() {
               <Activity size={14} />
               Your health, at a glance
             </Badge>
-            <div className="flex items-center gap-1 rounded-lg border border-border/80 bg-card/85 p-1 shadow-sm backdrop-blur">
-              <button
-                type="button"
-                onClick={prevDay}
-                disabled={today >= TODAY}
-                aria-label="Previous day"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-section hover:text-text-deep disabled:pointer-events-none disabled:opacity-40"
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <Field
-                label="Date"
-                type="date"
-                max={TODAY}
-                value={today}
-                onChange={(event) => setToday(event.target.value)}
-                className="w-28 border-none bg-transparent px-1 py-0 text-xs font-medium text-text-deep focus:ring-0"
-              />
-              <button
-                type="button"
-                onClick={nextDay}
-                disabled={today >= TODAY}
-                aria-label="Next day"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-section hover:text-text-deep disabled:pointer-events-none disabled:opacity-40"
-              >
-                <ChevronRight size={15} />
-              </button>
-            </div>
+           
           </div>
 
           <div className="max-w-[35rem] py-4">

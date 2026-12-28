@@ -47,14 +47,7 @@ export default function AuthFormPanel({
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden">
       {/* Subtle ambient orbs */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-cyan-400/6 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-8 bottom-1/4 h-56 w-56 rounded-full bg-blue-400/5 blur-3xl"
-      />
+      
       <div className="flex items-center justify-center px-5 pt-7 pb-1 lg:hidden">
         {mobileBrand ?? (
           <div className="flex items-center gap-2.5">
@@ -80,7 +73,7 @@ export default function AuthFormPanel({
           <h1 className="auth-form-block font-serif text-3xl font-semibold tracking-tight text-text-deep sm:text-[2.25rem]">
             {title}
           </h1>
-          <p className="auth-form-block mt-2 text-sm leading-relaxed text-text-muted">
+          <p className="auth-form-block mt-2 text-sm leading-relaxed text-text-deep">
             {subtitle}
           </p>
 

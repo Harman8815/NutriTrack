@@ -100,10 +100,6 @@ export default function AuthBrandPanel({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 bottom-0 h-[24rem] w-[24rem] rounded-full bg-blue-300/15 blur-3xl brand-orb"
-      />
-      <div
-        aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/3 h-[20rem] w-[20rem] -translate-x-1/2 rounded-full bg-white/5 blur-3xl"
       />
 
@@ -129,11 +125,8 @@ export default function AuthBrandPanel({
       </svg>
 
       {/* Ambient orb bleeding across boundary */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-cyan-400/10 blur-3xl"
-      />
-        <div className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14">
+     
+      <div className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-brand-blue-dark shadow-lg shadow-blue-900/20">
           <Leaf size={17} strokeWidth={2.4} />
         </div>
@@ -143,7 +136,7 @@ export default function AuthBrandPanel({
       </div>
 
       {/* Headline + description */}
-      <div className="relative z-10 my-auto max-w-xl ml-18 xl:ml-32">
+      <div className="relative z-10 my-auto max-w-xl ml-5 xl:ml-8">
         <h1 className="brand-headline font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-white xl:text-[3.4rem]">
           {headline}
         </h1>
@@ -187,9 +180,9 @@ export default function AuthBrandPanel({
           ) : (
             <>
               <div className="col-span-2 flex items-center justify-center rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md">
-                <ProgressRing value={72} label="72%" sublabel="Daily goal" color="#ffffff" />
+                <ProgressRing value={84} label="84%" sublabel="Daily goal" size={120} color="#ffffff" />
                 <div className="ml-5 space-y-1 text-white/85">
-                  <p className="text-xs font-medium uppercase tracking-wider opacity-75">
+                  <p className="text-lg pb-2 font-medium uppercase tracking-wider opacity-75">
                     Today&apos;s progress
                   </p>
                   <p className="text-sm leading-relaxed">
