@@ -48,8 +48,13 @@ export default function Register() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
-            "linear-gradient(105deg, #0f172a 0%, #1e293b 22%, #2563eb 48%, #06b6d4 62%, #fafbfd 78%, #ffffff 100%)",
+          background: `
+            radial-gradient(120% 80% at 0% 50%, var(--auth-navy) 0%, transparent 55%),
+            radial-gradient(90% 70% at 35% 40%, var(--auth-blue) 0%, transparent 60%),
+            radial-gradient(70% 60% at 60% 50%, var(--auth-cyan) 0%, transparent 65%),
+            linear-gradient(105deg, var(--auth-navy) 0%, var(--auth-blue) 38%, var(--auth-cyan) 58%, var(--auth-pale) 78%, var(--auth-surface) 100%)
+          `,
+          backgroundBlendMode: "screen, screen, screen, normal",
         }}
       />
       <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-[44%_56%]">

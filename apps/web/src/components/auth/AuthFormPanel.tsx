@@ -46,22 +46,14 @@ export default function AuthFormPanel({
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden">
-      {/* Ambient blue lighting bleeding in from the brand panel */}
+      {/* Subtle ambient orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-0 h-full w-48"
-        style={{
-          background:
-            "linear-gradient(to right, rgba(6,182,212,0.12) 0%, rgba(59,130,246,0.08) 40%, transparent 100%)",
-        }}
+        className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-cyan-400/6 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-12 top-1/3 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-8 bottom-1/4 h-56 w-56 rounded-full bg-blue-400/8 blur-3xl"
+        className="pointer-events-none absolute -left-8 bottom-1/4 h-56 w-56 rounded-full bg-blue-400/5 blur-3xl"
       />
       <div className="flex items-center justify-center px-5 pt-7 pb-1 lg:hidden">
         {mobileBrand ?? (

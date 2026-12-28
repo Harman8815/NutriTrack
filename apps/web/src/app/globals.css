@@ -62,6 +62,13 @@
     sans-serif;
   --font-mono:
     var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* ---------- Auth background palette ---------- */
+  --auth-navy: #0f172a;
+  --auth-blue: #1e40af;
+  --auth-cyan: #0e7490;
+  --auth-pale: #e0f2fe;
+  --auth-surface: #fafbfd;
 }
 
 [data-theme="dark"] {

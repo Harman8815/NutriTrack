@@ -96,7 +96,7 @@ export default function AuthBrandPanel({
       {/* Ambient orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-cyan-400/20 blur-3xl brand-orb"
+        className="pointer-events-none absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-cyan-400/10 blur-3xl brand-orb"
       />
       <div
         aria-hidden="true"
@@ -131,7 +131,7 @@ export default function AuthBrandPanel({
       {/* Ambient orb bleeding across boundary */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-cyan-400/20 blur-3xl"
+        className="pointer-events-none absolute -right-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-cyan-400/10 blur-3xl"
       />
         <div className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-brand-blue-dark shadow-lg shadow-blue-900/20">
