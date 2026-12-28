@@ -42,9 +42,7 @@ export default function DashboardLayout({
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 text-text-deep">
         <div className="relative flex h-24 w-24 items-center justify-center">
-          <span
-            className="absolute inset-0 animate-ping rounded-full bg-brand-blue/20"
-          />
+          <span className="absolute inset-0 animate-ping rounded-full bg-brand-blue/20" />
           <span className="relative text-5xl animate-bounce">🥗</span>
         </div>
         <p className="text-sm font-medium text-text-muted">
@@ -80,7 +78,7 @@ export default function DashboardLayout({
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full flex-1 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 bg-section"
+            className="mx-auto w-full flex-1 bg-section py-4 lg:py-6"
           >
             {children}
           </main>
