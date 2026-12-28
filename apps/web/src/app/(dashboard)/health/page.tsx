@@ -37,6 +37,7 @@ import {
 } from "@/lib/api";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
+import { Activity } from "lucide-react";
 interface WeightRecord {
   id: string;
   date: string;
@@ -47,7 +48,7 @@ const PERIODS = [
   { value: "30d", label: "Last 30 days" },
   { value: "90d", label: "Last 90 days" },
 ] as const;
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 7;
 const BMI_CATEGORIES = [
   { max: 18.5, label: "Underweight" },
   { max: 25, label: "Healthy" },
@@ -200,6 +201,23 @@ export default function HealthPage() {
       return { ...d, trend: Number(avg.toFixed(1)) };
     });
   }, [chartData]);
+  const weightDomain = useMemo(() => {
+    const values = trendData.flatMap((d) => [
+      d.weight,
+      d.trend,
+      ...(targetWeight != null ? [targetWeight] : []),
+    ]);
+    if (values.length === 0) return ["auto", "auto"] as [string, string];
+
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min;
+    const padding = Math.max(1, range * 0.12);
+    return [
+      Math.floor((min - padding) * 2) / 2,
+      Math.ceil((max + padding) * 2) / 2,
+    ] as [number, number];
+  }, [trendData, targetWeight]);
   const bmi = useMemo(() => {
     if (latest == null || !heightCm) return null;
     const heightM = heightCm / 100;
@@ -222,346 +240,173 @@ export default function HealthPage() {
   if (loading) {
     return (
       <PageContainer>
-        {" "}
+
         <div className="space-y-4">
-          {" "}
-          <Skeleton className="h-8 w-40" />{" "}
-          <Skeleton className="h-64 w-full" />{" "}
-        </div>{" "}
+
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-64 w-full" />
+        </div>
       </PageContainer>
     );
   }
   return (
     <PageContainer>
-      {" "}
+
       {error && (
         <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
-          {" "}
-          {error}{" "}
+
+          {error}
         </div>
-      )}{" "}
-      {/* Row 1: weight history graph | weight history list (1x2) */}{" "}
-      <div className="grid gap-4 md:grid-cols-2 flex-1 min-h-0">
-        {" "}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          {" "}
-          <div className="flex items-start justify-between gap-2 mb-3">
-            {" "}
-            <div>
-              {" "}
-              <CardTitle className="text-sm">Weight trend</CardTitle>{" "}
-              <CardDescription className="text-[11px]">
-                {" "}
-                Your recorded measurements over time, with a 7-day trend
-                line.{" "}
-              </CardDescription>{" "}
-            </div>{" "}
-            <div className="flex items-center gap-1.5">
-              {" "}
-              <Calendar size={14} className="text-text-muted" />{" "}
-              <div className="flex items-center rounded-xl border border-border bg-section p-1">
-                {" "}
-                {PERIODS.map((p) => (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() => setPeriod(p.value)}
-                    aria-pressed={period === p.value}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${period === p.value ? "bg-card text-text-deep shadow-sm" : "text-text-muted hover:text-text-deep"}`}
-                  >
-                    {" "}
-                    {p.label.replace("Last ", "")}{" "}
-                  </button>
-                ))}{" "}
-              </div>{" "}
-            </div>{" "}
-          </div>{" "}
-          {chartData.length === 0 ? (
-            <EmptyState
-              icon={<Scale size={18} />}
-              title="No weight data in this range"
-              description="Log a weight to start your trend, or try a wider date range."
-            />
-          ) : (
-            <div className="h-[200px] sm:h-[260px]">
-              {" "}
-              <ResponsiveContainer width="100%" height="100%">
-                {" "}
-                <LineChart
-                  data={trendData}
-                  margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
-                >
-                  {" "}
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="var(--border)"
-                    strokeOpacity={0.6}
-                  />{" "}
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    minTickGap={18}
-                  />{" "}
-                  <YAxis
-                    domain={["auto", "auto"]}
-                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={36}
-                  />{" "}
-                  <RechartsTooltip
-                    content={
-                      <ChartTooltip
-                        formatValue={(v) => `${Number(v).toFixed(1)} kg`}
-                      />
-                    }
-                  />{" "}
-                  {targetWeight != null && (
-                    <ReferenceLine
-                      y={targetWeight}
-                      stroke="var(--chart-orange)"
-                      strokeDasharray="4 4"
-                      label={{
-                        value: `Target ${targetWeight.toFixed(1)} kg`,
-                        position: "insideBottomLeft",
-                        fontSize: 10,
-                        fill: "var(--chart-orange)",
-                      }}
-                    />
-                  )}{" "}
-                  <Line
-                    type="monotone"
-                    dataKey="weight"
-                    stroke="var(--chart-teal)"
-                    strokeWidth={2.5}
-                    dot={{
-                      r: 3,
-                      fill: "var(--chart-teal)",
-                      stroke: "var(--bg-card)",
-                    }}
-                    activeDot={{ r: 5 }}
-                  />{" "}
-                  <Line
-                    type="monotone"
-                    dataKey="trend"
-                    stroke="var(--chart-orange)"
-                    strokeWidth={2}
-                    strokeDasharray="6 4"
-                    dot={false}
-                    activeDot={{ r: 4 }}
-                  />{" "}
-                </LineChart>{" "}
-              </ResponsiveContainer>{" "}
-            </div>
-          )}{" "}
-        </div>{" "}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm flex flex-col min-h-0">
-          {" "}
-          <div className="flex items-center justify-between border-b border-border-soft pb-2 mb-3">
-            {" "}
-            <CardTitle className="text-sm">Weight history</CardTitle>{" "}
-            <span className="rounded-full border border-border bg-section px-2.5 py-1 text-[11px] font-semibold text-text-muted">
-              {" "}
-              {count} total{" "}
-            </span>{" "}
-          </div>{" "}
-          <div className="divide-y divide-border-soft flex-1 min-h-0 overflow-y-auto">
-            {" "}
-            {records.length === 0 ? (
-              <div className="px-4 py-8 text-center">
-                {" "}
-                <EmptyState
-                  icon={<Scale size={18} />}
-                  title="No weight history"
-                  description="Your weight measurements will appear here once you log them."
-                />{" "}
-              </div>
-            ) : (
-              records.map((rec) => (
-                <div
-                  key={rec.id}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5"
-                >
-                  {" "}
-                  <span className="text-sm text-text-muted tabular-nums">
-                    {" "}
-                    {formatDisplayDate(rec.date)}{" "}
-                  </span>{" "}
-                  <span className="tabular-nums font-semibold text-text-deep">
-                    {" "}
-                    {rec.weight.toFixed(1)} kg{" "}
-                  </span>{" "}
-                  <div className="flex items-center gap-1.5">
-                    {" "}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Edit weight record"
-                      onClick={() => {
-                        setEditing(rec);
-                        setEditValue(rec.weight.toFixed(1));
-                      }}
-                    >
-                      {" "}
-                      <Pencil size={14} />{" "}
-                    </Button>{" "}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete weight record"
-                      onClick={() => setConfirmDelete(rec)}
-                      className="hover:bg-error-soft hover:text-error"
-                    >
-                      {" "}
-                      <Trash2 size={14} />{" "}
-                    </Button>{" "}
-                  </div>{" "}
-                </div>
-              ))
-            )}{" "}
-          </div>{" "}
-          {count > 0 && (
-            <div className="border-t border-border-soft pt-3">
-              {" "}
-              <Pagination
-                page={page}
-                totalPages={totalPages}
-                count={count}
-                pageSize={PAGE_SIZE}
-                hasPrevious={hasPrevious}
-                hasNext={hasNext}
-                onChange={setPage}
-              />{" "}
-            </div>
-          )}{" "}
-        </div>{" "}
-      </div>{" "}
-      {/* Row 2: current weight | new weight | third box (1x3) */}{" "}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mt-4">
-        {" "}
-        {/* Current weight */}{" "}
+      )}
+      {/* Row 1: current weight | new weight | third box (1x3) */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 ">
+
+        {/* Current weight */}
         <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm flex flex-col md:col-span-2">
-          {" "}
+
           <div className="absolute inset-y-0 right-0 z-0 w-[42%] bg-brand-navy">
-            {" "}
+
             <ContextPhoto
               src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1000&auto=format&fit=crop&q=80"
               alt="A calm path through a green landscape"
               className="absolute inset-0 h-full w-full object-cover object-center"
-            />{" "}
-            <div className="absolute inset-0 bg-gradient-to-r from-card via-card/35 to-transparent" />{" "}
-          </div>{" "}
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-card via-card/35 to-transparent" />
+          </div>
           <div className="relative z-10 max-w-[68%]">
-            {" "}
+
             <div className="flex items-center gap-2 text-text-muted">
-              {" "}
-              <Scale size={16} className="text-chart-teal" />{" "}
-              <p className="text-sm font-medium">Current weight</p>{" "}
-            </div>{" "}
+
+              <Scale size={16} className="text-chart-teal" />
+              <p className="text-sm font-medium">Current weight</p>
+            </div>
             <p className="font-serif tabular-nums mt-3 text-5xl font-semibold tracking-tight text-text-deep">
-              {" "}
-              {latest != null ? latest.toFixed(1) : "--"}{" "}
+
+              {latest != null ? latest.toFixed(1) : "--"}
               <span className="ml-1 font-sans text-sm font-normal text-text-muted">
-                {" "}
-                kg{" "}
-              </span>{" "}
-            </p>{" "}
+
+                kg
+              </span>
+            </p>
             {targetWeight != null ? (
               <div className="mt-4 rounded-xl bg-positive-soft px-3 py-2.5">
-                {" "}
+
                 <div className="flex items-center gap-2 text-positive">
-                  {" "}
-                  <Target size={14} />{" "}
+
+                  <Target size={14} />
                   <p className="text-xs font-semibold">
-                    {" "}
-                    Target {targetWeight.toFixed(1)} kg{" "}
-                  </p>{" "}
-                </div>{" "}
+
+                    Target {targetWeight.toFixed(1)} kg
+                  </p>
+                </div>
                 <p className="mt-1 text-xs text-text-body">
-                  {" "}
+
                   {latest != null
                     ? Number((latest - targetWeight).toFixed(1)) <= 0
                       ? "You are at or below target."
                       : `${Math.abs(latest - targetWeight).toFixed(1)} kg to go.`
-                    : ""}{" "}
-                </p>{" "}
+                    : ""}
+                </p>
               </div>
             ) : (
               <div className="mt-4 flex items-center gap-2 rounded-xl bg-section px-3 py-2.5 text-xs text-text-muted">
-                {" "}
-                <Target size={14} />{" "}
-                <p>Set a target weight in your profile to see progress.</p>{" "}
+
+                <Target size={14} />
+                <p>Set a target weight in your profile to see progress.</p>
               </div>
-            )}{" "}
+            )}
             {periodChange !== null && (
               <div className="mt-3 flex items-center gap-1.5 text-xs">
-                {" "}
+
                 {periodChange <= 0 ? (
                   <>
-                    {" "}
-                    <TrendingDown size={14} className="text-positive" />{" "}
+
+                    <TrendingDown size={14} className="text-positive" />
                     <span className="font-medium text-text-deep">
-                      {" "}
-                      {periodChange.toFixed(1)} kg{" "}
-                    </span>{" "}
+
+                      {periodChange.toFixed(1)} kg
+                    </span>
                     <span className="text-text-muted">
-                      {" "}
-                      over the selected period{" "}
-                    </span>{" "}
+
+                      over the selected period
+                    </span>
                   </>
                 ) : (
                   <>
-                    {" "}
-                    <TrendingUp size={14} className="text-chart-orange" />{" "}
+
+                    <TrendingUp size={14} className="text-chart-orange" />
                     <span className="font-medium text-text-deep">
-                      {" "}
-                      +{periodChange.toFixed(1)} kg{" "}
-                    </span>{" "}
+
+                      +{periodChange.toFixed(1)} kg
+                    </span>
                     <span className="text-text-muted">
-                      {" "}
-                      over the selected period{" "}
-                    </span>{" "}
+
+                      over the selected period
+                    </span>
                   </>
-                )}{" "}
+                )}
               </div>
-            )}{" "}
-          </div>{" "}
-        </div>{" "}
-        {/* New weight entry */}{" "}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm flex flex-col">
-          {" "}
-          <form
-            onSubmit={handleAddWeight}
-            className="flex flex-col gap-3 flex-1"
-          >
-            {" "}
-            <div className="flex-1">
-              {" "}
-              <Field
-                label="New weight"
-                type="number"
-                step="0.1"
-                min="20"
-                max="300"
-                value={newWeight}
-                onChange={(e) => setNewWeight(e.target.value)}
-                placeholder="e.g. 74.0"
-                helperText="Log your latest measurement in kilograms."
-              />{" "}
-            </div>{" "}
-            <Button type="submit" className="mt-auto w-full">
-              {" "}
-              <Plus size={15} className="mr-1.5" /> Log weight{" "}
-            </Button>{" "}
-          </form>{" "}
-        </div>{" "}
-        {/* Third box: BMI + data (1x4 grid) */}{" "}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-          {" "}
-          <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border grid-cols-2 sm:grid-cols-4">
-            {" "}
+            )}
+          </div>
+        </div>
+        {/* New weight entry */}
+
+        <div className="relative flex h-full min-h-[280px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+
+          {/* Decorative background */}
+          <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-blue-400/10 blur-3xl" />
+
+          {/* Header */}
+          <div className="relative mb-5 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+              <Scale size={21} />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-text-deep">
+                Log your weight
+              </h3>
+              <p className="text-xs text-text-muted">
+                Keep track of your progress
+              </p>
+            </div>
+          </div>
+
+          {/* Input area */}
+          <form onSubmit={handleAddWeight} className="relative flex flex-1 flex-col">
+            <Field
+              label="Current weight"
+              type="number"
+              step="0.1"
+              min="20"
+              max="300"
+              value={newWeight}
+              onChange={(e) => setNewWeight(e.target.value)}
+              placeholder="e.g. 74.0"
+              helperText="Enter your latest measurement."
+            />
+
+            <div className="mt-3 flex items-center justify-between rounded-lg bg-section px-3 py-2.5">
+              <div className="flex items-center gap-2">
+                <Activity size={15} className="text-text-muted" />
+                <span className="text-xs text-text-muted">
+                  Measurement unit
+                </span>
+              </div>
+              <span className="text-xs font-semibold text-text-deep">KG</span>
+            </div>
+
+            <div className="mt-auto pt-5">
+              <Button type="submit" className="w-full">
+                <Plus size={15} className="mr-1.5" />
+                Log weight
+              </Button>
+            </div>
+          </form>
+        </div>
+
+        {/* Third box: BMI + data (1x4 grid) */}
+        <div className="w-full  rounded-xl shadow-sm overflow-hidden">
+          <div className="grid h-full grid-cols-2 grid-rows-2 gap-px bg-border border border-border rounded-lg overflow-hidden">
             {[
               {
                 label: "BMI",
@@ -581,121 +426,322 @@ export default function HealthPage() {
                 value:
                   targetWeight != null && latest != null
                     ? (() => {
-                        const diff = (latest as number) - targetWeight;
-                        return `${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg`;
-                      })()
+                      const diff = (latest as number) - targetWeight;
+                      return `${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg`;
+                    })()
                     : "--",
                 note: targetWeight != null ? "current − target" : "no target",
               },
               { label: "Records", value: String(count), note: "total logged" },
             ].map((item) => (
-              <div key={item.label} className="bg-card px-3 py-3">
-                {" "}
+              <div key={item.label} className="bg-card p-6">
+
                 <p className="text-[11px] font-medium text-text-muted">
-                  {" "}
-                  {item.label}{" "}
-                </p>{" "}
+
+                  {item.label}
+                </p>
                 <p className="mt-1 font-serif tabular-nums text-lg font-semibold tracking-tight text-text-deep">
-                  {" "}
-                  {item.value}{" "}
-                </p>{" "}
-                <p className="text-[11px] text-text-muted">{item.note}</p>{" "}
+
+                  {item.value}
+                </p>
+                <p className="text-[11px] text-text-muted">{item.note}</p>
               </div>
-            ))}{" "}
-          </div>{" "}
-        </div>{" "}
-      </div>{" "}
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: weight history graph | weight history list (1x2) */}
+
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)] flex-1 min-h-0 mt-4">
+
+        <div className="flex flex-col rounded-xl border border-border bg-card p-5 shadow-sm">
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-2">
+
+            <div>
+
+              <CardTitle className="text-[15px]">Weight trend</CardTitle>
+              <CardDescription className="text-[11px]">
+
+                Your recorded measurements over time, with a 7-day trend
+                line.
+              </CardDescription>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+
+              <Calendar size={14} className="text-text-muted" />
+              <div className="flex items-center rounded-xl border border-border bg-section p-1">
+
+                {PERIODS.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    onClick={() => setPeriod(p.value)}
+                    aria-pressed={period === p.value}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${period === p.value ? "bg-card text-text-deep shadow-sm" : "text-text-muted hover:text-text-deep"}`}
+                  >
+
+                    {p.label.replace("Last ", "")}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {chartData.length === 0 ? (
+            <EmptyState
+              icon={<Scale size={18} />}
+              title="No weight data in this range"
+              description="Log a weight to start your trend, or try a wider date range."
+            />
+          ) : (
+            <div className="mt-1 flex min-h-[300px] flex-1 flex-col sm:min-h-[340px] lg:min-h-[360px]">
+
+
+              <ResponsiveContainer width="100%" height="100%">
+
+                <LineChart
+                  data={trendData}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+                >
+
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--border)"
+                    strokeOpacity={0.6}
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={18}
+                  />
+                  <YAxis
+                    domain={weightDomain}
+                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={36}
+                  />
+                  <RechartsTooltip
+                    content={
+                      <ChartTooltip
+                        formatValue={(v) => `${Number(v).toFixed(1)} kg`}
+                      />
+                    }
+                  />
+                  {targetWeight != null && (
+                    <ReferenceLine
+                      y={targetWeight}
+                      stroke="var(--chart-orange)"
+                      strokeDasharray="4 4"
+                      label={{
+                        value: `Target ${targetWeight.toFixed(1)} kg`,
+                        position: "insideBottomLeft",
+                        fontSize: 10,
+                        fill: "var(--chart-orange)",
+                      }}
+                    />
+                  )}
+                  <Line
+                    type="monotone"
+                    dataKey="weight"
+                    stroke="var(--chart-teal)"
+                    strokeWidth={2.5}
+                    dot={{
+                      r: 3,
+                      fill: "var(--chart-teal)",
+                      stroke: "var(--bg-card)",
+                    }}
+                    activeDot={{ r: 5 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="trend"
+                    stroke="var(--chart-orange)"
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm flex flex-col min-h-0">
+
+          <div className="flex items-center justify-between border-b border-border-soft pb-2 mb-3">
+
+            <CardTitle className="text-sm">Weight history</CardTitle>
+            <span className="rounded-full border border-border bg-section px-2.5 py-1 text-[11px] font-semibold text-text-muted">
+
+              {count} total
+            </span>
+          </div>
+          <div className="divide-y divide-border-soft flex-1 min-h-0 overflow-y-auto">
+
+            {records.length === 0 ? (
+              <div className="px-4 py-8 text-center">
+
+                <EmptyState
+                  icon={<Scale size={18} />}
+                  title="No weight history"
+                  description="Your weight measurements will appear here once you log them."
+                />
+              </div>
+            ) : (
+              records.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5"
+                >
+
+                  <span className="text-sm text-text-muted tabular-nums">
+
+                    {formatDisplayDate(rec.date)}
+                  </span>
+                  <span className="tabular-nums font-semibold text-text-deep">
+
+                    {rec.weight.toFixed(1)} kg
+                  </span>
+                  <div className="flex items-center gap-1.5">
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Edit weight record"
+                      onClick={() => {
+                        setEditing(rec);
+                        setEditValue(rec.weight.toFixed(1));
+                      }}
+                    >
+
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Delete weight record"
+                      onClick={() => setConfirmDelete(rec)}
+                      className="hover:bg-error-soft hover:text-error"
+                    >
+
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          {count > 0 && (
+            <div className="border-t border-border-soft pt-3">
+
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                count={count}
+                pageSize={PAGE_SIZE}
+                hasPrevious={hasPrevious}
+                hasNext={hasNext}
+                onChange={setPage}
+              />
+            </div>
+          )}
+        </div>
+      </div>
       {editing && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center"
           role="dialog"
           aria-modal="true"
         >
-          {" "}
+
           <div
             className="fixed inset-0 z-[99] bg-black/40"
             onClick={() => setEditing(null)}
-          />{" "}
+          />
           <div className="relative z-[100] w-full max-w-sm mx-4 rounded-xl border border-border bg-card p-6 shadow-lg">
-            {" "}
+
             <h2 className="text-lg font-semibold tracking-tight text-text-deep">
-              {" "}
-              Edit weight{" "}
-            </h2>{" "}
+
+              Edit weight
+            </h2>
             <p className="mt-1 text-xs text-text-muted">
-              {" "}
-              Update the measurement for {formatDisplayDate(editing.date)}.{" "}
-            </p>{" "}
+
+              Update the measurement for {formatDisplayDate(editing.date)}.
+            </p>
             <form onSubmit={handleEditWeight} className="mt-4 space-y-3">
-              {" "}
+
               <Field
                 label="Weight"
                 type="number"
                 step="0.1"
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value)}
-              />{" "}
+              />
               <div className="flex justify-end gap-2">
-                {" "}
+
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setEditing(null)}
                 >
-                  {" "}
-                  Cancel{" "}
-                </Button>{" "}
-                <Button type="submit">Save weight</Button>{" "}
-              </div>{" "}
-            </form>{" "}
-          </div>{" "}
+
+                  Cancel
+                </Button>
+                <Button type="submit">Save weight</Button>
+              </div>
+            </form>
+          </div>
         </div>
-      )}{" "}
+      )}
       {confirmDelete && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center"
           role="dialog"
           aria-modal="true"
         >
-          {" "}
+
           <div
             className="fixed inset-0 z-[99] bg-black/40"
             onClick={() => setConfirmDelete(null)}
-          />{" "}
+          />
           <div className="relative z-[100] w-full max-w-sm mx-4 rounded-xl border border-border bg-card p-6 shadow-lg">
-            {" "}
+
             <h2 className="text-lg font-semibold tracking-tight text-text-deep">
-              {" "}
-              Delete weight record{" "}
-            </h2>{" "}
+
+              Delete weight record
+            </h2>
             <p className="mt-1 text-sm text-text-body">
-              {" "}
-              Remove the {confirmDelete.weight.toFixed(1)} kg entry dated{" "}
+
+              Remove the {confirmDelete.weight.toFixed(1)} kg entry dated
               {formatDisplayDate(confirmDelete.date)}? This cannot be
-              undone.{" "}
-            </p>{" "}
+              undone.
+            </p>
             <div className="mt-4 flex justify-end gap-2">
-              {" "}
+
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setConfirmDelete(null)}
               >
-                {" "}
-                Cancel{" "}
-              </Button>{" "}
+
+                Cancel
+              </Button>
               <Button
                 type="button"
                 variant="destructive"
                 onClick={handleDeleteWeight}
               >
-                {" "}
-                Delete{" "}
-              </Button>{" "}
-            </div>{" "}
-          </div>{" "}
+
+                Delete
+              </Button>
+            </div>
+          </div>
         </div>
-      )}{" "}
+      )}
     </PageContainer>
   );
 }

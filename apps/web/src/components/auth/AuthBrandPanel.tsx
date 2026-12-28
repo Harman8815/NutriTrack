@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { Leaf, Flame, Droplets, Target, Activity } from "lucide-react";
@@ -126,14 +127,17 @@ export default function AuthBrandPanel({
 
       {/* Ambient orb bleeding across boundary */}
      
-      <div className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14">
+      <Link
+        href="/"
+        className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14 hover:opacity-90 transition-opacity"
+      >
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-brand-blue-dark shadow-lg shadow-blue-900/20">
           <Leaf size={17} strokeWidth={2.4} />
         </div>
         <span className="font-serif text-lg font-semibold tracking-tight text-white">
           HealthTrack
         </span>
-      </div>
+      </Link>
 
       {/* Headline + description */}
       <div className="relative z-10 my-auto max-w-xl ml-5 xl:ml-8">

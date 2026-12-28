@@ -261,58 +261,58 @@ export default function NutritionPage() {
   if (loading) {
     return (
       <PageContainer>
-        {" "}
+        
         <div className="space-y-4">
-          {" "}
-          <Skeleton className="h-8 w-40" /> <Skeleton className="h-64 w-full" />{" "}
-          <Skeleton className="h-40 w-full" />{" "}
-        </div>{" "}
+          
+          <Skeleton className="h-8 w-40" /> <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
       </PageContainer>
     );
   }
   return (
     <PageContainer>
-      {" "}
+      
       {error && (
         <div className="mb-4 rounded-xl border border-error-soft bg-error-soft px-4 py-3 text-sm text-text-deep">
-          {" "}
-          {error}{" "}
+          
+          {error}
         </div>
-      )}{" "}
-      {/* Hero — image-driven meal journal */}{" "}
+      )}
+      {/* Hero — image-driven meal journal */}
       <Reveal>
-        {" "}
+        
         <section className="relative isolate overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm">
-          {" "}
+          
           <Image
             src="/images/hero-bowl.jpg"
             alt="Fresh healthy meal"
             fill
             sizes="100vw"
             className="absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-30"
-          />{" "}
+          />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center gap-6">
-            {" "}
+            
             <div className="flex flex-col gap-2">
-              {" "}
+              
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-tight text-chart-teal">
-                {" "}
-                <Leaf size={14} /> Your nutrition journal{" "}
-              </div>{" "}
+                
+                <Leaf size={14} /> Your nutrition journal
+              </div>
               <h2 className="font-serif text-3xl font-semibold tracking-tight text-text-deep">
-                {" "}
-                Daily Meal Log{" "}
-              </h2>{" "}
+                
+                Daily Meal Log
+              </h2>
               <p className="mt-1 max-w-md text-sm text-text-muted">
-                {" "}
+                
                 Every meal matters. Track what you eat and build healthier
-                everyday habits.{" "}
-              </p>{" "}
-            </div>{" "}
+                everyday habits.
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-3">
-              {" "}
+              
               <div className="flex flex-wrap items-center gap-2">
-                {" "}
+                
                 <Button
                   onClick={() => {
                     setEditingEntry(null);
@@ -320,163 +320,163 @@ export default function NutritionPage() {
                   }}
                   className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-text-inverse hover:bg-brand-blue-dark"
                 >
-                  {" "}
-                  <Plus size={15} className="mr-1.5" /> Add a meal{" "}
-                </Button>{" "}
+                  
+                  <Plus size={15} className="mr-1.5" /> Add a meal
+                </Button>
                 <input
                   type="date"
                   value={copyTargetDate}
                   onChange={(e) => setCopyTargetDate(e.target.value)}
                   aria-label="Copy day target date"
                   className="h-9 rounded-lg border border-border bg-input px-3 text-xs text-text-deep outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
-                />{" "}
+                />
                 <Button
                   type="button"
                   onClick={handleCopyDay}
                   className="rounded-lg border border-border bg-input text-text-deep hover:bg-section"
                 >
-                  {" "}
-                  <Copy size={15} className="mr-1" /> Copy day{" "}
-                </Button>{" "}
-              </div>{" "}
-            </div>{" "}
+                  
+                  <Copy size={15} className="mr-1" /> Copy day
+                </Button>
+              </div>
+            </div>
             <div className="flex items-center justify-end gap-3">
-              {" "}
-              <Badge>{todayCalories} kcal</Badge>{" "}
+              
+              <Badge>{todayCalories} kcal</Badge>
               <Badge variant="secondary">
                 {todayEntries.length} entries
-              </Badge>{" "}
-            </div>{" "}
-          </div>{" "}
-        </section>{" "}
-      </Reveal>{" "}
+              </Badge>
+            </div>
+          </div>
+        </section>
+      </Reveal>
       <Link
         href="/foods"
         className="group grid overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md sm:grid-cols-[180px_minmax(0,1fr)]"
       >
-        {" "}
+        
         <div className="relative min-h-28 overflow-hidden bg-section sm:min-h-32">
-          {" "}
+          
           <ContextPhoto
             src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=700&auto=format&fit=crop&q=80"
             alt="Fresh vegetables ready to prepare"
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />{" "}
-        </div>{" "}
+          />
+        </div>
         <div className="flex items-center justify-between gap-4 p-4 sm:px-5">
-          {" "}
+          
           <div>
-            {" "}
+            
             <p className="text-sm font-semibold text-text-deep">
-              {" "}
-              Find your next ingredient{" "}
-            </p>{" "}
+              
+              Find your next ingredient
+            </p>
             <p className="mt-1 text-xs leading-5 text-text-muted">
-              {" "}
-              Browse foods and compare their nutrition details.{" "}
-            </p>{" "}
-          </div>{" "}
+              
+              Browse foods and compare their nutrition details.
+            </p>
+          </div>
           <ArrowRight
             size={17}
             className="shrink-0 text-brand-blue transition-transform group-hover:translate-x-1"
-          />{" "}
-        </div>{" "}
-      </Link>{" "}
-      {/* Statistics row */}{" "}
+          />
+        </div>
+      </Link>
+      {/* Statistics row */}
       <Reveal delayMs={100}>
-        {" "}
+        
         <div className="grid gap-4 md:grid-cols-4">
-          {" "}
+          
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            {" "}
+            
             <div className="flex items-center justify-between">
-              {" "}
+              
               <span className="text-[11px] font-medium text-text-muted">
-                {" "}
-                Total Calories{" "}
-              </span>{" "}
+                
+                Total Calories
+              </span>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg chart-orange-soft text-chart-orange">
-                {" "}
-                <Flame size={14} />{" "}
-              </div>{" "}
-            </div>{" "}
+                
+                <Flame size={14} />
+              </div>
+            </div>
             <p className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-text-deep">
-              {" "}
-              {totalCalories.toLocaleString()}{" "}
-            </p>{" "}
+              
+              {totalCalories.toLocaleString()}
+            </p>
             <p className="mt-1 text-[11px] text-text-muted">
-              {" "}
-              {daysTracked} days tracked{" "}
-            </p>{" "}
-          </div>{" "}
+              
+              {daysTracked} days tracked
+            </p>
+          </div>
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            {" "}
+            
             <div className="flex items-center justify-between">
-              {" "}
+              
               <span className="text-[11px] font-medium text-text-muted">
-                {" "}
-                Food Entries{" "}
-              </span>{" "}
+                
+                Food Entries
+              </span>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg chart-teal-soft text-chart-teal">
-                {" "}
-                <Utensils size={14} />{" "}
-              </div>{" "}
-            </div>{" "}
+                
+                <Utensils size={14} />
+              </div>
+            </div>
             <p className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-text-deep">
-              {" "}
-              {entries.length}{" "}
-            </p>{" "}
+              
+              {entries.length}
+            </p>
             <p className="mt-1 text-[11px] text-text-muted">
               logged today
-            </p>{" "}
-          </div>{" "}
+            </p>
+          </div>
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            {" "}
+            
             <div className="flex items-center justify-between">
-              {" "}
+              
               <span className="text-[11px] font-medium text-text-muted">
-                {" "}
-                Days Tracked{" "}
-              </span>{" "}
+                
+                Days Tracked
+              </span>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg chart-purple-soft text-chart-purple">
-                {" "}
-                <CalendarDays size={14} />{" "}
-              </div>{" "}
-            </div>{" "}
+                
+                <CalendarDays size={14} />
+              </div>
+            </div>
             <p className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-text-deep">
-              {" "}
-              {daysTracked}{" "}
-            </p>{" "}
+              
+              {daysTracked}
+            </p>
             <p className="mt-1 text-[11px] text-text-muted">
               consistent days
-            </p>{" "}
-          </div>{" "}
+            </p>
+          </div>
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            {" "}
+            
             <div className="flex items-center justify-between">
-              {" "}
+              
               <span className="text-[11px] font-medium text-text-muted">
-                {" "}
-                Daily Average{" "}
-              </span>{" "}
+                
+                Daily Average
+              </span>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg chart-cyan-soft text-chart-cyan">
-                {" "}
-                <Clock size={14} />{" "}
-              </div>{" "}
-            </div>{" "}
+                
+                <Clock size={14} />
+              </div>
+            </div>
             <p className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-text-deep">
-              {" "}
-              {daysTracked ? Math.round(totalCalories / daysTracked) : 0}{" "}
-            </p>{" "}
-            <p className="mt-1 text-[11px] text-text-muted">kcal / day</p>{" "}
-          </div>{" "}
-        </div>{" "}
-      </Reveal>{" "}
-      {/* Meal sections */}{" "}
+              
+              {daysTracked ? Math.round(totalCalories / daysTracked) : 0}
+            </p>
+            <p className="mt-1 text-[11px] text-text-muted">kcal / day</p>
+          </div>
+        </div>
+      </Reveal>
+      {/* Meal sections */}
       <Reveal delayMs={150}>
-        {" "}
+        
         <div className="space-y-6">
-          {" "}
+          
           {MEAL_TYPES.map((type) => {
             const mealEntries = grouped[type];
             const config = MEAL_CONFIG[type];
@@ -486,27 +486,27 @@ export default function NutritionPage() {
                 key={type}
                 className="rounded-xl border border-border bg-card p-4 shadow-sm"
               >
-                {" "}
+                
                 <div className="flex items-center justify-between gap-3 mb-3">
-                  {" "}
+                  
                   <div className="flex items-center gap-2">
-                    {" "}
+                    
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg chart-teal-soft text-chart-teal">
-                      {" "}
-                      {config.icon}{" "}
-                    </span>{" "}
+                      
+                      {config.icon}
+                    </span>
                     <div>
-                      {" "}
+                      
                       <h3 className="text-sm font-semibold text-text-deep">
-                        {" "}
-                        {config.label}{" "}
-                      </h3>{" "}
+                        
+                        {config.label}
+                      </h3>
                       <p className="text-[11px] text-text-muted">
-                        {" "}
-                        {mealEntries.length} items · {mealTotal} kcal{" "}
-                      </p>{" "}
-                    </div>{" "}
-                  </div>{" "}
+                        
+                        {mealEntries.length} items · {mealTotal} kcal
+                      </p>
+                    </div>
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
@@ -516,55 +516,55 @@ export default function NutritionPage() {
                       setDialogOpen(true);
                     }}
                   >
-                    {" "}
-                    <Plus size={14} className="mr-1" /> Add food{" "}
-                  </Button>{" "}
-                </div>{" "}
+                    
+                    <Plus size={14} className="mr-1" /> Add food
+                  </Button>
+                </div>
                 {mealEntries.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-8 rounded-lg border border-dashed border-border-soft bg-section">
-                    {" "}
+                    
                     <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-full bg-brand-blue-soft text-brand-blue">
-                      {" "}
-                      <Plus size={10} />{" "}
-                    </div>{" "}
+                      
+                      <Plus size={10} />
+                    </div>
                     <p className="text-xs text-text-muted">
-                      {" "}
-                      No {config.label.toLowerCase()} logged yet{" "}
-                    </p>{" "}
+                      
+                      No {config.label.toLowerCase()} logged yet
+                    </p>
                   </div>
                 ) : (
                   <div className="divide-y divide-border-soft">
-                    {" "}
+                    
                     {mealEntries.map((entry) => (
                       <div
                         key={entry.id}
                         className="flex items-center justify-between gap-3 py-2.5"
                       >
-                        {" "}
+                        
                         <div className="flex items-center gap-3 flex-1 min-w-0">
-                          {" "}
+                          
                           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue">
-                            {" "}
-                            <Utensils size={14} />{" "}
-                          </div>{" "}
+                            
+                            <Utensils size={14} />
+                          </div>
                           <div className="min-w-0 flex-1">
-                            {" "}
+                            
                             <p className="truncate text-sm font-medium text-text-deep">
-                              {" "}
-                              {entry.foodName}{" "}
-                            </p>{" "}
+                              
+                              {entry.foodName}
+                            </p>
                             <p className="text-[11px] text-text-muted">
-                              {" "}
-                              {entry.quantity} g{" "}
-                            </p>{" "}
-                          </div>{" "}
-                        </div>{" "}
+                              
+                              {entry.quantity} g
+                            </p>
+                          </div>
+                        </div>
                         <div className="tabular-nums text-sm font-semibold text-text-deep">
-                          {" "}
-                          {entry.calories} kcal{" "}
-                        </div>{" "}
+                          
+                          {entry.calories} kcal
+                        </div>
                         <div className="flex items-center gap-1">
-                          {" "}
+                          
                           <Button
                             type="button"
                             variant="ghost"
@@ -575,9 +575,9 @@ export default function NutritionPage() {
                               setDialogOpen(true);
                             }}
                           >
-                            {" "}
-                            <Pencil size={13} />{" "}
-                          </Button>{" "}
+                            
+                            <Pencil size={13} />
+                          </Button>
                           <Button
                             type="button"
                             variant="ghost"
@@ -586,24 +586,24 @@ export default function NutritionPage() {
                             onClick={() => handleDeleteEntry(entry.id)}
                             className="hover:bg-error-soft hover:text-error"
                           >
-                            {" "}
-                            <Trash2 size={13} />{" "}
-                          </Button>{" "}
-                        </div>{" "}
+                            
+                            <Trash2 size={13} />
+                          </Button>
+                        </div>
                       </div>
-                    ))}{" "}
+                    ))}
                   </div>
-                )}{" "}
+                )}
               </div>
             );
-          })}{" "}
-        </div>{" "}
-      </Reveal>{" "}
+          })}
+        </div>
+      </Reveal>
       <Toast
         open={toastOpen}
         message={toastMessage || "Meal entry updated."}
         onClose={() => setToastOpen(false)}
-      />{" "}
+      />
       {dialogOpen && (
         <MealDialog
           open={dialogOpen}
@@ -612,7 +612,7 @@ export default function NutritionPage() {
           editingEntry={editingEntry}
           onSave={handleSaveEntry}
         />
-      )}{" "}
+      )}
     </PageContainer>
   );
 }

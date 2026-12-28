@@ -35,7 +35,7 @@ export default function Home() {
           </span>
 
           <h1 className="max-w-xl text-5xl font-bold leading-tight tracking-tight md:text-6xl">
-            Take control of your{" "}
+            Take control of your
             <span className="text-emerald-600">health journey.</span>
           </h1>
 

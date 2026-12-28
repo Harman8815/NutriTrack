@@ -609,7 +609,7 @@ export default function FoodDetailClient({
                 onClick={openImageEditor}
                 className="absolute bottom-3 left-3 inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-brand-blue-dark shadow-sm backdrop-blur transition hover:bg-section"
               >
-                <ImagePlus size={16} />{" "}
+                <ImagePlus size={16} />
                 {food.image ? "Edit image" : "Add image"}
               </button>
             )}
@@ -1497,7 +1497,7 @@ export default function FoodDetailClient({
                   className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm font-normal"
                 />
                 <span className="mt-1 block text-xs font-normal text-text-muted">
-                  Food quantity in {food.servingUnit}; default serving is{" "}
+                  Food quantity in {food.servingUnit}; default serving is
                   {servingLabel}.
                 </span>
               </label>

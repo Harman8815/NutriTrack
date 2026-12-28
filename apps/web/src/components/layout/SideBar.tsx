@@ -107,7 +107,7 @@ export default function SideBar({
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-4">
           <Link
-            href="/dashboard"
+            href="/"
             className="flex items-center gap-2.5 overflow-hidden"
             onClick={onCloseMobile}
           >

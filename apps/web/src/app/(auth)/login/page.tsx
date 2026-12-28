@@ -110,7 +110,7 @@ export default function Login() {
           }
           footer={
             <>
-              Don&apos;t have an account?{" "}
+              Don&apos;t have an account?
               <Link
                 href="/register"
                 className="font-semibold text-brand-blue underline-offset-4 transition-colors hover:text-brand-blue-dark hover:underline"

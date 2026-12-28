@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { Leaf } from "lucide-react";
@@ -50,14 +51,14 @@ export default function AuthFormPanel({
       
       <div className="flex items-center justify-center px-5 pt-7 pb-1 lg:hidden">
         {mobileBrand ?? (
-          <div className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-blue text-white shadow-sm">
               <Leaf size={15} strokeWidth={2.4} />
             </div>
             <span className="font-serif text-lg font-semibold tracking-tight text-text-deep">
               HealthTrack
             </span>
-          </div>
+          </Link>
         )}
       </div>
 

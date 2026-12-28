@@ -8,6 +8,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Leaf,
   Menu,
   Moon,
   Plus,
@@ -99,8 +100,15 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
     <header
       className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/80 backdrop-blur-md px-4 sm:px-6 lg:px-8"
     >
-      <div className="flex items-center gap-3">
-        <button
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="flex items-center gap-2 font-serif text-lg font-semibold tracking-tight text-text-deep hover:text-brand-blue-dark transition-colors lg:hidden"
+          >
+            <Leaf size={16} strokeWidth={2.4} />
+            HealthTrack
+          </Link>
+          <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"

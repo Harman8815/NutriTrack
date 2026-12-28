@@ -296,8 +296,8 @@ export default function AnalyticsPage() {
             </p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-white/80">
               {days.length} {days.length === 1 ? "day" : "days"} recorded,
-              averaging{" "}
-              {Math.abs(avgCalories - goals.calories).toLocaleString()} kcal{" "}
+              averaging
+              {Math.abs(avgCalories - goals.calories).toLocaleString()} kcal
               {avgCalories >= goals.calories ? "above" : "below"} your daily
               target.
             </p>

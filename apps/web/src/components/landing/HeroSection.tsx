@@ -116,7 +116,7 @@ export function HeroSection() {
                 ))}
               </div>
               <p className="text-xs font-medium text-slate-600 sm:text-sm">
-                <span className="font-semibold text-slate-900">10K+</span>{" "}
+                <span className="font-semibold text-slate-900">10K+</span>
                 members building healthier routines
               </p>
             </div>

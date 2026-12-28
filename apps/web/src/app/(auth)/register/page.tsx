@@ -107,7 +107,7 @@ export default function Register() {
           }
           footer={
             <>
-              Already registered?{" "}
+              Already registered?
               <Link
                 href="/login"
                 className="font-semibold text-brand-blue underline-offset-4 transition-colors hover:text-brand-blue-dark hover:underline"

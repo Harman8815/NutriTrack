@@ -11,9 +11,11 @@ export default function Footer() {
             <span className="text-xs font-bold">H</span>
           </div>
           <div>
-            <p className="font-serif text-sm font-semibold tracking-tight text-text-deep">
-              HealthTrack
-            </p>
+            <Link href="/" className="hover:text-brand-blue-dark transition-colors">
+              <p className="font-serif text-sm font-semibold tracking-tight text-text-deep">
+                HealthTrack
+              </p>
+            </Link>
             <p className="text-[11px] text-text-muted">
               Your wellness, in clear numbers.
             </p>
