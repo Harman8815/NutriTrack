@@ -136,14 +136,31 @@ export default function AuthBrandPanel({
         <circle cx="200" cy="200" r="130" stroke="white" strokeOpacity="0.1" strokeWidth="1" strokeDasharray="4 6" />
       </svg>
 
-      {/* Soft fade-out boundary into the form panel */}
+      {/* Multi-layer fade-out boundary into the form panel */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 h-full w-56"
-        style={{
-          background:
-            "linear-gradient(to right, rgba(6,182,212,0) 0%, rgba(6,182,212,0.35) 20%, rgba(96,165,250,0.55) 50%, #fafbfd 100%)",
-        }}
+        className="pointer-events-none absolute right-0 top-0 h-full"
+        style={{ width: "14rem" }}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to right, rgba(6,182,212,0) 0%, rgba(6,182,212,0.25) 15%, rgba(59,130,246,0.35) 40%, rgba(250,251,253,0.6) 70%, #fafbfd 100%)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 120% at 20% 50%, rgba(6,182,212,0.2) 0%, transparent 60%)",
+          }}
+        />
+      </div>
+      {/* Ambient orb bleeding across boundary */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-cyan-400/20 blur-3xl"
       />
         <div className="brand-logo relative z-10 flex items-center gap-2.5 p-10 xl:p-14">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-brand-blue-dark shadow-lg shadow-blue-900/20">
