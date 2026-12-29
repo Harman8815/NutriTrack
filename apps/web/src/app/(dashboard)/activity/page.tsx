@@ -28,8 +28,8 @@ import {
 } from "@/lib/api";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
+import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 const ACTIVITY_GOAL_MINUTES = 60;
-const TODAY = new Date().toISOString().slice(0, 10);
 interface ActivityRecord {
   id: string;
   date: string;
@@ -56,6 +56,7 @@ export default function ActivityPage() {
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { selectedDate } = useSelectedDate();
   const [newMinutes, setNewMinutes] = useState("");
   const [editing, setEditing] = useState<ActivityRecord | null>(null);
   const [editMinutes, setEditMinutes] = useState("");
@@ -67,7 +68,7 @@ export default function ActivityPage() {
     setError("");
     try {
       const [todayData, weeklyData] = await Promise.all([
-        listMetricsApi({ type: "activity", date: TODAY, page_size: "100" }),
+        listMetricsApi({ type: "activity", date: selectedDate, page_size: "100" }),
         (async () => {
           const days: Array<{ day: string; minutes: number }> = [];
           const promises = [];
@@ -108,7 +109,7 @@ export default function ActivityPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedDate]);
   useEffect(() => {
     loadActivities();
   }, [loadActivities]);
@@ -155,7 +156,7 @@ export default function ActivityPage() {
         type: "activity",
         value: parsed,
         unit: "min",
-        date: TODAY,
+        date: selectedDate,
       });
       setNewMinutes("");
       await loadActivities();

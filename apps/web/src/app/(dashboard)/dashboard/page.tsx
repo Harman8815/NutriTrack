@@ -41,11 +41,10 @@ import {
   type DailySummaryResponse,
 } from "@/lib/api";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
-
-const TODAY = new Date().toISOString().slice(0, 10);
+import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 
 export default function DashboardPage() {
-  const [today, setToday] = useState(TODAY);
+  const { selectedDate, setSelectedDate } = useSelectedDate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [seeding, setSeeding] = useState(false);
@@ -73,15 +72,15 @@ export default function DashboardPage() {
     setError("");
     try {
       const dates = Array.from({ length: 7 }, (_, index) => {
-        const date = new Date(`${today}T12:00:00`);
+        const date = new Date(`${selectedDate}T12:00:00`);
         date.setDate(date.getDate() - (6 - index));
         return date.toISOString().slice(0, 10);
       });
       const [profile, g, waterRes, activityRes, summaries] = await Promise.all([
         getProfileApi(),
         getGoalsApi(),
-        listMetricsApi({ type: "water", date: today, page_size: "100" }),
-        listMetricsApi({ type: "activity", date: today, page_size: "100" }),
+        listMetricsApi({ type: "water", date: selectedDate, page_size: "100" }),
+        listMetricsApi({ type: "activity", date: selectedDate, page_size: "100" }),
         Promise.all(
           dates.map((date) => getDailySummaryApi(date).catch(() => null)),
         ),
@@ -96,8 +95,6 @@ export default function DashboardPage() {
       setActivity(
         activityRes.results.reduce((s, r) => s + r.value, 0),
       );
-      setWaterGoal(profile.waterGoal ?? 2500);
-      setActivityGoal(profile.activityGoal ?? 60);
       setGoals(g);
       setNutritionSummary(summaries[6]);
       setCalorieTrend(
@@ -113,7 +110,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [today]);
+  }, [selectedDate]);
 
   useEffect(() => {
     loadData();
@@ -133,19 +130,19 @@ export default function DashboardPage() {
   };
 
   const prevDay = () => {
-    const d = new Date(today);
+    const d = new Date(selectedDate);
     d.setDate(d.getDate() - 1);
-    setToday(d.toISOString().slice(0, 10));
+    setSelectedDate(d.toISOString().slice(0, 10));
   };
 
   const nextDay = () => {
-    const d = new Date(today);
+    const d = new Date(selectedDate);
     d.setDate(d.getDate() + 1);
     if (d > new Date()) return;
-    setToday(d.toISOString().slice(0, 10));
+    setSelectedDate(d.toISOString().slice(0, 10));
   };
 
-  const formattedDate = new Date(today).toLocaleDateString("en-US", {
+  const formattedDate = new Date(selectedDate).toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",

@@ -32,6 +32,7 @@ import {
   getGoalsApi,
   type DailySummaryResponse,
 } from "@/lib/api";
+import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 
 const MACROS = [
   { key: "protein", label: "Protein", color: "var(--chart-teal)" },
@@ -56,11 +57,9 @@ function formatRangeLabel(range: string, endISO: string): string {
 
 export default function AnalyticsPage() {
   const searchParams = useSearchParams();
+  const { selectedDate } = useSelectedDate();
   const [range, setRange] = useState<"daily" | "weekly" | "monthly">(
     (searchParams.get("range") as "daily" | "weekly" | "monthly") ?? "weekly",
-  );
-  const [endISO, setEndISO] = useState<string>(
-    searchParams.get("date") || new Date().toISOString().slice(0, 10),
   );
   const [days, setDays] = useState<
     Array<{
@@ -92,9 +91,6 @@ export default function AnalyticsPage() {
     setRange(
       (searchParams.get("range") as "daily" | "weekly" | "monthly") ?? "weekly",
     );
-    setEndISO(
-      searchParams.get("date") || new Date().toISOString().slice(0, 10),
-    );
   }, [searchParams]);
 
   const load = useCallback(async () => {
@@ -103,7 +99,7 @@ export default function AnalyticsPage() {
     const dayCount = range === "daily" ? 14 : range === "weekly" ? 7 : 30;
     const dates: string[] = [];
     for (let i = dayCount - 1; i >= 0; i--) {
-      const d = new Date(endISO);
+      const d = new Date(selectedDate);
       d.setDate(d.getDate() - i);
       dates.push(d.toISOString().slice(0, 10));
     }
@@ -154,7 +150,7 @@ export default function AnalyticsPage() {
       setStatus("error");
       setError(err.message || "Failed to load analytics.");
     }
-  }, [range, endISO]);
+  }, [range, selectedDate]);
 
   useEffect(() => {
     load();
@@ -217,7 +213,7 @@ export default function AnalyticsPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-medium text-text-muted">
-                {formatRangeLabel(range, endISO)}
+                {formatRangeLabel(range, selectedDate)}
               </p>
               <h1 className="font-serif mt-1 text-3xl font-semibold tracking-tight text-text-deep sm:text-4xl">
                 {latest?.calories ?? 0} kcal
@@ -546,7 +542,7 @@ export default function AnalyticsPage() {
             Record what you ate to keep your analytics up to date.
           </p>
           <Link
-            href={`/nutrition?date=${endISO}`}
+            href={`/nutrition?date=${selectedDate}`}
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-input px-4 py-3 text-sm font-medium text-text-deep transition-colors hover:bg-section hover:text-brand-blue-dark w-full justify-center"
           >
             <Plus size={15} className="mr-1.5" />

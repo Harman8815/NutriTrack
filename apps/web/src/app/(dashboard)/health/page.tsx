@@ -38,6 +38,7 @@ import {
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
 import { Activity } from "lucide-react";
+import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 interface WeightRecord {
   id: string;
   date: string;
@@ -73,6 +74,7 @@ export default function HealthPage() {
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { selectedDate } = useSelectedDate();
   const [page, setPage] = useState(1);
   const [count, setCount] = useState(0);
   const [hasPrevious, setHasPrevious] = useState(false);
@@ -138,7 +140,7 @@ export default function HealthPage() {
         type: "weight",
         value: parsed,
         unit: "kg",
-        date: new Date().toISOString().slice(0, 10),
+        date: selectedDate,
       });
       setNewWeight("");
       await loadWeights();
