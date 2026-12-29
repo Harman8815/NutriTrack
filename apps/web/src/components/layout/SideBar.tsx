@@ -52,7 +52,7 @@ const navigation: NavGroup[] = [
     items: [
       { label: "Meal Log", href: "/nutrition", icon: Utensils },
       { label: "Foods", href: "/foods", icon: Apple },
-      { label: "Saved", href: "/foods?filter=saved", icon: Bookmark },
+      { label: "Saved", href: "/saved", icon: Bookmark },
       { label: "Analytics", href: "/analytics", icon: ChartNoAxesCombined },
     ],
   },
