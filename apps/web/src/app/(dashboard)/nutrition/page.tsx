@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
-import Link from "next/link";
 import Image from "next/image";
 import {
   CalendarDays,
@@ -14,26 +13,18 @@ import {
   Pencil,
   Copy,
   Clock,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  X,
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
-import { Field } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Reveal } from "@/components/ui/reveal";
 import {
   addMealItemApi,
-  copyDayMealsApi,
   createMealApi,
   deleteMealItemApi,
   duplicateMealApi,
-  getDailySummaryApi,
   getGoalsApi,
   getMealHistoryApi,
   listFoodsApi,
@@ -44,36 +35,44 @@ import type { Food, MealEntry, MealType } from "@/types/index";
 import MealDialog from "@/components/dashboard/MealDialog";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
-const TODAY = new Date().toISOString().slice(0, 10);
 const MEAL_TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
+
+interface LoggedMealEntry extends MealEntry {
+  image: string;
+  category: string;
+}
 
 const MEAL_CONFIG: Record<
   MealType,
-  { label: string; icon: string; band: string; text: string }
+  { label: string; icon: string; band: string; text: string; color: string }
 > = {
   breakfast: {
     label: "Breakfast",
     icon: "☀",
-    band: "bg-amber-50 border-amber-100 text-amber-800",
-    text: "text-amber-700",
+    band: "bg-amber-50 border-amber-200/50 text-amber-900",
+    text: "text-amber-800",
+    color: "text-amber-600",
   },
   lunch: {
     label: "Lunch",
     icon: "◈",
-    band: "bg-emerald-50 border-emerald-100 text-emerald-800",
-    text: "text-emerald-700",
+    band: "bg-emerald-50 border-emerald-200/50 text-emerald-900",
+    text: "text-emerald-800",
+    color: "text-emerald-600",
   },
   dinner: {
     label: "Dinner",
     icon: "☽",
-    band: "bg-indigo-50 border-indigo-100 text-indigo-800",
-    text: "text-indigo-700",
+    band: "bg-indigo-50 border-indigo-200/50 text-indigo-900",
+    text: "text-indigo-800",
+    color: "text-indigo-600",
   },
   snack: {
     label: "Snacks",
     icon: "●",
-    band: "bg-rose-50 border-rose-100 text-rose-800",
-    text: "text-rose-700",
+    band: "bg-rose-50 border-rose-200/50 text-rose-900",
+    text: "text-rose-800",
+    color: "text-rose-600",
   },
 };
 
@@ -89,7 +88,7 @@ function formatTime(raw: string | null | undefined): string {
 }
 
 function mapMealHistory(data: any, foods: Food[]) {
-  const entries: MealEntry[] = [];
+  const entries: LoggedMealEntry[] = [];
   const mealIdByItemId = new Map<string, string>();
   const meals = data.meals || [];
   for (const meal of meals) {
@@ -133,11 +132,12 @@ function macrosFor(food: Food | null | undefined, quantity: number) {
 
 export default function NutritionPage() {
   const { selectedDate } = useSelectedDate();
-  const [entries, setEntries] = useState<MealEntry[]>([]);
+  const [entries, setEntries] = useState<LoggedMealEntry[]>([]);
   const [foods, setFoods] = useState<Food[]>([]);
   const [mealIdByItemId, setMealIdByItemId] = useState<Map<string, string>>(
     new Map(),
   );
+  const [goals, setGoals] = useState<{ calories: number; protein: number; carbs: number; fat: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toastOpen, setToastOpen] = useState(false);
@@ -146,7 +146,6 @@ export default function NutritionPage() {
     setToastMessage(message);
     setToastOpen(true);
   }, []);
-  const [copyTargetDate, setCopyTargetDate] = useState(selectedDate);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<MealEntry | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -156,9 +155,10 @@ export default function NutritionPage() {
     setLoading(true);
     setError("");
     try {
-      const [history, foodList] = await Promise.all([
+      const [history, foodList, goalsData] = await Promise.all([
         getMealHistoryApi(selectedDate),
         listFoodsApi({ page_size: "100" }),
+        getGoalsApi(),
       ]);
       const { entries: mapped, mealIdByItemId } = mapMealHistory(
         history,
@@ -167,10 +167,17 @@ export default function NutritionPage() {
       setEntries(mapped);
       setMealIdByItemId(mealIdByItemId);
       setFoods(foodList.results);
+      setGoals({
+        calories: goalsData.calories || 0,
+        protein: goalsData.protein || 0,
+        carbs: goalsData.carbs || 0,
+        fat: goalsData.fat || 0,
+      });
     } catch (err: any) {
       setError(err.message || "Failed to load meals.");
       setEntries([]);
       setFoods([]);
+      setGoals(null);
     } finally {
       setLoading(false);
     }
@@ -274,33 +281,19 @@ export default function NutritionPage() {
       const mealId = mealIdByItemId.get(itemId);
       if (!mealId) return;
       try {
-        await duplicateMealApi(mealId, copyTargetDate);
+        await duplicateMealApi(mealId, selectedDate);
         await refetch();
         showToast("Meal duplicated.");
       } catch (err: any) {
         setError(err.message || "Failed to duplicate meal.");
       }
     },
-    [copyTargetDate, mealIdByItemId, refetch, showToast],
+    [mealIdByItemId, refetch, selectedDate, showToast],
   );
-
-  const handleCopyDay = useCallback(async () => {
-    if (!copyTargetDate) {
-      setError("Choose a target date before copying meals.");
-      return;
-    }
-    try {
-      await copyDayMealsApi(selectedDate, copyTargetDate);
-      await refetch();
-      showToast("Meals copied to target date.");
-    } catch (err: any) {
-      setError(err.message || "Failed to copy today's meals.");
-    }
-  }, [copyTargetDate, selectedDate, refetch, showToast]);
 
   const todayEntries = entries.filter((e) => e.date === selectedDate);
   const grouped = useMemo(() => {
-    return MEAL_TYPES.reduce<Record<MealType, MealEntry[]>>(
+    return MEAL_TYPES.reduce<Record<MealType, LoggedMealEntry[]>>(
       (acc, type) => {
         acc[type] = todayEntries.filter((e) => e.mealType === type);
         return acc;
@@ -328,15 +321,10 @@ export default function NutritionPage() {
     );
   }, [todayEntries, foods]);
 
-  const visibleEntries = useMemo(() => {
-    return todayEntries.filter((e) => {
-      if (mealFilter !== "all" && e.mealType !== mealFilter) return false;
-      if (searchQuery) {
-        return e.foodName.toLowerCase().includes(searchQuery.toLowerCase());
-      }
-      return true;
-    });
-  }, [todayEntries, mealFilter, searchQuery]);
+  const progressPct = (consumed: number, goal: number) => {
+    if (!goal || goal <= 0) return 0;
+    return Math.min(100, Math.round((consumed / goal) * 100));
+  };
 
   if (loading) {
     return (
@@ -368,9 +356,9 @@ export default function NutritionPage() {
           <ContextPhoto
             src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=1600&auto=format&fit=crop&q=85"
             alt="Fresh healthy meal"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-center opacity-40"
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-center opacity-35"
           />
-          <div className="absolute inset-0 -z-[5] bg-gradient-to-r from-card via-card/80 to-card/40" />
+          <div className="absolute inset-0 -z-[5] bg-gradient-to-r from-card via-card/90 to-card/60" />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 sm:p-8">
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-chart-teal tracking-tight uppercase">
@@ -385,38 +373,24 @@ export default function NutritionPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={() => {
-                    setEditingEntry(null);
-                    setDialogOpen(true);
-                  }}
-                  className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-text-inverse hover:bg-brand-blue-dark"
-                >
-                  <Plus size={15} className="mr-1.5" /> Add a meal
-                </Button>
-                <input
-                  type="date"
-                  value={copyTargetDate}
-                  onChange={(e) => setCopyTargetDate(e.target.value)}
-                  aria-label="Copy day target date"
-                  className="h-9 rounded-lg border border-border bg-input px-3 text-xs text-text-deep outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
-                />
-                <Button
-                  type="button"
-                  onClick={handleCopyDay}
-                  className="rounded-lg border border-border bg-input text-text-deep hover:bg-section"
-                >
-                  <Copy size={15} className="mr-1" /> Copy day
-                </Button>
-              </div>
+              <Button
+                onClick={() => {
+                  setEditingEntry(null);
+                  setDialogOpen(true);
+                }}
+                className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-text-inverse hover:bg-brand-blue-dark"
+              >
+                <Plus size={15} className="mr-1.5" /> Add a meal
+              </Button>
             </div>
             <div className="flex items-center gap-3">
-              <Badge className="flex items-center gap-1.5">
+              <Badge className="flex items-center gap-1.5 rounded-lg border border-brand-blue/10 bg-brand-blue-soft/50 px-3 py-1.5 text-xs font-semibold text-brand-blue-dark">
                 <Flame size={14} />
                 <span>{totalCalories.toLocaleString()} kcal today</span>
               </Badge>
-              <Badge variant="secondary">
+              <Badge
+                className="rounded-lg border border-border bg-input px-3 py-1.5 text-xs font-medium text-text-muted"
+              >
                 {todayEntries.length} entries
               </Badge>
             </div>
@@ -424,10 +398,10 @@ export default function NutritionPage() {
         </section>
       </Reveal>
 
-      {/* Search + filter */}
+      {/* Search + filter toolbar */}
       <Reveal delayMs={80}>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 max-w-sm">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 max-w-md">
             <CalendarDays
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light"
@@ -452,11 +426,10 @@ export default function NutritionPage() {
                     setMealFilter(mealFilter === type ? "all" : type)
                   }
                   aria-pressed={active}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? `${config.band} ${config.text}`
-                      : "border border-border bg-input text-text-muted hover:bg-section"
-                  }`}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${active
+                    ? `${config.band} ${config.text}`
+                    : "border border-border bg-input text-text-muted hover:bg-section"
+                    }`}
                 >
                   <span aria-hidden>{config.icon}</span>{" "}
                   {config.label}
@@ -467,11 +440,10 @@ export default function NutritionPage() {
               type="button"
               onClick={() => setMealFilter("all")}
               aria-pressed={mealFilter === "all"}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                mealFilter === "all"
-                  ? "bg-brand-blue text-text-inverse"
-                  : "border border-border bg-input text-text-muted hover:bg-section"
-              }`}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${mealFilter === "all"
+                ? "bg-brand-blue text-text-inverse"
+                : "border border-border bg-input text-text-muted hover:bg-section"
+                }`}
             >
               All meals
             </button>
@@ -479,63 +451,96 @@ export default function NutritionPage() {
         </div>
       </Reveal>
 
-      {/* Daily summary band */}
+      {/* Daily summary — 4-column grid with progress */}
       <Reveal delayMs={120}>
-        <section className="mt-6 grid gap-3 md:grid-cols-4">
+        <section className="mt-5 grid gap-3 md:grid-cols-4">
           {[
             {
               label: "Calories",
               value: totalCalories.toLocaleString(),
               unit: "kcal",
               icon: <Flame size={15} className="text-chart-orange" />,
+              consumed: totalCalories,
+              goal: goals?.calories || 0,
+              color: "chart-orange",
             },
             {
               label: "Protein",
               value: formatNumber(totalMacros.protein),
               unit: "g",
               icon: <Leaf size={15} className="text-brand-blue" />,
+              consumed: totalMacros.protein,
+              goal: goals?.protein || 0,
+              color: "chart-teal",
             },
             {
               label: "Carbs",
               value: formatNumber(totalMacros.carbs),
               unit: "g",
               icon: <Leaf size={15} className="text-chart-cyan" />,
+              consumed: totalMacros.carbs,
+              goal: goals?.carbs || 0,
+              color: "chart-cyan",
             },
             {
               label: "Fat",
               value: formatNumber(totalMacros.fat),
               unit: "g",
               icon: <Utensils size={15} className="text-chart-purple" />,
+              consumed: totalMacros.fat,
+              goal: goals?.fat || 0,
+              color: "chart-purple",
             },
-          ].map((item, i) => (
-            <div
-              key={item.label}
-              className="rounded-xl border border-border bg-card p-4 shadow-sm elevate"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium text-text-muted">
-                    {item.label}
-                  </p>
-                  <p className="mt-1 tabular-nums text-3xl font-bold tracking-tight text-text-deep">
-                    {item.value}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-text-muted">
-                    {item.unit}
-                  </p>
+          ].map((item) => {
+            const pct = progressPct(item.consumed, item.goal);
+            return (
+              <div
+                key={item.label}
+                className="rounded-xl border border-border bg-card p-4 elevate"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="text-[11px] font-medium text-text-muted tracking-tight uppercase">
+                      {item.label}
+                    </p>
+                    <div className="flex items-baseline gap-1 mt-1">
+                      <p className="tabular-nums text-3xl font-bold tracking-tight text-text-deep">
+                        {item.value}
+                      </p>
+                      <p className="text-xs font-medium text-text-muted">
+                        {item.unit}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-section">
+                    {item.icon}
+                  </div>
                 </div>
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-section">
-                  {item.icon}
-                </div>
+                {item.goal > 0 ? (
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-section">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ease-out ${
+                        item.color === "chart-orange"
+                          ? "bg-chart-orange"
+                          : item.color === "chart-teal"
+                            ? "bg-chart-teal"
+                            : item.color === "chart-cyan"
+                              ? "bg-chart-cyan"
+                              : "bg-chart-purple"
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
       </Reveal>
 
       {/* Meal sections */}
       <Reveal delayMs={160}>
-        <div className="mt-6 space-y-6">
+        <div className="mt-5 space-y-5">
           {MEAL_TYPES.map((type) => {
             const config = MEAL_CONFIG[type];
             const mealEntries = grouped[type];
@@ -549,7 +554,10 @@ export default function NutritionPage() {
             const visibleTotal = visible.reduce((s, e) => s + e.calories, 0);
 
             return (
-              <section key={type} className="meal-band overflow-hidden">
+              <section
+                key={type}
+                className="meal-band overflow-hidden"
+              >
                 <div className="meal-band__header">
                   <div className="flex items-center gap-3">
                     <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${config.band} ${config.text}`}>
@@ -577,36 +585,26 @@ export default function NutritionPage() {
                   </Button>
                 </div>
                 {visible.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 rounded-lg border border-dashed border-border-soft bg-section">
-                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand-blue-soft text-brand-blue">
-                      <Plus size={12} />
+                  <div className="py-8 rounded-lg border border-dashed border-border-soft bg-section flex flex-col items-center justify-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-blue-soft text-brand-blue">
+                      <Plus size={11} />
                     </div>
                     <p className="text-xs font-medium text-text-deep">
                       No {config.label.toLowerCase()} logged yet
                     </p>
-                    <p className="mt-1 text-xs text-text-muted">
-                      Tap "Add food" to log your first {config.label.toLowerCase()}.
+                    <p className="mt-0.5 text-[10px] text-text-muted">
+                      Tap &quot;Add food&quot; to log your first {config.label.toLowerCase()}.
                     </p>
-                    <button
-                      type="button"
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-brand-blue bg-brand-blue-soft px-3 py-1.5 text-xs font-semibold text-brand-blue-dark transition-colors hover:bg-brand-blue"
-                      onClick={() => {
-                        setEditingEntry(null);
-                        setDialogOpen(true);
-                      }}
-                    >
-                      <Plus size={13} className="mr-1" /> Add {config.label} food
-                    </button>
                   </div>
                 ) : (
-                  <div className="divide-y divide-border-soft">
+                  <div className="grid gap-4 p-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
                     {visible.map((entry) => {
                       const food = foods.find((f) => f.id === entry.foodId);
                       const m = macrosFor(food, entry.quantity);
                       return (
                         <div
                           key={entry.id}
-                          className="elevate food-card group"
+                          className="elevate food-card group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-soft bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
                         >
                           <div className="food-card__media relative">
                             {entry.image ? (
@@ -642,7 +640,7 @@ export default function NutritionPage() {
                                   {entry.foodName}
                                 </p>
                                 <p className="mt-0.5 text-[11px] text-text-muted">
-                                  {entry.quantity} {entry.servingUnit}{entry.category ? ` · ${entry.category}` : ""}
+                                  {entry.quantity} {entry.servingUnit}{entry.category ? ` · ${entry.category}` : ''}
                                 </p>
                                 <div className="mt-2 flex gap-1">
                                   {[
@@ -669,7 +667,7 @@ export default function NutritionPage() {
                                 </p>
                               </div>
                             </div>
-                            <div className="mt-3 flex items-center justify-between gap-2">
+                            <div className="mt-auto flex items-center justify-between gap-2 border-t border-border-soft pt-3">
                               <Button
                                 type="button"
                                 variant="ghost"
