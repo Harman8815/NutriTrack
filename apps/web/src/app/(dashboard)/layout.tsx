@@ -6,6 +6,7 @@ import SideBar from "@/components/layout/SideBar";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { SelectedDateProvider } from "@/components/providers/SelectedDateProvider";
 import { AUTH_STATE_CHANGE_EVENT, isAuthenticated } from "@/lib/api";
 
 function subscribeToAuthState(onChange: () => void) {
@@ -54,7 +55,8 @@ export default function DashboardLayout({
 
   return (
     <ThemeProvider>
-      <div className="text-text-deep">
+      <SelectedDateProvider>
+        <div className="text-text-deep">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-blue-dark focus:shadow-lg"
@@ -86,6 +88,7 @@ export default function DashboardLayout({
           {/* <Footer /> */}
         </div>
       </div>
+    </SelectedDateProvider>
     </ThemeProvider>
   );
 }

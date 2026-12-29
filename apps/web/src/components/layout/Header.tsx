@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
+import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -45,7 +46,8 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const { selectedDate, setSelectedDate } = useSelectedDate();
+
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
@@ -53,28 +55,19 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
     PAGE_TITLES[pathname] ??
     (pathname.startsWith("/foods/") ? "Food details" : "HealthTrack");
 
-  const todayFormatted = new Date().toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+  const searchParams = useSearchParams();
 
-  const selectedDate =
-    searchParams.get("date") || new Date().toISOString().slice(0, 10);
   const selectedRange =
     searchParams.get("range") || (pathname === "/analytics" ? "weekly" : "");
   const isNutrition = pathname === "/nutrition";
   const isAnalytics = pathname === "/analytics";
 
   const handleDateChange = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set("date", value);
-    else params.delete("date");
-    router.push(`${pathname}?${params.toString()}`);
+    setSelectedDate(value);
   };
 
   const handleRangeChange = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams();
     params.set("range", value);
     router.push(`${pathname}?${params.toString()}`);
   };
@@ -85,15 +78,12 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
     selectedRange === "daily" ? "day" : selectedRange === "weekly" ? "week" : "month";
 
   const shift = (direction: 1 | -1) => {
-    const params = new URLSearchParams(searchParams.toString());
     const today = new Date().toISOString().slice(0, 10);
-    const current = params.get("date") || today;
-    const d = new Date(current);
+    const d = new Date(selectedDate);
     d.setDate(d.getDate() + direction * periodStep);
     const next = d.toISOString().slice(0, 10);
     if (next > today) return;
-    params.set("date", next);
-    router.push(`${pathname}?${params.toString()}`);
+    setSelectedDate(next);
   };
 
   return (
@@ -152,32 +142,34 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
 
       <div className="flex items-center gap-2 sm:gap-2.5">
         {isAnalytics ? (
-          <>
-            <div
-              role="group"
-              aria-label="Time range"
-              className="inline-flex overflow-hidden rounded-xl border border-border bg-input"
-            >
-              {RANGES.map((item) => {
-                const active = selectedRange === item.value;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => handleRangeChange(item.value)}
-                    aria-pressed={active}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "bg-brand-blue text-text-inverse"
-                        : "text-text-muted hover:text-text-deep hover:bg-section"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div
+            role="group"
+            aria-label="Time range"
+            className="inline-flex overflow-hidden rounded-xl border border-border bg-input"
+          >
+            {RANGES.map((item) => {
+              const active = selectedRange === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => handleRangeChange(item.value)}
+                  aria-pressed={active}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-brand-blue text-text-inverse"
+                      : "text-text-muted hover:text-text-deep hover:bg-section"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
+        {pathname !== "/dashboard" && (
+          <>
             <label className="flex items-center gap-2 rounded-xl border border-border bg-input px-3 py-1.5 text-[11px] font-medium text-text-muted">
               <Calendar size={13} className="text-brand-blue-dark" />
               <input
@@ -203,30 +195,14 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => shift(1)}
-                disabled={selectedDate >= new Date().toISOString().slice(0, 10)}
                 aria-label={`Next ${rangeNoun}`}
+                disabled={selectedDate >= new Date().toISOString().slice(0, 10)}
                 className="flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-input text-text-deep transition-colors hover:bg-section disabled:opacity-40 disabled:pointer-events-none"
               >
                 <ChevronRight size={14} />
               </button>
             </div>
           </>
-        ) : isNutrition ? (
-          <label className="hidden items-center gap-2 rounded-xl border border-border bg-input px-3 py-1.5 text-[11px] font-medium text-text-muted sm:flex">
-            <Calendar size={13} className="text-brand-blue-dark" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => handleDateChange(e.target.value)}
-              aria-label="Select day"
-              className="bg-transparent text-[11px] font-medium text-text-deep outline-none"
-            />
-          </label>
-        ) : (
-          <div className="hidden items-center gap-2 rounded-xl border border-border bg-input px-3 py-1.5 text-[11px] font-medium text-text-muted sm:flex">
-            <Calendar size={13} className="text-brand-blue-dark" />
-            <span suppressHydrationWarning>{todayFormatted}</span>
-          </div>
         )}
 
         {!isAnalytics && (
