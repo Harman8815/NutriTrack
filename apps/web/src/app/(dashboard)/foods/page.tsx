@@ -12,12 +12,11 @@ import {
   ArrowRight,
   ExternalLink,
   Pencil,
-  Trash2,
   View,
+  Image as ImageIcon,
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Food } from "@/types/index";
 import { listCategoriesApi, listFoodsApi, setFoodFavoriteApi } from "@/lib/api";
@@ -26,7 +25,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 const CATEGORY_ALL = "All";
-const DEFAULT_PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 100;
 
 function foodIcon(name: string, category: string | null | undefined): string {
   const n = (name || "").toLowerCase();
@@ -68,8 +67,10 @@ interface FoodCardPopupProps {
   open: boolean;
   onClose: () => void;
   onToggleFavorite: () => void;
+  onEditImage: () => void;
   isFavorite: boolean;
   loading: boolean;
+  popupRef: React.RefObject<HTMLDivElement | null>;
 }
 
 function FoodCardPopup({
@@ -77,11 +78,14 @@ function FoodCardPopup({
   open,
   onClose,
   onToggleFavorite,
+  onEditImage,
   isFavorite,
   loading,
+  popupRef,
 }: FoodCardPopupProps) {
   return (
     <div
+      ref={popupRef}
       role="menu"
       aria-label="Food actions"
       className="fixed z-[60] rounded-xl border border-border bg-card p-2 shadow-lg outline-none"
@@ -95,6 +99,17 @@ function FoodCardPopup({
         >
           <View size={16} /> View details
         </Link>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onEditImage();
+          }}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-text-deep transition-colors hover:bg-section"
+        >
+          <ImageIcon size={16} className="shrink-0" />
+          Edit image
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -133,6 +148,8 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
   const [popupOpen, setPopupOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(food.isFavorite ?? false);
   const [toggleLoading, setToggleLoading] = useState(false);
+  const [editingImage, setEditingImage] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
   const handleToggleFavorite = async () => {
@@ -145,6 +162,10 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
     }
   };
 
+  const handleEditImage = () => {
+    setEditingImage(true);
+  };
+
   const macroLines = [
     { label: "P", value: food.protein, unit: "g", color: "text-brand-blue", dot: "bg-brand-blue" },
     { label: "C", value: food.carbs, unit: "g", color: "text-chart-cyan", dot: "bg-chart-cyan" },
@@ -152,10 +173,10 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
   ];
 
   const positionPopup = () => {
-    if (!popupRef.current) return;
-    const rect = popupRef.current.getBoundingClientRect();
-    const popupEl = document.querySelector("[role='menu']") as HTMLElement | null;
-    if (!popupEl) return;
+    const cardEl = cardRef.current;
+    const popupEl = popupRef.current;
+    if (!cardEl || !popupEl) return;
+    const rect = cardEl.getBoundingClientRect();
     const top = rect.bottom + 8;
     let left = rect.left;
     if (left + 220 > window.innerWidth) left = window.innerWidth - 220 - 12;
@@ -168,7 +189,7 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
   return (
     <>
       <div
-        ref={popupRef}
+        ref={cardRef}
         className="elevate food-card group cursor-pointer"
         onMouseEnter={() => {
           setPopupOpen(true);
@@ -276,9 +297,58 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
         open={popupOpen}
         onClose={() => setPopupOpen(false)}
         onToggleFavorite={handleToggleFavorite}
+        onEditImage={handleEditImage}
         isFavorite={isFavorite}
         loading={toggleLoading}
+        popupRef={popupRef}
       />
+      {editingImage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="fixed inset-0 z-[99] bg-black/40 backdrop-blur-sm"
+            onClick={() => setEditingImage(false)}
+          />
+          <div className="relative z-[100] w-full max-w-md mx-4 rounded-xl border border-border bg-card p-6 shadow-lg">
+            <h2 className="text-lg font-semibold tracking-tight text-text-deep">
+              Edit image
+            </h2>
+            <p className="mt-1 text-xs text-text-muted">
+              Replace the photo for {food.name}.
+            </p>
+            <div className="mt-4 space-y-3">
+              <label className="block">
+                <span className="text-xs font-medium text-text-deep block mb-1">
+                  Image URL
+                </span>
+                <input
+                  type="url"
+                  placeholder="https://example.com/food.jpg"
+                  className="w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-text-deep outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
+                />
+              </label>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingImage(false)}
+                className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-text-muted"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+              >
+                Save image
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -477,14 +547,13 @@ export default function FoodsPage() {
                 disabled={!hasPrevious || page === 1}
                 onClick={() => setPage(page - 1)}
                 aria-label="Previous page"
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none ${
+                className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:opacity-50 disabled:pointer-events-none ${
                   !hasPrevious || page === 1
                     ? "border border-border bg-section text-text-muted"
                     : "bg-brand-blue text-text-inverse hover:bg-brand-blue-dark"
                 }`}
               >
-                <ArrowRight size={14} className="-ml-0.5 rotate-180" />
-                Prev
+                <ArrowRight size={16} className="-ml-0.5 rotate-180" />
               </button>
               <span className="text-xs font-medium text-text-deep">
                 Page {page} of {totalPages}
@@ -494,13 +563,13 @@ export default function FoodsPage() {
                 disabled={!hasNext}
                 onClick={() => setPage(page + 1)}
                 aria-label="Next page"
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none ${
+                className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:opacity-50 disabled:pointer-events-none ${
                   !hasNext
                     ? "border border-border bg-section text-text-muted"
                     : "bg-brand-blue text-text-inverse hover:bg-brand-blue-dark"
                 }`}
               >
-                Next <ArrowRight size={14} className="ml-0.5" />
+                <ArrowRight size={16} className="ml-0.5" />
               </button>
             </div>
           </div>
