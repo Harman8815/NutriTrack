@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,8 @@ import {
   ArrowRight,
   BookmarkCheck,
   Check,
+  ChevronRight,
+  Clock,
   Flame,
   Heart,
   ImagePlus,
@@ -27,6 +29,7 @@ import {
   getFoodFavoriteApi,
   isAuthenticated,
   listCategoriesApi,
+  listFoodsApi,
   removeFoodImageApi,
   setFoodFavoriteApi,
   updateFoodApi,
@@ -41,6 +44,7 @@ import {
   type FoodEditorField,
 } from "@/lib/food-editor";
 import type { Food, FoodNutritionValues } from "@/types/index";
+import { formatNumber } from "@/lib/utils";
 
 interface FoodDetailClientProps {
   initialFood: Food;
@@ -48,9 +52,6 @@ interface FoodDetailClientProps {
 
 type EditorSection = "identity" | "serving" | "macros" | "micros" | "about";
 type NutritionKey = keyof FoodNutritionValues;
-type FieldDefinition = FoodEditorField;
-
-type NutritionView = "serving" | "100g" | "custom";
 
 const NUTRIENTS: { key: NutritionKey; label: string; unit: string }[] = [
   { key: "calories", label: "Calories", unit: "kcal" },
@@ -198,6 +199,8 @@ const EDIT_FIELDS: Record<EditorSection, FieldDefinition[]> = {
   ],
 };
 
+type FieldDefinition = FoodEditorField;
+
 const SECTION_TITLES: Record<EditorSection, string> = {
   identity: "Food details",
   serving: "Serving information",
@@ -256,9 +259,9 @@ function EditAction({
       onClick={onClick}
       aria-label={`Edit ${label}`}
       title={`Edit ${label}`}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition bg-section hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-dark"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-input text-text-muted transition-colors hover:bg-brand-blue hover:text-brand-blue-dark hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-dark"
     >
-      <Pencil size={15} />
+      <Pencil size={16} />
     </button>
   );
 }
@@ -278,7 +281,9 @@ export default function FoodDetailClient({
   const [editor, setEditor] = useState<EditorSection | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [activeView, setActiveView] = useState<NutritionView>("serving");
+  const [activeView, setActiveView] = useState<"serving" | "100g" | "custom">(
+    "serving",
+  );
   const [customGrams, setCustomGrams] = useState("28");
   const [imageDialog, setImageDialog] = useState(false);
   const [imageMode, setImageMode] = useState<"upload" | "url">("upload");
@@ -296,6 +301,8 @@ export default function FoodDetailClient({
   const [mealSaving, setMealSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [relatedFoods, setRelatedFoods] = useState<Food[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(false);
 
   useEffect(() => {
     setFoodImageFailed(false);
@@ -313,6 +320,26 @@ export default function FoodDetailClient({
       .then(setCategories)
       .catch(() => setCategories([]));
   }, [initialFood.fullname]);
+
+  useEffect(() => {
+    if (food.categorySlug) {
+      setRelatedLoading(true);
+      listFoodsApi({
+        category: food.categorySlug,
+        page_size: "6",
+        sort: "name",
+      })
+        .then((res) => {
+          setRelatedFoods(
+            res.results.filter((f) => f.fullname !== food.fullname).slice(0, 4),
+          );
+        })
+        .catch(() => setRelatedFoods([]))
+        .finally(() => setRelatedLoading(false));
+    } else {
+      setRelatedFoods([]);
+    }
+  }, [food.categorySlug, food.fullname]);
 
   useEffect(() => {
     if (imageFile) {
@@ -359,6 +386,18 @@ export default function FoodDetailClient({
     return { background: `conic-gradient(${segments.join(", ")})` };
   }, [macros]);
 
+  const servingsEnergy = perServing?.calories;
+  const servingLabel = `${food.servingSize} ${food.servingUnit}`;
+  const selectedAmountLabel =
+    activeView === "100g"
+      ? "Per 100 g"
+      : activeView === "custom"
+        ? `${customGrams || "0"} g custom serving`
+        : `Per ${servingLabel}`;
+  const tags = [food.cuisine, food.dietaryType?.replaceAll("_", " ")]
+    .filter(Boolean)
+    .map((tag) => tag!.replace(/\b\w/g, (letter) => letter.toUpperCase()));
+
   function openEditor(section: EditorSection) {
     setError("");
     setNotice("");
@@ -384,7 +423,6 @@ export default function FoodDetailClient({
       setError(result.error || "Review the food values and try again.");
       return;
     }
-
     try {
       const updated = await updateFoodApi(food.fullname, result.payload);
       setFood(updated);
@@ -394,9 +432,7 @@ export default function FoodDetailClient({
         router.replace(`/foods/${encodeURIComponent(updated.fullname)}`);
     } catch (reason) {
       setError(
-        reason instanceof Error
-          ? reason.message
-          : "Could not save food details.",
+        reason instanceof Error ? reason.message : "Could not save food details.",
       );
     } finally {
       setSaving(false);
@@ -520,19 +556,6 @@ export default function FoodDetailClient({
     }
   }
 
-  const servingLabel = `${food.servingSize} ${food.servingUnit}`;
-  const selectedAmountLabel =
-    activeView === "100g"
-      ? "Per 100 g"
-      : activeView === "custom"
-        ? `${customGrams || "0"} g custom serving`
-        : `Per ${servingLabel}`;
-  const servings = perServing;
-  const servingsEnergy = servings?.calories;
-  const tags = [food.cuisine, food.dietaryType?.replaceAll("_", " ")]
-    .filter(Boolean)
-    .map((tag) => tag!.replace(/\b\w/g, (letter) => letter.toUpperCase()));
-
   return (
     <PageContainer>
       <div className="space-y-4 pb-8">
@@ -570,49 +593,43 @@ export default function FoodDetailClient({
           </div>
         )}
 
-        <section className="grid gap-3 xl:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.35fr)_minmax(300px,1.15fr)]">
-          <div className="group relative min-h-[260px] overflow-hidden rounded-xl border border-border bg-[radial-gradient(ellipse_at_25%_30%,var(--brand-blue-soft)_0%,var(--bg-section)_44%,var(--bg-card)_100%)] shadow-sm sm:min-h-[320px] xl:min-h-[280px]">
-            {food.image && !foodImageFailed ? (
-              <Image
-                src={food.image}
-                alt={food.name}
-                fill
-                unoptimized
-                sizes="(max-width: 1280px) 100vw, 30vw"
-                className="object-cover"
-                onError={() => setFoodImageFailed(true)}
-              />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden text-center">
-                <div className="absolute -right-10 -top-12 h-48 w-48 rounded-full border-[26px] border-brand-blue/25" />
-                <div className="absolute -bottom-16 -left-10 h-48 w-48 rounded-full border-[30px] border-brand-blue-dark/10" />
-                <span
-                  className="relative text-8xl drop-shadow-sm"
-                  aria-hidden="true"
-                >
-                  {food.icon}
-                </span>
-                <span className="relative mt-3 max-w-[80%] text-sm font-medium text-text-muted">
-                  Add a food photo
-                </span>
-              </div>
-            )}
-            <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-lg border border-white/25 bg-brand-navy/75 px-3 py-2 text-white shadow-sm backdrop-blur">
-              <p className="tabular-nums text-sm font-semibold">
-                {formatValue(servingsEnergy, "kcal")}
-              </p>
-              <p className="text-[10px] text-white/75">per {servingLabel}</p>
+        {/* Banner */}
+        <section className="relative isolate overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          {food.image && !foodImageFailed ? (
+            <Image
+              src={food.image}
+              alt={food.name}
+              fill
+              className="object-cover object-center"
+              sizes="(max-width: 1280px) 100vw, 60vw"
+              unoptimized
+              onError={() => setFoodImageFailed(true)}
+            />
+          ) : (
+            <div className="flex h-[320px] items-center justify-center bg-brand-blue-soft text-brand-blue">
+              <span className="text-6xl" aria-hidden>
+                {foodIcon(food.name, food.category)}
+              </span>
             </div>
-            {authenticated && (
-              <button
-                type="button"
-                onClick={openImageEditor}
-                className="absolute bottom-3 left-3 inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-brand-blue-dark shadow-sm backdrop-blur transition hover:bg-section"
-              >
-                <ImagePlus size={16} />
-                {food.image ? "Edit image" : "Add image"}
-              </button>
-            )}
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-transparent via-transparent/20 to-black/40" />
+          <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-white/20 bg-black/45 px-3 py-2 text-white backdrop-blur">
+            <p className="tabular-nums text-sm font-semibold">
+              {formatValue(servingsEnergy, "kcal")}
+            </p>
+            <p className="text-[10px] text-white/75">per {servingLabel}</p>
+          </div>
+          {authenticated && (
+            <button
+              type="button"
+              onClick={openImageEditor}
+              className="absolute bottom-3 right-3 inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-brand-blue-dark shadow-sm backdrop-blur transition hover:bg-section"
+            >
+              <ImagePlus size={16} />
+              {food.image ? "Edit image" : "Add image"}
+            </button>
+          )}
+          {authenticated && (
             <button
               type="button"
               onClick={toggleFavorite}
@@ -621,132 +638,123 @@ export default function FoodDetailClient({
                 favorite ? "Remove from favorites" : "Add to favorites"
               }
               title={favorite ? "Remove from favorites" : "Add to favorites"}
-              className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-brand-blue-dark shadow-sm backdrop-blur transition hover:scale-105 disabled:opacity-60"
+              className="absolute top-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/40 text-white shadow-sm backdrop-blur transition hover:scale-105 disabled:opacity-60"
             >
-              <Heart size={19} fill={favorite ? "currentColor" : "none"} />
+              <Heart size={20} fill={favorite ? "currentColor" : "none"} />
             </button>
-          </div>
+          )}
+        </section>
 
-          <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-brand-blue-soft px-3 py-1 font-semibold text-brand-blue">
-                    {food.category || "Uncategorized"}
-                  </span>
-                  {food.source && (
-                    <span className="rounded-full bg-section px-3 py-1 font-medium capitalize text-text-muted">
-                      {food.source}
-                    </span>
-                  )}
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-brand-blue-soft text-text-muted"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-                <h1 className="font-editorial text-3xl font-semibold leading-tight text-text-deep sm:text-[2.15rem]">
-                  {food.name}
-                </h1>
-              </div>
-              {authenticated && (
-                <EditAction
-                  label="food details"
-                  onClick={() => openEditor("identity")}
-                />
-              )}
-            </div>
-            <p className="mt-3 min-h-[44px] text-sm leading-6 text-text-muted">
-              {food.description || "Description unavailable."}
-            </p>
-            <button
-              type="button"
-              onClick={() => openEditor("about")}
-              className="mt-1 text-xs font-semibold text-brand-blue hover:underline"
-            >
-              Edit description
-            </button>
-            <div className="mt-5 grid grid-cols-2 gap-2 border-t border-border-soft pt-4 sm:grid-cols-4">
-              {[
-                {
-                  label: "Serving",
-                  value: servingLabel,
-                  icon: <Utensils size={16} className="text-brand-blue" />,
-                },
-                {
-                  label: "Calories",
-                  value: formatValue(servingsEnergy, "kcal"),
-                  icon: <Flame size={16} className="text-chart-orange" />,
-                },
-                {
-                  label: "Protein",
-                  value: formatValue(servings?.protein_g, "g"),
-                  icon: <Leaf size={16} className="text-brand-blue" />,
-                },
-                {
-                  label: "Carbs",
-                  value: formatValue(servings?.carbs_g, "g"),
-                  icon: <BookmarkCheck size={16} className="text-chart-purple" />,
-                },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="min-w-0 border-r border-border-soft px-2 last:border-0"
-                >
-                  <div className="mb-1 flex items-center gap-1.5">
-                    {item.icon}
-                    <span className="text-[11px] text-text-light">
-                      {item.label}
-                    </span>
-                  </div>
-                  <p className="truncate text-sm font-bold tabular-nums text-text-deep">
-                    {item.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-            {authenticated && (
-              <div className="mt-3 flex justify-end">
-                <EditAction
-                  label="serving information"
-                  onClick={() => openEditor("serving")}
-                />
-              </div>
+        <header className="mt-5 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-brand-blue-soft px-3 py-1 font-semibold text-brand-blue">
+              {food.category || "Uncategorized"}
+            </span>
+            {food.source && (
+              <span className="rounded-full bg-section px-3 py-1 font-medium text-text-muted">
+                {food.source}
+              </span>
             )}
-          </section>
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full bg-brand-blue-soft text-text-muted px-3 py-1 text-xs font-medium"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+          <div className="flex items-end gap-2">
+            <h1 className="font-serif text-3xl font-semibold leading-tight text-text-deep sm:text-[2.25rem]">
+              {food.name}
+            </h1>
+            {authenticated && (
+              <EditAction label="food details" onClick={() => openEditor("identity")} />
+            )}
+          </div>
+        </header>
 
-          <section className="relative overflow-hidden rounded-xl border border-border bg-brand-blue-soft p-5 shadow-sm sm:p-6">
-            <div className="pointer-events-none absolute -bottom-14 -right-8 h-40 w-40 rounded-full border-[24px] border-brand-blue/35" />
-            <header className="relative flex items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-text-deep">
-                Nutrition at a Glance
-              </h2>
-              {authenticated && (
-                <EditAction
-                  label="macronutrients"
-                  onClick={() => openEditor("macros")}
-                />
-              )}
-            </header>
-            <div className="relative mt-5 flex flex-wrap items-center justify-center gap-5 sm:justify-between">
+        <p className="mt-3 min-h-[44px] text-sm leading-6 text-text-muted">
+          {food.description || "Description unavailable."}
+        </p>
+        {authenticated && (
+          <button
+            type="button"
+            onClick={() => openEditor("about")}
+            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue transition-colors hover:underline"
+          >
+            <Pencil size={13} /> Edit description
+          </button>
+        )}
+
+        {/* Quick stats */}
+        <section className="mt-6 grid grid-cols-2 gap-3 border-t border-border-soft pt-4 sm:grid-cols-4 sm:mt-8">
+          {[
+            {
+              label: "Serving",
+              value: servingLabel,
+              icon: <Utensils size={15} className="text-brand-blue" />,
+            },
+            {
+              label: "Calories",
+              value: formatValue(servingsEnergy, "kcal"),
+              icon: <Flame size={15} className="text-chart-orange" />,
+            },
+            {
+              label: "Protein",
+              value: formatValue(perServing?.protein_g, "g"),
+              icon: <Leaf size={15} className="text-brand-blue" />,
+            },
+            {
+              label: "Carbs",
+              value: formatValue(perServing?.carbs_g, "g"),
+              icon: <BookmarkCheck size={15} className="text-chart-purple" />,
+            },
+            {
+              label: "Fat",
+              value: formatValue(perServing?.fat_g, "g"),
+              icon: <Utensils size={15} className="text-chart-cyan" />,
+            },
+          ].map((item, i) => (
+            <div
+              key={item.label}
+              className={`rounded-lg border border-border bg-section p-3 ${
+                i % 2 === 0 ? "bg-card" : ""
+              }`}
+            >
+              <div className="mb-1.5 flex items-center gap-1.5">
+                {item.icon}
+                <span className="text-[10px] text-text-light">
+                  {item.label}
+                </span>
+              </div>
+              <p className="truncate text-sm font-bold tabular-nums text-text-deep">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </section>
+
+        {/* Macro donut + breakdown */}
+        <section className="mt-6 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <header className="flex items-center justify-between gap-2 mb-5">
+            <h2 className="text-lg font-bold text-text-deep">
+              Macronutrient Breakdown
+            </h2>
+            {authenticated && (
+              <EditAction label="macronutrients" onClick={() => openEditor("macros")} />
+            )}
+          </header>
+          <div className="grid items-center gap-6 sm:grid-cols-2">
+            <div className="flex flex-col items-center justify-center">
               <div
-                className="relative grid h-36 w-36 shrink-0 place-items-center rounded-full p-[10px]"
-                style={
-                  donutStyle ?? {
-                    background: "conic-gradient(var(--brand-blue-soft) 0deg 360deg)",
-                  }
-                }
+                className="relative grid h-48 w-48 shrink-0 place-items-center rounded-full p-[14px]"
+                style={donutStyle ?? { background: "conic-gradient(var(--brand-blue-soft) 0deg 360deg)" }}
                 aria-label="Macro energy breakdown"
               >
-                <div className="grid h-full w-full place-content-center rounded-full bg-brand-blue-soft text-center">
+                <div className="grid h-full w-full place-content-center rounded-full bg-card">
                   <span className="text-3xl font-bold tabular-nums text-text-deep">
-                    {formatValue(servingsEnergy, "").replace(
-                      "Unavailable",
-                      "—",
-                    )}
+                    {formatValue(servingsEnergy, "").replace("Unavailable", "—")}
                   </span>
                   <span className="text-xs font-semibold text-text-muted">
                     kcal
@@ -756,85 +764,64 @@ export default function FoodDetailClient({
                   </span>
                 </div>
               </div>
-              <div className="min-w-[150px] flex-1 space-y-3">
-                {[
-                  {
-                    key: "protein_g",
-                    label: "Protein",
-                    color: "bg-brand-blue",
-                    unit: "g",
-                  },
-                  {
-                    key: "carbs_g",
-                    label: "Carbs",
-                    color: "bg-brand-blue",
-                    unit: "g",
-                  },
-                  {
-                    key: "fat_g",
-                    label: "Fat",
-                    color: "bg-chart-orange",
-                    unit: "g",
-                  },
-                ].map((macro) => {
-                  const value = selectedNutrition?.[macro.key as NutritionKey];
-                  const share = macros.find(
-                    (item) => item.key === macro.key,
-                  )?.percentage;
-                  return (
-                    <div
-                      className="flex items-center justify-between gap-2 text-sm"
-                      key={macro.key}
-                    >
-                      <span className="flex items-center gap-2 text-text-muted">
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full ${macro.color}`}
-                        />
-                        {macro.label}
-                      </span>
-                      <span className="text-right font-semibold tabular-nums text-text-deep">
-                        {formatValue(value, macro.unit)}
-                        {share == null ? (
-                          ""
-                        ) : (
-                          <small className="ml-1 font-normal text-text-light">
-                            ({share}%)
-                          </small>
-                        )}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
-            <div className="relative mt-5 flex items-start gap-2 text-text-muted">
-              <Leaf size={16} className="mt-0.5 shrink-0 text-brand-blue" />
-              <span>
-                Macro shares use 4/4/9 kcal per gram. Missing nutrient values
-                are not estimated.
-              </span>
+            <div className="space-y-3">
+              {[
+                { key: "protein_g", label: "Protein", color: "bg-brand-blue" },
+                { key: "carbs_g", label: "Carbs", color: "bg-chart-cyan" },
+                { key: "fat_g", label: "Fat", color: "bg-chart-purple" },
+              ].map((macro) => {
+                const value = selectedNutrition?.[macro.key as keyof FoodNutritionValues];
+                const share = macros.find(
+                  (item) => item.key === macro.key,
+                )?.percentage;
+                return (
+                  <div
+                    key={macro.key}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
+                    <span className="flex items-center gap-2 text-text-muted">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${macro.color}`}
+                      />
+                      {macro.label}
+                    </span>
+                    <span className="text-right font-semibold tabular-nums text-text-deep">
+                      {formatValue(value, "g")}
+                      {share == null ? (
+                        ""
+                      ) : (
+                        <small className="ml-1 font-normal text-text-light">
+                          ({share}%)
+                        </small>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-          </section>
+          </div>
+          <div className="mt-5 flex items-start gap-2 text-text-muted">
+            <Leaf size={15} className="mt-0.5 shrink-0 text-brand-blue" />
+            <span>
+              Macro shares use 4/4/9 kcal per gram. Missing nutrient values are
+              not estimated.
+            </span>
+          </div>
         </section>
 
-        <section className="grid gap-3 xl:grid-cols-[1.05fr_1.05fr_1.2fr]">
-          <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
-            <header className="flex items-center justify-between gap-2">
+        {/* Detailed nutrition tabs */}
+        <section className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+            <header className="flex items-center justify-between gap-2 mb-4">
               <h2 className="text-lg font-bold text-text-deep">
                 Detailed Nutrition
               </h2>
               {authenticated && (
-                <EditAction
-                  label="nutrition values"
-                  onClick={() => openEditor("macros")}
-                />
+                <EditAction label="nutrition values" onClick={() => openEditor("macros")} />
               )}
             </header>
-            <div
-              className="mt-3 flex flex-wrap gap-1 rounded-lg bg-section p-1"
-              role="tablist"
-              aria-label="Nutrition amount"
-            >
+            <div className="flex flex-wrap gap-1 rounded-lg bg-section p-1" role="tablist" aria-label="Nutrition amount">
               {(
                 [
                   ["serving", "Per Serving"],
@@ -855,7 +842,7 @@ export default function FoodDetailClient({
               ))}
             </div>
             {activeView === "custom" && (
-              <label className="mt-3 flex items-center gap-2 text-xs text-text-muted">
+              <label className="mt-4 flex items-center gap-2 text-xs text-text-muted">
                 Custom grams
                 <input
                   type="number"
@@ -863,15 +850,15 @@ export default function FoodDetailClient({
                   step="0.1"
                   value={customGrams}
                   onChange={(event) => setCustomGrams(event.target.value)}
-                  className="w-24 rounded-md bg-input"
+                  className="w-24 rounded-md bg-input px-2 py-1"
                 />
                 <span>g</span>
               </label>
             )}
-            <p className="mt-2 text-[11px] text-text-light">
+            <p className="mt-3 text-[11px] text-text-light">
               {selectedAmountLabel}
             </p>
-            <div className="mt-2 divide-y divide-border-soft">
+            <div className="mt-3 divide-y divide-border-soft">
               {NUTRIENTS.map((item) => (
                 <div
                   key={item.key}
@@ -892,82 +879,8 @@ export default function FoodDetailClient({
             )}
           </section>
 
-          <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
-            <header className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold text-text-deep">
-                  Macronutrient Breakdown
-                </h2>
-                <p className="mt-1 text-xs text-text-muted">
-                  Energy contribution for {selectedAmountLabel.toLowerCase()}.
-                </p>
-              </div>
-              {authenticated && (
-                <EditAction
-                  label="macronutrients"
-                  onClick={() => openEditor("macros")}
-                />
-              )}
-            </header>
-            <div className="mt-6 flex flex-col items-center gap-5 sm:flex-row sm:justify-center">
-              <div
-                className="relative grid h-40 w-40 shrink-0 place-items-center rounded-full p-[12px]"
-                style={
-                  donutStyle ?? {
-                    background: "conic-gradient(var(--brand-blue-soft) 0deg 360deg)",
-                  }
-                }
-              >
-                <div className="grid h-full w-full place-content-center rounded-full bg-card">
-                  <span className="text-2xl font-bold tabular-nums text-text-deep">
-                    {formatValue(selectedNutrition?.calories, "").replace(
-                      "Unavailable",
-                      "—",
-                    )}
-                  </span>
-                  <span className="text-xs font-semibold text-text-muted">
-                    kcal
-                  </span>
-                </div>
-              </div>
-              <div className="w-full space-y-4">
-                {[
-                  { key: "fat_g", label: "Fat", color: "bg-chart-orange" },
-                  { key: "protein_g", label: "Protein", color: "bg-brand-blue" },
-                  { key: "carbs_g", label: "Carbs", color: "bg-brand-blue" },
-                ].map((item) => {
-                  const value = selectedNutrition?.[item.key as NutritionKey];
-                  const share = macros.find(
-                    (macro) => macro.key === item.key,
-                  )?.percentage;
-                  return (
-                    <div
-                      key={item.key}
-                      className="flex items-center justify-between gap-2 text-sm"
-                    >
-                      <span className="flex items-center gap-2 text-text-muted">
-                        <span
-                          className={`h-3 w-3 rounded-full ${item.color}`}
-                        />
-                        {item.label}
-                      </span>
-                      <span className="text-right font-semibold tabular-nums text-text-deep">
-                        {formatValue(value, "g")}
-                        <small className="block font-normal text-text-light">
-                          {share == null
-                            ? "Share unavailable"
-                            : `${share}% of reported macros`}
-                        </small>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
-            <header className="flex items-center justify-between gap-2">
+          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+            <header className="flex items-center justify-between gap-2 mb-4">
               <div>
                 <h2 className="text-lg font-bold text-text-deep">
                   Key Micronutrients
@@ -977,10 +890,7 @@ export default function FoodDetailClient({
                 </p>
               </div>
               {authenticated && (
-                <EditAction
-                  label="micronutrients"
-                  onClick={() => openEditor("micros")}
-                />
+                <EditAction label="micronutrients" onClick={() => openEditor("micros")} />
               )}
             </header>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1014,7 +924,7 @@ export default function FoodDetailClient({
                       </span>
                     </div>
                     <p className="mt-2 text-sm font-bold tabular-nums text-text-deep">
-                      {formatValue(servings?.[key], nutrient.unit)}
+                      {formatValue(perServing?.[key], nutrient.unit)}
                     </p>
                   </div>
                 );
@@ -1023,17 +933,15 @@ export default function FoodDetailClient({
           </section>
         </section>
 
-        <section className="grid items-stretch gap-3 lg:grid-cols-[1fr_1fr_auto]">
+        {/* About + Best enjoyed */}
+        <section className="mt-6 grid gap-3 lg:grid-cols-2">
           <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <header className="flex items-center justify-between gap-2">
+            <header className="flex items-center justify-between gap-2 mb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-text-deep">
                 <Info size={17} className="text-brand-blue" /> About This Food
               </h2>
               {authenticated && (
-                <EditAction
-                  label="food description"
-                  onClick={() => openEditor("about")}
-                />
+                <EditAction label="food description" onClick={() => openEditor("about")} />
               )}
             </header>
             <p className="mt-3 text-sm leading-6 text-text-muted">
@@ -1041,21 +949,22 @@ export default function FoodDetailClient({
             </p>
           </section>
           <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <header className="flex items-center justify-between gap-2">
+            <header className="flex items-center justify-between gap-2 mb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-text-deep">
                 <Utensils size={17} className="text-brand-blue" /> Best Enjoyed
               </h2>
               {authenticated && (
-                <EditAction
-                  label="serving suggestions"
-                  onClick={() => openEditor("about")}
-                />
+                <EditAction label="serving suggestions" onClick={() => openEditor("about")} />
               )}
             </header>
             <p className="mt-3 text-sm leading-6 text-text-muted">
               {food.bestEnjoyed || "Serving suggestions unavailable."}
             </p>
           </section>
+        </section>
+
+        {/* Add to meal + related foods */}
+        <section className="mt-6 grid gap-4 lg:grid-cols-[1fr_280px]">
           <button
             type="button"
             onClick={() => {
@@ -1064,13 +973,52 @@ export default function FoodDetailClient({
               setMealDate(localDateValue());
               setMealDialog(true);
             }}
-            className="flex min-h-16 items-center justify-center gap-3 self-center rounded-xl bg-brand-blue px-7 py-4 text-base font-bold text-white shadow-[0_8px_24px_-12px_rgba(37,99,235,0.65)] transition hover:bg-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-dark focus-visible:ring-offset-2 lg:min-w-[220px]"
+            className="flex min-h-16 items-center justify-center gap-3 self-start lg:self-center rounded-xl bg-brand-blue px-7 py-4 text-base font-bold text-white shadow-[0_8px_24px_-12px_rgba(37,99,235,0.65)] transition hover:bg-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-dark focus-visible:ring-offset-2 lg:min-w-[220px]"
           >
             <Plus size={19} /> Add to Meal Log <ArrowRight size={17} />
           </button>
+
+          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+            <header className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-semibold text-text-deep uppercase tracking-tight">
+                Similar Foods
+              </h2>
+              {relatedLoading && <span className="text-[10px] text-text-muted">Loading…</span>}
+            </header>
+            {relatedFoods.length === 0 && !relatedLoading ? (
+              <p className="text-xs text-text-muted">
+                No similar foods in this category.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {relatedFoods.map((related) => (
+                  <Link
+                    key={related.fullname}
+                    href={`/foods/${related.fullname}`}
+                    className="flex items-center gap-3 rounded-lg border border-border-soft p-3 transition-colors hover:bg-section hover:border-border"
+                  >
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue-soft text-brand-blue">
+                      <span className="text-xl" aria-hidden>
+                        {foodIcon(related.name, related.category)}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text-deep">
+                        {related.name}
+                      </p>
+                      <p className="text-[10px] text-text-muted">
+                        {related.servingSize} {related.servingUnit} · {related.calories} kcal
+                      </p>
+                    </div>
+                    <ChevronRight size={14} className="shrink-0 text-text-muted" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
         </section>
 
-        <div className="flex justify-start">
+        <div className="mt-8 flex justify-start">
           <Link
             href="/foods"
             className="inline-flex items-center gap-2 text-sm font-semibold text-text-muted transition hover:text-brand-blue-dark"
@@ -1078,461 +1026,467 @@ export default function FoodDetailClient({
             <ArrowLeft size={16} /> Food Database
           </Link>
         </div>
-      </div>
 
-      {editor && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !saving)
-              setEditor(null);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="food-editor-title"
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-2xl sm:p-7"
+        {/* Editor modal */}
+        {editor && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !saving)
+                setEditor(null);
+            }}
           >
-            <header className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  Edit food section
-                </p>
-                <h2
-                  id="food-editor-title"
-                  className="mt-1 text-xl font-bold text-text-deep"
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="food-editor-title"
+              className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-2xl sm:p-7"
+            >
+              <header className="mb-5 flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                    Edit food section
+                  </p>
+                  <h2 id="food-editor-title" className="mt-1 text-xl font-bold text-text-deep">
+                    {SECTION_TITLES[editor]}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditor(null)}
+                  disabled={saving}
+                  aria-label="Close editor"
+                  className="rounded-md p-2 text-text-muted hover:bg-section"
                 >
-                  {SECTION_TITLES[editor]}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditor(null)}
-                disabled={saving}
-                aria-label="Close editor"
-                className="rounded-md p-2 text-text-muted hover:bg-section"
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <form onSubmit={saveSection}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {EDIT_FIELDS[editor].map((field) => {
-                  const controlClass =
-                    "mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-text-deep outline-none focus:border-border-focus focus:ring-2 focus:ring-border-focus";
-                  const options =
-                    field.key === "category"
-                      ? [
-                          { label: "Uncategorized", value: "" },
-                          ...categories.map((category) => ({
-                            label: category.name,
-                            value: category.slug,
-                          })),
-                        ]
-                      : field.key === "default_serving_unit" ||
-                          field.key === "nutrition.serving_unit"
+                  <X size={18} />
+                </button>
+              </header>
+              <form onSubmit={saveSection}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {EDIT_FIELDS[editor].map((field) => {
+                    const controlClass =
+                      "mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-text-deep outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20";
+                    const options =
+                      field.key === "category"
                         ? [
-                            ...new Set(
-                              [
+                            { label: "Uncategorized", value: "" },
+                            ...categories.map((category) => ({
+                              label: category.name,
+                              value: category.slug,
+                            })),
+                          ]
+                        : field.key === "default_serving_unit" ||
+                          field.key === "nutrition.serving_unit"
+                          ? [
+                              ...new Set([
                                 food.servingUnit,
                                 food.nutrition?.serving_unit ?? "",
                                 ...(food.supportedUnits ?? []),
-                              ].filter(Boolean),
-                            ),
-                          ].map((unit) => ({ label: unit, value: unit }))
-                        : (field.options ?? []);
-                  return (
-                    <label
-                      key={field.key}
-                      className={`block text-sm font-semibold text-text-deep ${field.type === "textarea" ? "sm:col-span-2" : ""}`}
-                    >
-                      {field.label}
-                      {field.unit && (
-                        <span className="ml-1 font-normal text-text-muted">
-                          ({field.unit})
-                        </span>
-                      )}
-                      {field.type === "textarea" ? (
-                        <textarea
-                          rows={3}
-                          value={formValues[field.key] ?? ""}
-                          onChange={(event) =>
-                            setFormValues((values) => ({
-                              ...values,
-                              [field.key]: event.target.value,
-                            }))
-                          }
-                          className={controlClass}
-                        />
-                      ) : field.type === "select" ? (
-                        <select
-                          value={formValues[field.key] ?? ""}
-                          onChange={(event) =>
-                            setFormValues((values) => ({
-                              ...values,
-                              [field.key]: event.target.value,
-                            }))
-                          }
-                          className={controlClass}
-                        >
-                          {options.map((option) => (
-                            <option
-                              key={`${field.key}-${option.value}`}
-                              value={option.value}
-                            >
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          type={field.type ?? "text"}
-                          min={
-                            field.type === "number"
-                              ? field.nullable &&
-                                field.key.startsWith("nutrition.") &&
-                                !field.key.endsWith("serving_quantity")
-                                ? "0"
-                                : "0.01"
-                              : undefined
-                          }
-                          step={field.step}
-                          value={formValues[field.key] ?? ""}
-                          onChange={(event) =>
-                            setFormValues((values) => ({
-                              ...values,
-                              [field.key]: event.target.value,
-                            }))
-                          }
-                          className={controlClass}
-                        />
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-              {error && (
-                <p className="mt-4 text-sm text-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <footer className="mt-6 flex justify-end gap-2 border-border-soft pt-4">
+                              ].filter(Boolean)),
+                            ].map((unit) => ({ label: unit, value: unit }))
+                          : (field.options ?? []);
+                    return (
+                      <label
+                        key={field.key}
+                        className={`block text-sm font-semibold text-text-deep ${field.type === "textarea" ? "sm:col-span-2" : ""}`}
+                      >
+                        {field.label}
+                        {field.unit && (
+                          <span className="ml-1 font-normal text-text-muted">
+                            ({field.unit})
+                          </span>
+                        )}
+                        {field.type === "textarea" ? (
+                          <textarea
+                            rows={3}
+                            value={formValues[field.key] ?? ""}
+                            onChange={(event) =>
+                              setFormValues((values) => ({
+                                ...values,
+                                [field.key]: event.target.value,
+                              }))
+                            }
+                            className={controlClass}
+                          />
+                        ) : field.type === "select" ? (
+                          <select
+                            value={formValues[field.key] ?? ""}
+                            onChange={(event) =>
+                              setFormValues((values) => ({
+                                ...values,
+                                [field.key]: event.target.value,
+                              }))
+                            }
+                            className={controlClass}
+                          >
+                            {options.map((option) => (
+                              <option
+                                key={`${field.key}-${option.value}`}
+                                value={option.value}
+                              >
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type={field.type ?? "text"}
+                            min={
+                              field.type === "number"
+                                ? field.nullable &&
+                                  field.key.startsWith("nutrition.") &&
+                                  !field.key.endsWith("serving_quantity")
+                                  ? "0"
+                                  : "0.01"
+                                : undefined
+                            }
+                            step={field.step}
+                            value={formValues[field.key] ?? ""}
+                            onChange={(event) =>
+                              setFormValues((values) => ({
+                                ...values,
+                                [field.key]: event.target.value,
+                              }))
+                            }
+                            className={controlClass}
+                          />
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+                {error && (
+                  <p className="mt-4 text-sm text-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <footer className="mt-6 flex justify-end gap-2 border-border-soft pt-4">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setEditor(null)}
+                    className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-text-deep"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+                  >
+                    {saving ? (
+                      "Saving…"
+                    ) : (
+                      <>
+                        <Check size={16} /> Save changes
+                      </>
+                    )}
+                  </button>
+                </footer>
+              </form>
+            </section>
+          </div>
+        )}
+
+        {/* Image dialog */}
+        {imageDialog && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !imageSaving)
+                setImageDialog(false);
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="food-image-title"
+              className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-2xl sm:p-7"
+            >
+              <header className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                    Food photo
+                  </p>
+                  <h2 id="food-image-title" className="mt-1 text-xl font-bold text-text-deep">
+                    Add or replace image
+                  </h2>
+                </div>
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={() => setEditor(null)}
-                  className="rounded-lg border border-border bg-card"
+                  onClick={() => setImageDialog(false)}
+                  aria-label="Close image editor"
+                  className="rounded-md p-2 text-text-muted hover:bg-section"
                 >
-                  Cancel
+                  <X size={18} />
+                </button>
+              </header>
+              <div className="mt-5 flex gap-1 rounded-lg bg-section p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageMode("upload");
+                    setImageUrl("");
+                    setImageFile(null);
+                  }}
+                  className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold ${imageMode === "upload" ? "bg-card text-brand-blue-dark shadow-sm" : "text-text-muted"}`}
+                >
+                  <Upload size={15} className="mr-1.5 inline" />
+                  Upload file
                 </button>
                 <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+                  type="button"
+                  onClick={() => {
+                    setImageMode("url");
+                    setImageFile(null);
+                  }}
+                  className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold ${imageMode === "url" ? "bg-card text-brand-blue-dark shadow-sm" : "text-text-muted"}`}
                 >
-                  {saving ? (
-                    "Saving…"
-                  ) : (
-                    <>
-                      <Check size={16} /> Save changes
-                    </>
-                  )}
+                  Paste image URL
                 </button>
-              </footer>
-            </form>
-          </section>
-        </div>
-      )}
-
-      {imageDialog && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !imageSaving)
-              setImageDialog(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="food-image-title"
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-2xl sm:p-7"
-          >
-            <header className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  Food photo
+              </div>
+              {imageMode === "upload" ? (
+                <label className="mt-4 block rounded-lg border border-border bg-section p-4 text-sm text-text-muted">
+                  Choose a JPEG, PNG, or WebP image (max 5 MB; up to 2048 px per side).
+                  <input
+                    key="image-file-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="mt-3 block w-full text-sm"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      setImageDimensionsError("");
+                      if (
+                        file &&
+                        (file.size > 5 * 1024 * 1024 ||
+                          !["image/jpeg", "image/png", "image/webp"].includes(
+                            file.type,
+                          ))
+                      ) {
+                        setImageDimensionsError(
+                          "Choose a supported image under 5 MB.",
+                        );
+                        setImageFile(null);
+                        return;
+                      }
+                      setImageFile(file);
+                    }}
+                  />
+                </label>
+              ) : (
+                <label className="mt-4 block text-sm font-semibold text-text-deep">
+                  Public image URL
+                  <input
+                    key="image-url-input"
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://example.com/food.jpg"
+                    value={imageUrl}
+                    onChange={(event) => setImageUrl(event.target.value)}
+                    className="mt-1.5 w-full rounded-lg bg-input px-3 py-2 text-sm text-text-deep"
+                  />
+                </label>
+              )}
+              {(imagePreview || food.image) && (
+                <div className="mt-4 overflow-hidden rounded-lg border border-border bg-section">
+                  <Image
+                    src={imagePreview || food.image || ""}
+                    alt="Preview of selected food"
+                    width={720}
+                    height={480}
+                    unoptimized
+                    className="max-h-64 w-full object-contain"
+                    onLoad={(event) => {
+                      const image = event.currentTarget;
+                      if (image.naturalWidth > 2048 || image.naturalHeight > 2048)
+                        setImageDimensionsError(
+                          "Image dimensions must be 2048 px or smaller on each side.",
+                        );
+                      else setImageDimensionsError("");
+                    }}
+                    onError={() => {
+                      if (imagePreview)
+                        setImageDimensionsError(
+                          "The preview could not load; verify this is a public image URL.",
+                        );
+                    }}
+                  />
+                </div>
+              )}
+              {imageDimensionsError && (
+                <p className="mt-2 text-sm text-error" role="alert">
+                  {imageDimensionsError}
                 </p>
-                <h2
-                  id="food-image-title"
-                  className="mt-1 text-xl font-bold text-text-deep"
-                >
-                  Add or replace image
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setImageDialog(false)}
-                aria-label="Close image editor"
-                className="rounded-md p-2 text-text-muted hover:bg-section"
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <div className="mt-5 flex gap-1 rounded-lg bg-section p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setImageMode("upload");
-                  setImageUrl("");
-                  setImageFile(null);
-                }}
-                className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold ${imageMode === "upload" ? "bg-card text-brand-blue-dark shadow-sm" : "text-text-muted"}`}
-              >
-                <Upload size={15} className="mr-1.5 inline" />
-                Upload file
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setImageMode("url");
-                  setImageFile(null);
-                }}
-                className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold ${imageMode === "url" ? "bg-card text-brand-blue-dark shadow-sm" : "text-text-muted"}`}
-              >
-                Paste image URL
-              </button>
-            </div>
-            {imageMode === "upload" ? (
-              <label className="mt-4 block rounded-lg border border-border bg-section p-4 text-sm text-text-muted">
-                Choose a JPEG, PNG, or WebP image (max 5 MB; up to 2048 px per
-                side).
-                <input
-                  key="image-file-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="mt-3 block w-full text-sm"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null;
-                    setImageDimensionsError("");
-                    if (
-                      file &&
-                      (file.size > 5 * 1024 * 1024 ||
-                        !["image/jpeg", "image/png", "image/webp"].includes(
-                          file.type,
-                        ))
-                    ) {
-                      setImageDimensionsError(
-                        "Choose a supported image under 5 MB.",
-                      );
-                      setImageFile(null);
-                      return;
-                    }
-                    setImageFile(file);
-                  }}
-                />
-              </label>
-            ) : (
-              <label className="mt-4 block text-sm font-semibold text-text-deep">
-                Public image URL
-                <input
-                  key="image-url-input"
-                  type="url"
-                  inputMode="url"
-                  placeholder="https://example.com/food.jpg"
-                  value={imageUrl}
-                  onChange={(event) => setImageUrl(event.target.value)}
-                  className="mt-1.5 w-full rounded-lg bg-input"
-                />
-              </label>
-            )}
-            {(imagePreview || food.image) && (
-              <div className="mt-4 overflow-hidden rounded-lg border border-border bg-section">
-                <Image
-                  src={imagePreview || food.image || ""}
-                  alt="Preview of selected food"
-                  width={720}
-                  height={480}
-                  unoptimized
-                  className="max-h-64 w-full object-contain"
-                  onLoad={(event) => {
-                    const image = event.currentTarget;
-                    if (image.naturalWidth > 2048 || image.naturalHeight > 2048)
-                      setImageDimensionsError(
-                        "Image dimensions must be 2048 px or smaller on each side.",
-                      );
-                    else setImageDimensionsError("");
-                  }}
-                  onError={() => {
-                    if (imagePreview)
-                      setImageDimensionsError(
-                        "The preview could not load; verify this is a public image URL.",
-                      );
-                  }}
-                />
-              </div>
-            )}
-            {imageDimensionsError && (
-              <p className="mt-2 text-sm text-error" role="alert">
-                {imageDimensionsError}
-              </p>
-            )}
-            {error && (
-              <p className="mt-3 text-sm text-error" role="alert">
-                {error}
-              </p>
-            )}
-            <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-border-soft pt-4">
-              <div>
-                {food.image && (
+              )}
+              {error && (
+                <p className="mt-3 text-sm text-error" role="alert">{error}</p>
+              )}
+              <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-border-soft pt-4">
+                <div>
+                  {food.image && (
+                    <button
+                      type="button"
+                      disabled={imageSaving}
+                      onClick={removeImage}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-error hover:bg-error-soft"
+                    >
+                      <Trash2 size={15} />
+                      Remove image
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={imageSaving}
-                    onClick={removeImage}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-error hover:bg-error-soft"
+                    onClick={() => setImageDialog(false)}
+                    className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-text-muted"
                   >
-                    <Trash2 size={15} />
-                    Remove image
+                    Cancel
                   </button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={imageSaving}
-                  onClick={() => setImageDialog(false)}
-                  className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-text-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={imageSaving || Boolean(imageDimensionsError)}
-                  onClick={saveImage}
-                  className="rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {imageSaving ? "Saving…" : "Save image"}
-                </button>
-              </div>
-            </footer>
-          </section>
-        </div>
-      )}
+                  <button
+                    type="button"
+                    disabled={imageSaving || Boolean(imageDimensionsError)}
+                    onClick={saveImage}
+                    className="rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {imageSaving ? "Saving…" : "Save image"}
+                  </button>
+                </div>
+              </footer>
+            </section>
+          </div>
+        )}
 
-      {mealDialog && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !mealSaving)
-              setMealDialog(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="meal-dialog-title"
-            className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-2xl sm:p-6"
+        {/* Meal dialog */}
+        {mealDialog && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !mealSaving)
+                setMealDialog(false);
+            }}
           >
-            <header className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  Meal log
-                </p>
-                <h2
-                  id="meal-dialog-title"
-                  className="mt-1 text-xl font-bold text-text-deep"
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="meal-dialog-title"
+              className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-2xl sm:p-6"
+            >
+              <header className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                    Meal log
+                  </p>
+                  <h2 id="meal-dialog-title" className="mt-1 text-xl font-bold text-text-deep">
+                    Add {food.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMealDialog(false)}
+                  aria-label="Close meal dialog"
+                  className="rounded-md p-2 text-text-muted hover:bg-section"
                 >
-                  Add {food.name}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMealDialog(false)}
-                aria-label="Close meal dialog"
-                className="rounded-md p-2 text-text-muted hover:bg-section"
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <form className="mt-5 space-y-4" onSubmit={addToMeal}>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-sm font-semibold text-text-deep">
-                  Date
+                  <X size={18} />
+                </button>
+              </header>
+              <form className="mt-5 space-y-4" onSubmit={addToMeal}>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-sm font-semibold text-text-deep">
+                    Date
+                    <input
+                      required
+                      type="date"
+                      value={mealDate}
+                      onChange={(event) => setMealDate(event.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm font-normal"
+                    />
+                  </label>
+                  <label className="text-sm font-semibold text-text-deep">
+                    Meal
+                    <select
+                      value={mealType}
+                      onChange={(event) =>
+                        setMealType(event.target.value as typeof mealType)
+                      }
+                      className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm font-normal"
+                    >
+                      <option value="breakfast">Breakfast</option>
+                      <option value="lunch">Lunch</option>
+                      <option value="dinner">Dinner</option>
+                      <option value="snack">Snack</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="block text-sm font-semibold text-text-deep">
+                  Quantity
                   <input
-                    required
-                    type="date"
-                    value={mealDate}
-                    onChange={(event) => setMealDate(event.target.value)}
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={mealQuantity}
+                    onChange={(event) => setMealQuantity(event.target.value)}
                     className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm font-normal"
                   />
+                  <span className="mt-1 block text-xs font-normal text-text-muted">
+                    Food quantity in {food.servingUnit}; default serving is {servingLabel}.
+                  </span>
                 </label>
-                <label className="text-sm font-semibold text-text-deep">
-                  Meal
-                  <select
-                    value={mealType}
-                    onChange={(event) =>
-                      setMealType(event.target.value as typeof mealType)
-                    }
-                    className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm font-normal"
+                {error && (
+                  <p className="text-sm text-error" role="alert">{error}</p>
+                )}
+                <footer className="flex justify-end gap-2 border-border-soft pt-4">
+                  <button
+                    type="button"
+                    disabled={mealSaving}
+                    onClick={() => setMealDialog(false)}
+                    className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-text-muted"
                   >
-                    <option value="breakfast">Breakfast</option>
-                    <option value="lunch">Lunch</option>
-                    <option value="dinner">Dinner</option>
-                    <option value="snack">Snack</option>
-                  </select>
-                </label>
-              </div>
-              <label className="block text-sm font-semibold text-text-deep">
-                Quantity
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={mealQuantity}
-                  onChange={(event) => setMealQuantity(event.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm font-normal"
-                />
-                <span className="mt-1 block text-xs font-normal text-text-muted">
-                  Food quantity in {food.servingUnit}; default serving is
-                  {servingLabel}.
-                </span>
-              </label>
-              {error && (
-                <p className="text-sm text-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <footer className="flex justify-end gap-2 border-border-soft pt-4">
-                <button
-                  type="button"
-                  disabled={mealSaving}
-                  onClick={() => setMealDialog(false)}
-                  className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-text-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={mealSaving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {mealSaving ? (
-                    "Adding…"
-                  ) : (
-                    <>
-                      <Plus size={16} /> Add to log
-                    </>
-                  )}
-                </button>
-              </footer>
-            </form>
-          </section>
-        </div>
-      )}
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={mealSaving}
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {mealSaving ? "Adding…" : <> <Plus size={16} /> Add to log </>}
+                  </button>
+                </footer>
+              </form>
+            </section>
+          </div>
+        )}
+      </div>
     </PageContainer>
   );
+}
+
+function foodIcon(name: string, category: string | null | undefined): string {
+  const n = (name || "").toLowerCase();
+  const c = (category || "").toLowerCase();
+  const fruit = ["apple", "banana", "avocado", "strawberry", "fruit", "berry"];
+  const protein = ["chicken", "salmon", "egg", "almond", "protein", "beef", "fish", "meat"];
+  const grain = ["rice", "oat", "quinoa", "grain", "bread", "pasta"];
+  const dairy = ["yogurt", "milk", "cheese", "dairy"];
+  const vegetable = ["broccoli", "spinach", "vegetable", "carrot", "kale"];
+  for (const key of fruit) {
+    if (n.includes(key) || c.includes(key)) return "🍎";
+  }
+  for (const key of protein) {
+    if (n.includes(key) || c.includes(key)) return "🍗";
+  }
+  for (const key of grain) {
+    if (n.includes(key) || c.includes(key)) return "🍚";
+  }
+  for (const key of dairy) {
+    if (n.includes(key) || c.includes(key)) return "🥛";
+  }
+  for (const key of vegetable) {
+    if (n.includes(key) || c.includes(key)) return "🥦";
+  }
+  return "🍽";
 }
