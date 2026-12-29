@@ -22,6 +22,7 @@ import {
   Target,
   UserRound,
   Utensils,
+  PersonStanding,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
