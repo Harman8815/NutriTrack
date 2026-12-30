@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 type DateContextValue = {
   selectedDate: string;
@@ -26,7 +33,7 @@ export function SelectedDateProvider({
   });
 
   const setSelectedDate = useCallback((value: string) => {
-    setSelectedState(value);
+    setSelectedDateState(value);
     try {
       localStorage.setItem("health-selected-date", value);
     } catch {
@@ -34,24 +41,23 @@ export function SelectedDateProvider({
     }
   }, []);
 
-  function setSelectedState(value: string): void {
-    setSelectedDateState(value);
-  }
-
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === "health-selected-date" && event.newValue) {
-        setSelectedState(event.newValue);
+        setSelectedDateState(event.newValue);
       }
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
+  const value = useMemo<DateContextValue>(
+    () => ({ selectedDate, setSelectedDate }),
+    [selectedDate, setSelectedDate],
+  );
+
   return (
-    <DateContext.Provider value={{ selectedDate, setSelectedDate }}>
-      {children}
-    </DateContext.Provider>
+    <DateContext.Provider value={value}>{children}</DateContext.Provider>
   );
 }
 
