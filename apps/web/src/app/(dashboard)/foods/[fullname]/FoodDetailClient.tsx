@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { memo, FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -263,6 +263,52 @@ function EditAction({
     </button>
   );
 }
+
+const MicronutrientGrid = memo(function MicronutrientGrid({
+  perServing,
+}: {
+  perServing: FoodNutritionValues | null;
+}) {
+  const colors = [
+    "bg-brand-blue text-white",
+    "bg-chart-purple text-white",
+    "bg-chart-cyan text-white",
+    "bg-brand-blue text-white",
+    "bg-chart-rose text-white",
+    "bg-chart-teal text-white",
+  ];
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {MICRONUTRIENTS.map((key, index) => {
+        const nutrient = NUTRIENTS.find((item) => item.key === key)!;
+        return (
+          <div
+            key={key}
+            className="min-h-[82px] rounded-lg border border-border-soft bg-section p-3"
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold ${colors[index % colors.length]}`}
+              >
+                {nutrient.label
+                  .split(" ")
+                  .map((part) => part[0])
+                  .join("")
+                  .slice(0, 2)}
+              </span>
+              <span className="text-xs font-medium text-text-muted">
+                {nutrient.label}
+              </span>
+            </div>
+            <p className="mt-2 text-sm font-bold tabular-nums text-text-deep">
+              {formatValue(perServing?.[key], nutrient.unit)}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+});
 
 export default function FoodDetailClient({
   initialFood,
@@ -891,43 +937,7 @@ export default function FoodDetailClient({
                 <EditAction label="micronutrients" onClick={() => openEditor("micros")} />
               )}
             </header>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {MICRONUTRIENTS.map((key, index) => {
-                const nutrient = NUTRIENTS.find((item) => item.key === key)!;
-                const colors = [
-                  "bg-brand-blue text-white",
-                  "bg-chart-purple text-white",
-                  "bg-chart-cyan text-white",
-                  "bg-brand-blue text-white",
-                  "bg-chart-rose text-white",
-                  "bg-chart-teal text-white",
-                ];
-                return (
-                  <div
-                    key={key}
-                    className="min-h-[82px] rounded-lg border border-border-soft bg-section p-3"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold ${colors[index % colors.length]}`}
-                      >
-                        {nutrient.label
-                          .split(" ")
-                          .map((part) => part[0])
-                          .join("")
-                          .slice(0, 2)}
-                      </span>
-                      <span className="text-xs font-medium text-text-muted">
-                        {nutrient.label}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-bold tabular-nums text-text-deep">
-                      {formatValue(perServing?.[key], nutrient.unit)}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+            <MicronutrientGrid perServing={perServing} />
           </section>
         </section>
 
@@ -1294,6 +1304,7 @@ export default function FoodDetailClient({
                     alt="Preview of selected food"
                     width={720}
                     height={480}
+                    sizes="(max-width: 768px) 100vw, 560px"
                     unoptimized
                     className="max-h-64 w-full object-contain"
                     onLoad={(event) => {
