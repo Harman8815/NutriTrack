@@ -144,6 +144,14 @@ export default function GoalsPage() {
     }
   }, [selectedDate]);
 
+  const loadSummary = useCallback(async () => {
+    try {
+      setSummary(await getDailySummaryApi(selectedDate));
+    } catch (err: any) {
+      setError(err.message || "Failed to load summary.");
+    }
+  }, [selectedDate]);
+
   useEffect(() => {
     loadData();
   }, [loadData]);
@@ -199,7 +207,7 @@ export default function GoalsPage() {
       setGoals(data);
       setEditDialogOpen(false);
       toast.success("Targets updated.");
-      await loadData();
+      await loadSummary();
     } catch (err: any) {
       setError(err.message || "Failed to update targets. Please try again.");
     }
@@ -217,7 +225,7 @@ export default function GoalsPage() {
       setGoals(data);
       setEditDialogOpen(false);
       toast.success("Targets reset.");
-      await loadData();
+      await loadSummary();
     } catch (err: any) {
       setError(err.message || "Failed to reset targets. Please try again.");
     }
