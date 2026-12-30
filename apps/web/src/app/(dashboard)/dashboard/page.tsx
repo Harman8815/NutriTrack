@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -39,6 +39,40 @@ import {
   type DailySummaryResponse,
 } from "@/lib/api";
 import { useDashboard } from "@/features/dashboard/hooks/useDashboard";
+
+const CalorieTrendChart = memo(function CalorieTrendChart({
+  data,
+  goal,
+}: {
+  data: { day: string; calories: number | null }[];
+  goal: number;
+}) {
+  return (
+    <div className="mt-4 h-[210px]" role="img" aria-label="Calorie intake over the last seven days">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 8, right: 6, left: -20, bottom: 0 }}>
+          <defs>
+            <linearGradient id="dashboard-calories" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--brand-blue)" stopOpacity={0.2} />
+              <stop offset="95%" stopColor="var(--brand-blue)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
+          <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--text-muted)" }} />
+          <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--text-muted)" }} />
+          <RechartsTooltip
+            formatter={(value) => [`${Number(value ?? 0).toLocaleString()} kcal`, "Calories"]}
+            contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", borderRadius: 8, fontSize: 12 }}
+          />
+          {goal > 0 && (
+            <ReferenceLine y={goal} stroke="var(--chart-orange)" strokeDasharray="4 4" />
+          )}
+          <Area type="monotone" dataKey="calories" connectNulls stroke="var(--brand-blue)" strokeWidth={2.5} fill="url(#dashboard-calories)" />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+});
 
 export default function DashboardPage() {
   const d = useDashboard();
@@ -210,29 +244,7 @@ export default function DashboardPage() {
             <Link href="/analytics" className="text-xs font-semibold text-brand-blue hover:text-brand-blue-dark">View analytics</Link>
           </div>
           {calorieTrend.some((point) => point.calories != null) ? (
-            <div className="mt-4 h-[210px]" role="img" aria-label="Calorie intake over the last seven days">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={calorieTrend} margin={{ top: 8, right: 6, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="dashboard-calories" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--brand-blue)" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="var(--brand-blue)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--text-muted)" }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--text-muted)" }} />
-                  <RechartsTooltip
-                    formatter={(value) => [`${Number(value ?? 0).toLocaleString()} kcal`, "Calories"]}
-                    contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", borderRadius: 8, fontSize: 12 }}
-                  />
-                  {goals.calories > 0 && (
-                    <ReferenceLine y={goals.calories} stroke="var(--chart-orange)" strokeDasharray="4 4" />
-                  )}
-                  <Area type="monotone" dataKey="calories" connectNulls stroke="var(--brand-blue)" strokeWidth={2.5} fill="url(#dashboard-calories)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            <CalorieTrendChart data={calorieTrend} goal={goals.calories} />
           ) : (
             <div className="flex h-[210px] items-center justify-center">
               <EmptyState icon={<Flame size={18} />} title="No nutrition trend yet" description="Log meals to see your weekly calorie pattern." />
