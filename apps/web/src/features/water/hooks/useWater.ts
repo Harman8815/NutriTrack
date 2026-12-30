@@ -29,9 +29,10 @@ export function useWater() {
         listWater({ date: selectedDate, page, pageSize }),
         (async () => {
           const days: Array<{ day: string; ml: number }> = [];
+          const base = new Date(`${selectedDate}T00:00:00`);
           const promises = [];
           for (let i = 6; i >= 0; i--) {
-            const d = new Date();
+            const d = new Date(base);
             d.setDate(d.getDate() - i);
             const iso = d.toISOString().slice(0, 10);
             promises.push(
