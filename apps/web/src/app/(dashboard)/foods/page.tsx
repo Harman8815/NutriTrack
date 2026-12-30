@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDebounce } from "@/hooks/useDebounce";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -358,7 +359,6 @@ export default function FoodsPage() {
   const [foods, setFoods] = useState<Food[]>([]);
   const [categories, setCategories] = useState<string[]>([CATEGORY_ALL]);
   const [query, setQuery] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>(CATEGORY_ALL);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -383,7 +383,8 @@ export default function FoodsPage() {
     sort,
   });
 
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchQuery = useDebounce(query, 300);
+
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -480,21 +481,8 @@ export default function FoodsPage() {
   useEffect(() => {
     return () => {
       if (abortRef.current) abortRef.current.abort();
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
     };
   }, []);
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setQuery(value);
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
-      debounceTimer.current = setTimeout(() => {
-        setSearchQuery(value);
-        setPage(1);
-      }, 300);
-    },
-    [],
-  );
 
   const toggleFavorite = useCallback(
     async (food: Food) => {
@@ -578,7 +566,7 @@ export default function FoodsPage() {
                 <input
                   type="search"
                   value={query}
-                  onChange={(e) => handleSearchChange(e.target.value)}
+                  onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search foods by name..."
                   className="w-full rounded-lg border border-border bg-input pl-10 pr-3 py-2 text-sm text-text-deep placeholder:text-text-light outline-none transition-colors focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
                 />
