@@ -684,19 +684,22 @@ export interface BackendMealRecord {
   updated_at: string;
 }
 
-export async function listFoodsApi(params?: {
-  search?: string;
-  category?: string;
-  cuisine?: string;
-  dietary_type?: string;
-  source?: string;
-  high_protein?: string;
-  low_calorie?: string;
-  favorites?: string;
-  sort?: string;
-  page?: string;
-  page_size?: string;
-}): Promise<ListFoodResponse> {
+export async function listFoodsApi(
+  params?: {
+    search?: string;
+    category?: string;
+    cuisine?: string;
+    dietary_type?: string;
+    source?: string;
+    high_protein?: string;
+    low_calorie?: string;
+    favorites?: string;
+    sort?: string;
+    page?: string;
+    page_size?: string;
+  },
+  init?: RequestInit,
+): Promise<ListFoodResponse> {
   const qs = new URLSearchParams();
   if (params?.search) qs.set("search", params.search);
   if (params?.category) qs.set("category", params.category);
@@ -709,7 +712,7 @@ export async function listFoodsApi(params?: {
   if (params?.sort) qs.set("sort", params.sort);
   if (params?.page) qs.set("page", params.page);
   if (params?.page_size) qs.set("page_size", params.page_size);
-  const res = await get(`/foods/?${qs.toString()}`);
+  const res = await get(`/foods/?${qs.toString()}`, init);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load foods");
   const payload = res.data as {
     results: any[];
