@@ -70,6 +70,7 @@ export function setTokens(access: string, refresh: string): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(TOKEN_KEY, access);
   localStorage.setItem(REFRESH_KEY, refresh);
+  apiCache.clear();
   notifyAuthStateChange();
 }
 
@@ -77,6 +78,7 @@ export function clearTokens(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  apiCache.clear();
   notifyAuthStateChange();
 }
 
@@ -84,30 +86,87 @@ export function isAuthenticated(): boolean {
   return getAccessToken() !== null;
 }
 
-// In-memory TTL cache for GET API responses (shared across the page lifetime).
+// Bounded, user-scoped, TTL cache for GET API responses (shared across the
+// page lifetime). Keys are namespaced by the current access token so cache
+// entries can never leak across login/logout or account switching.
 interface CacheEntry {
   data: unknown;
   expiry: number;
 }
-const API_CACHE = new Map<string, CacheEntry>();
-const API_CACHE_TTL_MS = 60 * 1000;
 
-function getCached<T>(url: string): T | null {
-  const entry = API_CACHE.get(url);
-  if (!entry) return null;
-  if (Date.now() > entry.expiry) {
-    API_CACHE.delete(url);
-    return null;
+interface CacheConfig {
+  ttlMs: number;
+  maxSize: number;
+}
+
+const DEFAULT_CACHE_TTL_MS = 60 * 1000;
+const DEFAULT_CACHE_MAX_SIZE = 500;
+
+class ApiCache {
+  private map = new Map<string, CacheEntry>();
+  private readonly ttlMs: number;
+  private readonly maxSize: number;
+
+  constructor(config: CacheConfig) {
+    this.ttlMs = config.ttlMs;
+    this.maxSize = config.maxSize;
   }
-  return entry.data as T;
+
+  get<T>(key: string): T | null {
+    const entry = this.map.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiry) {
+      this.map.delete(key);
+      return null;
+    }
+    // Mark as recently used (LRU eviction order via delete + re-set).
+    this.map.delete(key);
+    this.map.set(key, entry);
+    return entry.data as T;
+  }
+
+  set(key: string, data: unknown): void {
+    if (this.map.has(key)) {
+      this.map.delete(key);
+    } else if (this.map.size >= this.maxSize) {
+      const oldest = this.map.keys().next().value;
+      if (oldest !== undefined) this.map.delete(oldest);
+    }
+    this.map.set(key, { data, expiry: Date.now() + this.ttlMs });
+  }
+
+  delete(key: string): boolean {
+    return this.map.delete(key);
+  }
+
+  clear(): void {
+    this.map.clear();
+  }
+
+  size(): number {
+    return this.map.size;
+  }
+
+  invalidateByPredicate(predicate: (key: string) => boolean): void {
+    for (const key of this.map.keys()) {
+      if (predicate(key)) this.map.delete(key);
+    }
+  }
 }
 
-function setCached(url: string, data: unknown): void {
-  API_CACHE.set(url, { data, expiry: Date.now() + API_CACHE_TTL_MS });
-}
+export const apiCache = new ApiCache({
+  ttlMs: DEFAULT_CACHE_TTL_MS,
+  maxSize: DEFAULT_CACHE_MAX_SIZE,
+});
 
 export function clearApiCache(): void {
-  API_CACHE.clear();
+  apiCache.clear();
+}
+
+function cacheKey(url: string): string {
+  const token = getAccessToken();
+  const ns = token ? `user:${token}` : "anonymous";
+  return `${ns}:${url}`;
 }
 
 function invalidateCacheFor(url: string): void {
@@ -123,9 +182,11 @@ function invalidateCacheFor(url: string): void {
     else if (sawV1) break;
   }
   if (!prefix) return;
-  for (const key of API_CACHE.keys()) {
-    if (key.startsWith(prefix)) API_CACHE.delete(key);
-  }
+  apiCache.invalidateByPredicate((key) => {
+    const colon = key.indexOf(":");
+    const rest = colon === -1 ? key : key.slice(colon + 1);
+    return rest.startsWith(prefix);
+  });
 }
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -163,7 +224,7 @@ async function request(
   const shouldCache = isGet && init.cache !== "no-store";
 
   if (shouldCache) {
-    const cached = getCached(url);
+    const cached = apiCache.get(cacheKey(url));
     if (cached !== null) {
       return { ok: true, status: 200, data: cached };
     }
@@ -197,7 +258,7 @@ async function request(
     return { ok: false, status: 401, data };
   }
 
-  if (shouldCache && res.ok) setCached(url, data);
+  if (shouldCache && res.ok) apiCache.set(cacheKey(url), data);
   if (!isGet && res.ok) invalidateCacheFor(url);
 
   return { ok: res.ok, status: res.status, data };
