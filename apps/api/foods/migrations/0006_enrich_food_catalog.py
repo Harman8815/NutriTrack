@@ -26,7 +26,6 @@ def backfill_enrichments(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("foods", "0005_food_best_enjoyed_food_image"),
     ]

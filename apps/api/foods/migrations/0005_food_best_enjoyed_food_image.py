@@ -4,20 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('foods', '0004_food_fullname'),
+        ("foods", "0004_food_fullname"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='food',
-            name='best_enjoyed',
-            field=models.TextField(blank=True, default=''),
+            model_name="food",
+            name="best_enjoyed",
+            field=models.TextField(blank=True, default=""),
         ),
         migrations.AddField(
-            model_name='food',
-            name='image',
-            field=models.URLField(blank=True, default=''),
+            model_name="food",
+            name="image",
+            field=models.URLField(blank=True, default=""),
         ),
     ]
