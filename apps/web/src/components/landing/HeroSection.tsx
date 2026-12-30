@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ArrowRight, Compass, Flame, Heart, TrendingUp } from "lucide-react";
@@ -136,9 +137,12 @@ export function HeroSection() {
 
             <div className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-white/60 p-2.5 shadow-2xl shadow-blue-900/10 backdrop-blur-md">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[1.5rem]">
-                <img
+                <Image
                   src="/images/hero-bowl.jpg"
                   alt="Fresh balanced grain bowl with grilled chicken, avocado, cherry tomatoes, and greens"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                   className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 via-transparent to-transparent" />
