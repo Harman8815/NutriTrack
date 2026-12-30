@@ -18,13 +18,11 @@ import {
   Mail,
   Pencil,
   Scale,
-  Salad,
   Target,
   UserRound,
   Utensils,
   PersonStanding,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import {
   Area,
   CartesianGrid,

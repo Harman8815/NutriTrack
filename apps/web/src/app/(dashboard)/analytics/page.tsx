@@ -23,7 +23,6 @@ import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ChartTooltip } from "@/components/ui/chart-tooltip";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
@@ -85,7 +84,6 @@ export default function AnalyticsPage() {
     "loading",
   );
   const [error, setError] = useState("");
-  const toast = useToast();
 
   useEffect(() => {
     setRange(

@@ -59,7 +59,6 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
 
   const selectedRange =
     searchParams.get("range") || (pathname === "/analytics" ? "weekly" : "");
-  const isNutrition = pathname === "/nutrition";
   const isAnalytics = pathname === "/analytics";
 
   const handleDateChange = (value: string) => {

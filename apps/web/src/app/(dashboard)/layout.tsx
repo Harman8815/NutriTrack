@@ -4,7 +4,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import SideBar from "@/components/layout/SideBar";
 import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SelectedDateProvider } from "@/components/providers/SelectedDateProvider";
 import { AUTH_STATE_CHANGE_EVENT, isAuthenticated } from "@/lib/api";

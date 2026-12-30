@@ -13,13 +13,11 @@ import {
   Clock,
   Plus,
   Trash2,
-  CheckCircle2,
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toast-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CircularProgress } from "@/components/ui/progress";
@@ -119,7 +117,6 @@ const EMPTY_GOALS: NutritionGoals = {
 
 export default function GoalsPage() {
   const { selectedDate } = useSelectedDate();
-  const [editing, setEditing] = useState(false);
   const [goals, setGoals] = useState<NutritionGoals>(EMPTY_GOALS);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -189,19 +186,6 @@ export default function GoalsPage() {
       fat: summary.exceeded.fat_g ?? 0,
     };
   }, [summary]);
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    try {
-      const data = await updateGoalsApi(goals);
-      setGoals(data);
-      setEditing(false);
-      toast.success("Targets saved.");
-    } catch (err: any) {
-      setError(err.message || "Failed to save targets. Please try again.");
-    }
-  };
 
   const openEditDialog = () => {
     setEditGoals({ ...goals });

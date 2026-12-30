@@ -29,7 +29,7 @@ export function useReveal(
   { delay = 0, stagger = 0.08, duration = 0.6 }: { delay?: number; stagger?: number; duration?: number } = {}
 ) {
   useGsap(
-    (ctx) => {
+    () => {
       const prefersReduced = typeof window !== "undefined"
         && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (prefersReduced) {
@@ -57,7 +57,6 @@ export function useReveal(
         },
       );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [delay, stagger, duration],
   );
 }
@@ -71,7 +70,7 @@ export function useCounter(
   { duration = 0.8, delay = 0 }: { duration?: number; delay?: number } = {}
 ) {
   useGsap(
-    (ctx) => {
+    () => {
       const el = node.current;
       if (!el) return;
       const prefersReduced = typeof window !== "undefined"
@@ -89,12 +88,10 @@ export function useCounter(
         ease: "power2.out",
         snap: { value: 1 },
         onUpdate: () => {
-          // eslint-disable-next-line react-hooks/immutability
           el.textContent = String(Math.round(obj.value));
         },
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [target, duration, delay],
   );
 }
@@ -107,7 +104,7 @@ export function useScrollReveal(
   { once = true, threshold = 0.12 }: { once?: boolean; threshold?: number } = {}
 ) {
   useGsap(
-    (ctx) => {
+    () => {
       if (!ref.current) return;
       const prefersReduced = typeof window !== "undefined"
         && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -133,7 +130,6 @@ export function useScrollReveal(
         },
       );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [once, threshold],
   );
 }

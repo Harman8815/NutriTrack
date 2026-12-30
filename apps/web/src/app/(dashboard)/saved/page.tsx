@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Search,
-  Plus,
   Filter,
   Heart,
   Clock,
@@ -16,7 +15,6 @@ import {
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Food } from "@/types/index";
 import { listCategoriesApi, listFoodsApi, setFoodFavoriteApi } from "@/lib/api";

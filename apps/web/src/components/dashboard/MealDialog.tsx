@@ -25,6 +25,7 @@ export default function MealDialog({
   foods: Food[];
   onSave: (entry: Omit<MealEntry, "id">) => Promise<void>;
   editingEntry?: MealEntry | null;
+  viewEntry?: MealEntry | null;
 }) {
   const initialFood = useCallback(() => {
     if (editingEntry) return foods.find((f) => f.id === editingEntry.foodId) ?? null;

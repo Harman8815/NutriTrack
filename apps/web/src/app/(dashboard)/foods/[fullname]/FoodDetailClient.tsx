@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,6 @@ import {
   BookmarkCheck,
   Check,
   ChevronRight,
-  Clock,
   Flame,
   Heart,
   ImagePlus,
@@ -44,7 +43,6 @@ import {
   type FoodEditorField,
 } from "@/lib/food-editor";
 import type { Food, FoodNutritionValues } from "@/types/index";
-import { formatNumber } from "@/lib/utils";
 
 interface FoodDetailClientProps {
   initialFood: Food;

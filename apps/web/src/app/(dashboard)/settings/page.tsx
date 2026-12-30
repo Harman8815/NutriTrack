@@ -1,23 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
-  Image,
-  Mail,
-  CalendarDays,
-  Pencil,
-  ArrowRight,
-  Scale,
-  Trash2,
   UserRound,
 } from "lucide-react";
 import PageContainer from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   getCurrentUserApi,
@@ -361,7 +351,9 @@ export default function SettingsPage() {
                   helperText={units === "metric" ? "kg, cm, ml" : "lb, in, oz"}
                 />
                 <div className="mt-2 grid grid-cols-2 gap-3">
-                  {["metric", "imperial"].map((unit) => (
+                  {(
+                    ["metric", "imperial"] as ("metric" | "imperial")[]
+                  ).map((unit) => (
                     <button
                       key={unit}
                       type="button"
@@ -431,13 +423,15 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="lg:col-span-2">
-                <Field
-                  label="Short Bio"
-                  as="textarea"
-                  rows={4}
+                <label className="block text-sm font-medium text-text-deep">
+                  Short Bio
+                </label>
+                <textarea
                   value={bio}
                   maxLength={500}
                   onChange={(e) => setBio(e.target.value)}
+                  rows={4}
+                  className="w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-text-deep placeholder:text-text-light outline-none transition-colors focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
                 />
               </div>
               <div className="lg:col-span-2">

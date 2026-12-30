@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ChevronLeft,
-  ChevronRight,
   Flame,
   Scale,
   Droplets,
@@ -29,7 +27,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CircularProgress } from "@/components/ui/progress";
 import { CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -44,7 +41,7 @@ import { ContextPhoto } from "@/components/ui/ContextPhoto";
 import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 
 export default function DashboardPage() {
-  const { selectedDate, setSelectedDate } = useSelectedDate();
+  const { selectedDate } = useSelectedDate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [seeding, setSeeding] = useState(false);
@@ -53,8 +50,8 @@ export default function DashboardPage() {
   const [heightCm, setHeightCm] = useState<number | null>(null);
   const [water, setWater] = useState(0);
   const [activity, setActivity] = useState(0);
-  const [waterGoal, setWaterGoal] = useState(2500);
-  const [activityGoal, setActivityGoal] = useState(60);
+  const [waterGoal] = useState(2500);
+  const [activityGoal] = useState(60);
   const [goals, setGoals] = useState({
     calories: 2200,
     protein: 0,
@@ -127,19 +124,6 @@ export default function DashboardPage() {
     } finally {
       setSeeding(false);
     }
-  };
-
-  const prevDay = () => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() - 1);
-    setSelectedDate(d.toISOString().slice(0, 10));
-  };
-
-  const nextDay = () => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + 1);
-    if (d > new Date()) return;
-    setSelectedDate(d.toISOString().slice(0, 10));
   };
 
   const formattedDate = new Date(selectedDate).toLocaleDateString("en-US", {
