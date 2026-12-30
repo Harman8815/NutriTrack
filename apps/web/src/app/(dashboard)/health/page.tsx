@@ -67,6 +67,25 @@ function formatDisplayDate(isoDate: string): string {
     year: "numeric",
   });
 }
+
+// Fetch every metric of a given type by following pagination so the chart is
+// never silently capped at a fixed page size.
+async function fetchAllMetrics(type: string) {
+  const results: any[] = [];
+  let page = 1;
+  let hasNext = true;
+  while (hasNext) {
+    const res = await listMetricsApi({
+      type,
+      page: String(page),
+      page_size: "100",
+    });
+    results.push(...(res.results ?? []));
+    hasNext = !!res.next;
+    page += 1;
+  }
+  return { results };
+}
 export default function HealthPage() {
   const [records, setRecords] = useState<WeightRecord[]>([]);
   const [allRecords, setAllRecords] = useState<WeightRecord[]>([]);
@@ -98,13 +117,13 @@ export default function HealthPage() {
     else setRefreshing(true);
     setError("");
     try {
-      const [pageData, allData, profile] = await Promise.all([
+      const allData = await fetchAllMetrics("weight");
+      const [pageData, profile] = await Promise.all([
         listMetricsApi({
           type: "weight",
           page: String(page),
           page_size: String(PAGE_SIZE),
         }),
-        listMetricsApi({ type: "weight", page_size: "100" }),
         getProfileApi(),
       ]);
       const map = (list: any[]): WeightRecord[] =>
