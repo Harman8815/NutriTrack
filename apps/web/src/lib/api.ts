@@ -169,23 +169,42 @@ function cacheKey(url: string): string {
   return `${ns}:${url}`;
 }
 
-function invalidateCacheFor(url: string): void {
+// Map mutation endpoints to the resource prefixes whose cached entries must be
+// invalidated when they change. Keeps invalidation resource-scoped instead of
+// wiping the whole /api/v1 prefix.
+function relatedResourcePaths(url: string): string[] {
   const base = url.split("?")[0];
-  const parts = base.split("/").filter(Boolean);
-  let prefix = "";
-  let sawApi = false;
-  let sawV1 = false;
-  for (const part of parts) {
-    prefix += "/" + part;
-    if (part === "api") sawApi = true;
-    else if (sawApi && part === "v1") sawV1 = true;
-    else if (sawV1) break;
+  let path = base;
+  if (path.startsWith(API_BASE_URL)) path = path.slice(API_BASE_URL.length);
+  const segments = path.split("/").filter(Boolean);
+  const resource = segments[0];
+  switch (resource) {
+    case "foods":
+      return ["/foods/"];
+    case "meals":
+      return ["/meals/", "/dashboard/daily-summary/"];
+    case "profile":
+      return ["/profile/"];
+    case "goals":
+      return ["/goals/"];
+    case "metrics":
+      return ["/metrics/"];
+    case "dashboard":
+      return ["/dashboard/daily-summary/"];
+    case "auth":
+      return segments.includes("me") ? ["/profile/", "/auth/me/"] : [];
+    default:
+      return [];
   }
-  if (!prefix) return;
+}
+
+function invalidateCacheFor(url: string): void {
+  const resources = relatedResourcePaths(url);
+  if (resources.length === 0) return;
   apiCache.invalidateByPredicate((key) => {
     const colon = key.indexOf(":");
     const rest = colon === -1 ? key : key.slice(colon + 1);
-    return rest.startsWith(prefix);
+    return resources.some((r) => rest.includes(r));
   });
 }
 
