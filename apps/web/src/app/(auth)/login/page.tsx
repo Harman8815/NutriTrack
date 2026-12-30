@@ -11,11 +11,6 @@ import AuthField from "@/components/auth/AuthField";
 import AuthButton from "@/components/auth/AuthButton";
 import { Alert } from "@/components/ui/alert";
 
-const DEMO_CREDENTIALS = {
-  email: "demo@healthtrack.local",
-  password: "HealthTrackDemo2026!",
-};
-
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -158,15 +153,6 @@ export default function Login() {
             <AuthButton type="submit" loading={loading} loadingText="Signing in…">
               Sign in
             </AuthButton>
-
-            <button
-              type="button"
-              onClick={() => signInWith(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password)}
-              disabled={loading}
-              className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm font-semibold text-text-deep transition-colors hover:bg-section disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Signing in…" : "Sign in with default account"}
-            </button>
           </form>
         </AuthFormPanel>
       </div>
