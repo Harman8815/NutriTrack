@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -30,14 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
-import {
-  getProfileApi,
-  getGoalsApi,
-  listMetricsApi,
-  getDailySummaryApi,
-  seedDevelopmentDataApi,
-  type DailySummaryResponse,
-} from "@/lib/api";
 import { useDashboard } from "@/features/dashboard/hooks/useDashboard";
 
 const CalorieTrendChart = memo(function CalorieTrendChart({
@@ -78,7 +70,7 @@ export default function DashboardPage() {
   const d = useDashboard();
   const handleSeed = d.handleSeed;
   const {
-    loading, error, seeding, weight, targetWeight, heightCm, water, activity,
+    loading, error, seeding, weight, targetWeight, water, activity,
     waterGoal, activityGoal, goals, nutritionSummary, calorieTrend, formattedDate,
     bmi, bmiLabel, waterPct, activityPct, caloriesConsumed, calorieProgress,
   } = d;

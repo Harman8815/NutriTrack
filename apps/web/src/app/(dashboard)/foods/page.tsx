@@ -382,17 +382,20 @@ export default function FoodsPage() {
     favoritesOnly,
     sort,
   });
-  filtersRef.current = {
-    selectedCategory,
-    dietaryType,
-    highProtein,
-    lowCalorie,
-    favoritesOnly,
-    sort,
-  };
 
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    filtersRef.current = {
+      selectedCategory,
+      dietaryType,
+      highProtein,
+      lowCalorie,
+      favoritesOnly,
+      sort,
+    };
+  }, [selectedCategory, dietaryType, highProtein, lowCalorie, favoritesOnly, sort]);
 
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil(count / pageSize)),

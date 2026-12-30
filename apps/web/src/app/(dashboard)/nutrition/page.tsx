@@ -140,7 +140,6 @@ export default function NutritionPage() {
   );
   const [goals, setGoals] = useState<{ calories: number; protein: number; carbs: number; fat: number } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const initialLoad = useRef(true);
   const [error, setError] = useState("");
   const [toastOpen, setToastOpen] = useState(false);
@@ -157,7 +156,6 @@ export default function NutritionPage() {
   const refetch = useCallback(async () => {
     const isInitial = initialLoad.current;
     if (isInitial) setLoading(true);
-    else setRefreshing(true);
     setError("");
     try {
       const [history, foodList, goalsData] = await Promise.all([
