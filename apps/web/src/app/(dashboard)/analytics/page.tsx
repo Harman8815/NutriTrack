@@ -103,17 +103,20 @@ export default function AnalyticsPage() {
     }
 
     try {
-      const results = await Promise.all(
-        dates.map(async (date) => {
-          try {
-            return { date, summary: await getDailySummaryApi(date) };
-          } catch {
-            return { date, summary: null as DailySummaryResponse | null };
-          }
-        }),
-      );
+      const [summaryResults, fetchedGoals] = await Promise.all([
+        Promise.all(
+          dates.map(async (date) => {
+            try {
+              return { date, summary: await getDailySummaryApi(date) };
+            } catch {
+              return { date, summary: null as DailySummaryResponse | null };
+            }
+          }),
+        ),
+        getGoalsApi().catch(() => null),
+      ]);
 
-      const mapped = results
+      const mapped = summaryResults
         .filter((r) => r.summary !== null)
         .map((r) => ({
           iso: r.date,
@@ -131,16 +134,13 @@ export default function AnalyticsPage() {
 
       setDays(mapped);
 
-      try {
-        const fetched = await getGoalsApi();
+      if (fetchedGoals) {
         setGoals({
-          calories: fetched.calories || 2200,
-          protein: fetched.protein || 150,
-          carbs: fetched.carbs || 250,
-          fat: fetched.fat || 70,
+          calories: fetchedGoals.calories || 2200,
+          protein: fetchedGoals.protein || 150,
+          carbs: fetchedGoals.carbs || 250,
+          fat: fetchedGoals.fat || 70,
         });
-      } catch {
-        // keep defaults
       }
 
       setStatus("ready");
@@ -155,14 +155,18 @@ export default function AnalyticsPage() {
   }, [load]);
 
   const latest = days[days.length - 1];
-  const totalCalories = days.reduce((s, d) => s + d.calories, 0);
-  const avgCalories = days.length ? Math.round(totalCalories / days.length) : 0;
-  const totalProtein = days.reduce((s, d) => s + d.protein, 0);
-  const totalCarbs = days.reduce((s, d) => s + d.carbs, 0);
-  const totalFat = days.reduce((s, d) => s + d.fat, 0);
-  const avgProtein = days.length ? Math.round(totalProtein / days.length) : 0;
-  const avgCarbs = days.length ? Math.round(totalCarbs / days.length) : 0;
-  const avgFat = days.length ? Math.round(totalFat / days.length) : 0;
+  const { avgCalories, avgProtein, avgCarbs, avgFat } = useMemo(() => {
+    const totalCalories = days.reduce((s, d) => s + d.calories, 0);
+    const totalProtein = days.reduce((s, d) => s + d.protein, 0);
+    const totalCarbs = days.reduce((s, d) => s + d.carbs, 0);
+    const totalFat = days.reduce((s, d) => s + d.fat, 0);
+    return {
+      avgCalories: days.length ? Math.round(totalCalories / days.length) : 0,
+      avgProtein: days.length ? Math.round(totalProtein / days.length) : 0,
+      avgCarbs: days.length ? Math.round(totalCarbs / days.length) : 0,
+      avgFat: days.length ? Math.round(totalFat / days.length) : 0,
+    };
+  }, [days]);
 
   const chartData = useMemo(() => days, [days]);
   const maxCalories = useMemo(() => {
