@@ -213,6 +213,33 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 }
 
+// In-flight request deduplication. Keyed by method, URL, and request body so
+// overlapping effects never issue duplicate network calls. Entries are removed
+// when the request settles so errors/cancellations never poison the map.
+interface PendingRequest {
+  promise: Promise<{ ok: boolean; status: number; data: any }>;
+}
+const PENDING_REQUESTS = new Map<string, PendingRequest>();
+
+function dedupKey(method: string, url: string, body: unknown): string {
+  const bodyPart = body == null ? "" : JSON.stringify(body);
+  return `${method}:${url}:${bodyPart}`;
+}
+
+function attachAbortListener(
+  controller: AbortController,
+  signal: AbortSignal | null | undefined,
+): (() => void) | undefined {
+  if (!signal) return undefined;
+  if (signal.aborted) {
+    controller.abort();
+    return undefined;
+  }
+  const onAbort = () => controller.abort();
+  signal.addEventListener("abort", onAbort, { once: true });
+  return () => signal.removeEventListener("abort", onAbort);
+}
+
 async function request(
   input: RequestInfo | URL,
   init: RequestInit = {},
@@ -222,46 +249,74 @@ async function request(
     typeof FormData !== "undefined" && init.body instanceof FormData;
   const isGet = (init.method || "GET").toUpperCase() === "GET";
   const shouldCache = isGet && init.cache !== "no-store";
+  const method = (init.method || "GET").toUpperCase();
 
-  if (shouldCache) {
-    const cached = apiCache.get(cacheKey(url));
-    if (cached !== null) {
-      return { ok: true, status: 200, data: cached };
-    }
-  }
+  const body = isFormData ? undefined : init.body;
+  const key = shouldCache ? cacheKey(url) : dedupKey(method, url, body);
 
-  const headers: Record<string, string> = {};
-  if (!isFormData) headers["Content-Type"] = "application/json";
-  const token = getAccessToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const mergedHeaders = {
-    ...headers,
-    ...(init.headers as Record<string, string>),
-  };
+  const pending = PENDING_REQUESTS.get(key);
+  if (pending) return pending.promise;
 
-  const res = await fetch(url, { ...init, headers: mergedHeaders });
+  const controller = new AbortController();
+  const removeSignalListener = attachAbortListener(controller, init.signal);
 
-  const data = await readResponseData(res);
+  const promise = (async () => {
+    try {
+      if (shouldCache) {
+        const cached = apiCache.get(key);
+        if (cached !== null) {
+          return { ok: true, status: 200, data: cached };
+        }
+      }
 
-  if (res.status === 401 && token) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      mergedHeaders.Authorization = `Bearer ${refreshed}`;
-      const retry = await fetch(url, { ...init, headers: mergedHeaders });
-      return {
-        ok: retry.ok,
-        status: retry.status,
-        data: await readResponseData(retry),
+      const headers: Record<string, string> = {};
+      if (!isFormData) headers["Content-Type"] = "application/json";
+      const token = getAccessToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const mergedHeaders = {
+        ...headers,
+        ...(init.headers as Record<string, string>),
       };
+
+      const res = await fetch(url, {
+        ...init,
+        headers: mergedHeaders,
+        signal: controller.signal,
+      });
+
+      const data = await readResponseData(res);
+
+      if (res.status === 401 && token) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          mergedHeaders.Authorization = `Bearer ${refreshed}`;
+          const retry = await fetch(url, {
+            ...init,
+            headers: mergedHeaders,
+            signal: controller.signal,
+          });
+          return {
+            ok: retry.ok,
+            status: retry.status,
+            data: await readResponseData(retry),
+          };
+        }
+        clearTokens();
+        return { ok: false, status: 401, data };
+      }
+
+      if (shouldCache && res.ok) apiCache.set(key, data);
+      if (!isGet && res.ok) invalidateCacheFor(url);
+
+      return { ok: res.ok, status: res.status, data };
+    } finally {
+      PENDING_REQUESTS.delete(key);
+      removeSignalListener?.();
     }
-    clearTokens();
-    return { ok: false, status: 401, data };
-  }
+  })();
 
-  if (shouldCache && res.ok) apiCache.set(cacheKey(url), data);
-  if (!isGet && res.ok) invalidateCacheFor(url);
-
-  return { ok: res.ok, status: res.status, data };
+  PENDING_REQUESTS.set(key, { promise });
+  return promise;
 }
 
 async function readResponseData(response: Response): Promise<any> {
