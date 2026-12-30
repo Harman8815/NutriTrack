@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -210,7 +210,6 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, 240px"
-              unoptimized
             />
           ) : (
             <div className="flex h-full items-center justify-center bg-brand-blue-soft text-brand-blue">
@@ -353,10 +352,13 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
   );
 }
 
+const FoodCardMemo = memo(FoodCard);
+
 export default function FoodsPage() {
   const [foods, setFoods] = useState<Food[]>([]);
   const [categories, setCategories] = useState<string[]>([CATEGORY_ALL]);
   const [query, setQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>(CATEGORY_ALL);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -372,52 +374,76 @@ export default function FoodsPage() {
   const [error, setError] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(count / pageSize)),
-    [count, pageSize],
-  );
-
-  const loadFoods = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const category =
-        selectedCategory === CATEGORY_ALL ? undefined : selectedCategory;
-      const data = await listFoodsApi({
-        search: query || undefined,
-        category,
-        dietary_type: dietaryType === "all" ? undefined : dietaryType,
-        high_protein: highProtein ? "1" : undefined,
-        low_calorie: lowCalorie ? "1" : undefined,
-        favorites: favoritesOnly ? "1" : undefined,
-        sort,
-        page: String(page),
-        page_size: String(pageSize),
-      });
-      setFoods(data.results);
-      setCount(data.count);
-      setHasPrevious(!!data.previous);
-      setHasNext(!!data.next);
-    } catch (err: any) {
-      setError(err.message || "Failed to load foods. Please try again.");
-      setFoods([]);
-      setCount(0);
-      setHasPrevious(false);
-      setHasNext(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    query,
+  const filtersRef = useRef({
     selectedCategory,
     dietaryType,
     highProtein,
     lowCalorie,
     favoritesOnly,
     sort,
-    page,
-    pageSize,
-  ]);
+  });
+  filtersRef.current = {
+    selectedCategory,
+    dietaryType,
+    highProtein,
+    lowCalorie,
+    favoritesOnly,
+    sort,
+  };
+
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(count / pageSize)),
+    [count, pageSize],
+  );
+
+  const loadFoods = useCallback(async () => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError("");
+    try {
+      const category =
+        filtersRef.current.selectedCategory === CATEGORY_ALL
+          ? undefined
+          : filtersRef.current.selectedCategory;
+      const data = await listFoodsApi(
+        {
+          search: searchQuery || undefined,
+          category,
+          dietary_type:
+            filtersRef.current.dietaryType === "all"
+              ? undefined
+              : filtersRef.current.dietaryType,
+          high_protein: filtersRef.current.highProtein ? "1" : undefined,
+          low_calorie: filtersRef.current.lowCalorie ? "1" : undefined,
+          favorites: filtersRef.current.favoritesOnly ? "1" : undefined,
+          sort: filtersRef.current.sort,
+          page: String(page),
+          page_size: String(pageSize),
+        },
+        { signal: controller.signal },
+      );
+      setFoods(data.results);
+      setCount(data.count);
+      setHasPrevious(!!data.previous);
+      setHasNext(!!data.next);
+    } catch (err: any) {
+      if (err.name === "AbortError") return;
+      setError(err.message || "Failed to load foods. Please try again.");
+      setFoods([]);
+      setCount(0);
+      setHasPrevious(false);
+      setHasNext(false);
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setLoading(false);
+    }
+  }, [page, searchQuery, pageSize]);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -430,15 +456,12 @@ export default function FoodsPage() {
 
   useEffect(() => {
     loadCategories();
-    loadFoods();
-  }, [loadCategories, loadFoods]);
+  }, [loadCategories]);
 
   useEffect(() => {
     setPage(1);
-  }, [query]);
-  useEffect(() => {
-    setPage(1);
   }, [
+    searchQuery,
     selectedCategory,
     dietaryType,
     highProtein,
@@ -447,17 +470,45 @@ export default function FoodsPage() {
     sort,
   ]);
 
-  const toggleFavorite = async (food: Food) => {
-    await setFoodFavoriteApi(food.fullname, !food.isFavorite);
-    setFoods((current) =>
-      current.map((f) =>
-        f.fullname === food.fullname
-          ? { ...f, isFavorite: !f.isFavorite }
-          : f,
-      ),
-    );
-    await loadFoods();
-  };
+  useEffect(() => {
+    loadFoods();
+  }, [loadFoods]);
+
+  useEffect(() => {
+    return () => {
+      if (abortRef.current) abortRef.current.abort();
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, []);
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      debounceTimer.current = setTimeout(() => {
+        setSearchQuery(value);
+        setPage(1);
+      }, 300);
+    },
+    [],
+  );
+
+  const toggleFavorite = useCallback(
+    async (food: Food) => {
+      await setFoodFavoriteApi(food.fullname, !food.isFavorite);
+      setFoods((current) =>
+        current.map((f) =>
+          f.fullname === food.fullname
+            ? { ...f, isFavorite: !f.isFavorite }
+            : f,
+        ),
+      );
+      if (filtersRef.current.favoritesOnly) {
+        setCount((c) => Math.max(0, c - 1));
+      }
+    },
+    [],
+  );
 
   const from = Math.min((page - 1) * pageSize + 1, count);
   const to = Math.min(page * pageSize, count);
@@ -524,7 +575,7 @@ export default function FoodsPage() {
                 <input
                   type="search"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search foods by name..."
                   className="w-full rounded-lg border border-border bg-input pl-10 pr-3 py-2 text-sm text-text-deep placeholder:text-text-light outline-none transition-colors focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
                 />
@@ -724,7 +775,7 @@ export default function FoodsPage() {
           ) : (
             <>
               {foods.map((food) => (
-                <FoodCard
+                <FoodCardMemo
                   key={food.id}
                   food={food}
                   onToggleFavorite={toggleFavorite}
