@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
   Pencil,
@@ -73,6 +73,8 @@ export default function HealthPage() {
   const [newWeight, setNewWeight] = useState("");
   const toast = useToast();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const initialLoad = useRef(true);
   const [error, setError] = useState("");
   const { selectedDate } = useSelectedDate();
   const [page, setPage] = useState(1);
@@ -91,7 +93,9 @@ export default function HealthPage() {
     [count],
   );
   const loadWeights = useCallback(async () => {
-    setLoading(true);
+    const isInitial = initialLoad.current;
+    if (isInitial) setLoading(true);
+    else setRefreshing(true);
     setError("");
     try {
       const [pageData, allData, profile] = await Promise.all([
@@ -124,7 +128,12 @@ export default function HealthPage() {
       setHasPrevious(false);
       setHasNext(false);
     } finally {
-      setLoading(false);
+      if (isInitial) {
+        initialLoad.current = false;
+        setLoading(false);
+      } else {
+        setRefreshing(false);
+      }
     }
   }, [page]);
   useEffect(() => {
@@ -584,7 +593,19 @@ export default function HealthPage() {
           </div>
           <div className="divide-y divide-border-soft flex-1 min-h-0 overflow-y-auto">
 
-            {records.length === 0 ? (
+            {refreshing ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5"
+                >
+
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-10" />
+                </div>
+              ))
+            ) : records.length === 0 ? (
               <div className="px-4 py-8 text-center">
 
                 <EmptyState

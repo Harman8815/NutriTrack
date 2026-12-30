@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Droplets, Plus, Trash2, ArrowRight } from "lucide-react";
 import {
   BarChart,
@@ -43,6 +43,8 @@ export default function FitnessPage() {
   const [daily, setDaily] = useState<Array<{ day: string; ml: number }>>([]);
   const toast = useToast();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const initialLoad = useRef(true);
   const [error, setError] = useState("");
   const [customMl, setCustomMl] = useState("");
   const [page, setPage] = useState(1);
@@ -57,7 +59,9 @@ export default function FitnessPage() {
   const from = Math.min((page - 1) * pageSize + 1, count);
   const to = Math.min(page * pageSize, count);
   const loadWater = useCallback(async () => {
-    setLoading(true);
+    const isInitial = initialLoad.current;
+    if (isInitial) setLoading(true);
+    else setRefreshing(true);
     setError("");
     try {
       const [todayData, weeklyData] = await Promise.all([
@@ -119,7 +123,12 @@ export default function FitnessPage() {
       setHasPrevious(false);
       setHasNext(false);
     } finally {
-      setLoading(false);
+      if (isInitial) {
+        initialLoad.current = false;
+        setLoading(false);
+      } else {
+        setRefreshing(false);
+      }
     }
   }, [selectedDate, page, pageSize]);
   useEffect(() => {
@@ -365,7 +374,20 @@ export default function FitnessPage() {
               </div>
               <Badge>{records.length} entries</Badge>
             </div>
-            {records.length === 0 ? (
+            {refreshing ? (
+              <div className="mt-3 divide-y divide-border-soft">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-4 w-8" />
+                  </div>
+                ))}
+              </div>
+            ) : records.length === 0 ? (
               <EmptyState
                 icon={<Droplets size={20} />}
                 title="No water logged today"

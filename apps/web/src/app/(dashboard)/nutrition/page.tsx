@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 import Image from "next/image";
 import {
@@ -139,6 +139,8 @@ export default function NutritionPage() {
   );
   const [goals, setGoals] = useState<{ calories: number; protein: number; carbs: number; fat: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const initialLoad = useRef(true);
   const [error, setError] = useState("");
   const [toastOpen, setToastOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -152,7 +154,9 @@ export default function NutritionPage() {
   const [mealFilter, setMealFilter] = useState<MealType | "all">("all");
 
   const refetch = useCallback(async () => {
-    setLoading(true);
+    const isInitial = initialLoad.current;
+    if (isInitial) setLoading(true);
+    else setRefreshing(true);
     setError("");
     try {
       const [history, foodList, goalsData] = await Promise.all([

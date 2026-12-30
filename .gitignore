@@ -42,3 +42,6 @@ data/postgres/
 # Agent / skill tooling (local editor config, not project source)
 .agents/
 skills-lock.json
+
+# macOS resource fork / hidden folder artifacts
+._folder
