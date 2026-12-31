@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
   Pencil,
@@ -67,12 +67,33 @@ function formatDisplayDate(isoDate: string): string {
     year: "numeric",
   });
 }
+
+// Fetch every metric of a given type by following pagination so the chart is
+// never silently capped at a fixed page size.
+async function fetchAllMetrics(type: string) {
+  const results: any[] = [];
+  let page = 1;
+  let hasNext = true;
+  while (hasNext) {
+    const res = await listMetricsApi({
+      type,
+      page: String(page),
+      page_size: "100",
+    });
+    results.push(...(res.results ?? []));
+    hasNext = !!res.next;
+    page += 1;
+  }
+  return { results };
+}
 export default function HealthPage() {
   const [records, setRecords] = useState<WeightRecord[]>([]);
   const [allRecords, setAllRecords] = useState<WeightRecord[]>([]);
   const [newWeight, setNewWeight] = useState("");
   const toast = useToast();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const initialLoad = useRef(true);
   const [error, setError] = useState("");
   const { selectedDate } = useSelectedDate();
   const [page, setPage] = useState(1);
@@ -91,16 +112,18 @@ export default function HealthPage() {
     [count],
   );
   const loadWeights = useCallback(async () => {
-    setLoading(true);
+    const isInitial = initialLoad.current;
+    if (isInitial) setLoading(true);
+    else setRefreshing(true);
     setError("");
     try {
-      const [pageData, allData, profile] = await Promise.all([
+      const allData = await fetchAllMetrics("weight");
+      const [pageData, profile] = await Promise.all([
         listMetricsApi({
           type: "weight",
           page: String(page),
           page_size: String(PAGE_SIZE),
         }),
-        listMetricsApi({ type: "weight", page_size: "100" }),
         getProfileApi(),
       ]);
       const map = (list: any[]): WeightRecord[] =>
@@ -116,15 +139,20 @@ export default function HealthPage() {
       setHasNext(!!pageData.next);
       if (profile?.targetWeight) setTargetWeight(profile.targetWeight);
       if (profile?.height) setHeightCm(profile.height);
-    } catch (err: any) {
-      setError(err.message || "Failed to load weight history.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load weight history.");
       setRecords([]);
       setAllRecords([]);
       setCount(0);
       setHasPrevious(false);
       setHasNext(false);
     } finally {
-      setLoading(false);
+      if (isInitial) {
+        initialLoad.current = false;
+        setLoading(false);
+      } else {
+        setRefreshing(false);
+      }
     }
   }, [page]);
   useEffect(() => {
@@ -145,8 +173,8 @@ export default function HealthPage() {
       setNewWeight("");
       await loadWeights();
       toast.success("Weight entry updated.");
-    } catch (err: any) {
-      setError(err.message || "Failed to log weight.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to log weight.");
     }
   };
   const handleEditWeight = async (e: React.FormEvent) => {
@@ -160,8 +188,8 @@ export default function HealthPage() {
       setEditing(null);
       await loadWeights();
       toast.success("Weight entry updated.");
-    } catch (err: any) {
-      setError(err.message || "Failed to update weight.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to update weight.");
     }
   };
   const handleDeleteWeight = async () => {
@@ -171,8 +199,8 @@ export default function HealthPage() {
       setConfirmDelete(null);
       await loadWeights();
       toast.success("Weight entry updated.");
-    } catch (err: any) {
-      setError(err.message || "Failed to delete weight record.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to delete weight record.");
     }
   };
   const latest = allRecords[0]?.weight;
@@ -584,7 +612,19 @@ export default function HealthPage() {
           </div>
           <div className="divide-y divide-border-soft flex-1 min-h-0 overflow-y-auto">
 
-            {records.length === 0 ? (
+            {refreshing ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5"
+                >
+
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-10" />
+                </div>
+              ))
+            ) : records.length === 0 ? (
               <div className="px-4 py-8 text-center">
 
                 <EmptyState

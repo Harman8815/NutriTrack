@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  apiCache,
   clearApiCache,
+  createMealApi,
   getDailySummaryApi,
   getFoodApi,
   getFoodFavoriteApi,
@@ -8,6 +10,8 @@ import {
   loginApi,
   removeFoodImageApi,
   setFoodFavoriteApi,
+  setTokens,
+  clearTokens,
   updateFoodImageApi,
   updateFoodApi,
 } from "./api";
@@ -282,5 +286,150 @@ describe("API response handling", () => {
       is_favorite: true,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("API cache layer", () => {
+  beforeEach(() => {
+    clearApiCache();
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("health_access_token");
+      localStorage.removeItem("health_refresh_token");
+    }
+  });
+
+  it("deduplicates concurrent identical GET requests into one fetch", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({
+          success: true,
+          data: [],
+          meta: {
+            pagination: {
+              count: 0,
+              page: 1,
+              page_size: 20,
+              total_pages: 0,
+              next: null,
+              previous: null,
+            },
+          },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const [a, b] = await Promise.all([listFoodsApi(), listFoodsApi()]);
+    expect(a).toEqual({ results: [], count: 0, next: null, previous: null });
+    expect(b).toEqual(a);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("expires cache entries after the configured TTL", () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      vi.setSystemTime(now);
+      apiCache.set("ttl:key", "cached-value");
+      expect(apiCache.get("ttl:key")).toBe("cached-value");
+      vi.setSystemTime(now + 60_000 + 1);
+      expect(apiCache.get("ttl:key")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("bounds cache size and evicts the oldest entries", () => {
+    const total = 600;
+    for (let i = 0; i < total; i++) {
+      apiCache.set(`lru:key-${i}`, i);
+    }
+    expect(apiCache.size()).toBe(500);
+    expect(apiCache.get("lru:key-0")).toBeNull();
+    expect(apiCache.get(`lru:key-${total - 1}`)).toBe(total - 1);
+  });
+
+  it("invalidates related resources but not unrelated ones on mutation", async () => {
+    const base = "http://localhost:8000/api/v1";
+    apiCache.set(`anonymous:${base}/meals/`, [{ id: "m-1" }]);
+    apiCache.set(
+      `anonymous:${base}/dashboard/daily-summary/?date=2026-12-22`,
+      { consumed: {} },
+    );
+    apiCache.set(`anonymous:${base}/foods/`, [{ id: "f-1" }]);
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ success: true, data: { id: "m-2" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createMealApi({
+      meal_date: "2026-12-22",
+      meal_type: "breakfast",
+      items: [],
+    });
+
+    expect(apiCache.get(`anonymous:${base}/meals/`)).toBeNull();
+    expect(
+      apiCache.get(`anonymous:${base}/dashboard/daily-summary/?date=2026-12-22`),
+    ).toBeNull();
+    expect(apiCache.get(`anonymous:${base}/foods/`)).toEqual([{ id: "f-1" }]);
+  });
+
+  it("does not serve one user's cached data under another user's namespace", () => {
+    clearApiCache();
+    const base = "http://localhost:8000/api/v1";
+    apiCache.set(
+      `user:access-a:${base}/auth/me/`,
+      { id: "user-a" },
+    );
+    expect(
+      apiCache.get(`user:access-b:${base}/auth/me/`),
+    ).toBeNull();
+    expect(apiCache.get(`user:access-a:${base}/auth/me/`)).toEqual({
+      id: "user-a",
+    });
+  });
+
+  it("clears the cache on login and logout", async () => {
+    const store: Record<string, string> = {};
+    const fakeStorage = {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete store[k];
+      },
+    };
+    const fakeWindow = {
+      localStorage: fakeStorage,
+      dispatchEvent: () => true,
+    };
+    Object.defineProperty(globalThis, "window", {
+      value: fakeWindow,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "localStorage", {
+      value: fakeStorage,
+      configurable: true,
+    });
+    try {
+      clearApiCache();
+      apiCache.set("some:key", "value");
+      expect(apiCache.size()).toBe(1);
+
+      setTokens("access-a", "refresh-a");
+      expect(apiCache.size()).toBe(0);
+
+      apiCache.set("other:key", "value");
+      expect(apiCache.size()).toBe(1);
+
+      clearTokens();
+      expect(apiCache.size()).toBe(0);
+    } finally {
+      delete (globalThis as any).window;
+      delete (globalThis as any).localStorage;
+    }
   });
 });

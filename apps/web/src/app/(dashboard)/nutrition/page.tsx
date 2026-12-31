@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 import Image from "next/image";
 import {
@@ -90,6 +90,7 @@ function formatTime(raw: string | null | undefined): string {
 function mapMealHistory(data: any, foods: Food[]) {
   const entries: LoggedMealEntry[] = [];
   const mealIdByItemId = new Map<string, string>();
+  const foodById = new Map<string, Food>(foods.map((f) => [f.id, f]));
   const meals = data.meals || [];
   for (const meal of meals) {
     const mealId = meal.id;
@@ -99,7 +100,7 @@ function mapMealHistory(data: any, foods: Food[]) {
     for (const item of items) {
       const itemId = item.id;
       mealIdByItemId.set(itemId, mealId);
-      const food = foods.find((f) => f.id === item.food_id);
+      const food = foodById.get(item.food_id);
       entries.push({
         id: itemId,
         foodId: item.food_id,
@@ -139,6 +140,7 @@ export default function NutritionPage() {
   );
   const [goals, setGoals] = useState<{ calories: number; protein: number; carbs: number; fat: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const initialLoad = useRef(true);
   const [error, setError] = useState("");
   const [toastOpen, setToastOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -152,7 +154,8 @@ export default function NutritionPage() {
   const [mealFilter, setMealFilter] = useState<MealType | "all">("all");
 
   const refetch = useCallback(async () => {
-    setLoading(true);
+    const isInitial = initialLoad.current;
+    if (isInitial) setLoading(true);
     setError("");
     try {
       const [history, foodList, goalsData] = await Promise.all([
@@ -173,8 +176,8 @@ export default function NutritionPage() {
         carbs: goalsData.carbs || 0,
         fat: goalsData.fat || 0,
       });
-    } catch (err: any) {
-      setError(err.message || "Failed to load meals.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load meals.");
       setEntries([]);
       setFoods([]);
       setGoals(null);
@@ -215,8 +218,8 @@ export default function NutritionPage() {
         }
         await refetch();
         showToast("Meal logged.");
-      } catch (err: any) {
-        setError(err.message || "Failed to log meal.");
+      } catch (err) {
+        setError((err as Error).message || "Failed to log meal.");
         throw err;
       }
     },
@@ -238,8 +241,8 @@ export default function NutritionPage() {
         });
         await refetch();
         showToast("Meal entry updated.");
-      } catch (err: any) {
-        setError(err.message || "Failed to update meal.");
+      } catch (err) {
+        setError((err as Error).message || "Failed to update meal.");
         throw err;
       }
     },
@@ -271,8 +274,8 @@ export default function NutritionPage() {
       await deleteMealItemApi(mealId, id);
       await refetch();
       showToast("Meal entry removed.");
-    } catch (err: any) {
-      setError(err.message || "Failed to remove meal item.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to remove meal item.");
     }
   };
 
@@ -284,8 +287,8 @@ export default function NutritionPage() {
         await duplicateMealApi(mealId, selectedDate);
         await refetch();
         showToast("Meal duplicated.");
-      } catch (err: any) {
-        setError(err.message || "Failed to duplicate meal.");
+      } catch (err) {
+        setError((err as Error).message || "Failed to duplicate meal.");
       }
     },
     [mealIdByItemId, refetch, selectedDate, showToast],
@@ -307,10 +310,14 @@ export default function NutritionPage() {
     [todayEntries],
   );
 
+  const foodsById = useMemo(() => {
+    return new Map<string, Food>(foods.map((f) => [f.id, f]));
+  }, [foods]);
+
   const totalMacros = useMemo(() => {
     return todayEntries.reduce(
       (acc, entry) => {
-        const food = foods.find((f) => f.id === entry.foodId);
+        const food = foodsById.get(entry.foodId);
         const m = macrosFor(food, entry.quantity);
         acc.protein += m.protein;
         acc.carbs += m.carbs;
@@ -319,7 +326,7 @@ export default function NutritionPage() {
       },
       { protein: 0, carbs: 0, fat: 0 },
     );
-  }, [todayEntries, foods]);
+  }, [todayEntries, foodsById]);
 
   const progressPct = (consumed: number, goal: number) => {
     if (!goal || goal <= 0) return 0;
@@ -599,7 +606,7 @@ export default function NutritionPage() {
                 ) : (
                   <div className="grid gap-4 p-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
                     {visible.map((entry) => {
-                      const food = foods.find((f) => f.id === entry.foodId);
+                      const food = foodsById.get(entry.foodId);
                       const m = macrosFor(food, entry.quantity);
                       return (
                         <div
@@ -614,7 +621,6 @@ export default function NutritionPage() {
                                 fill
                                 className="object-cover"
                                 sizes="(max-width: 768px) 100vw, 320px"
-                                unoptimized
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center bg-brand-blue-soft text-brand-blue">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
   UserRound,
 } from "lucide-react";
@@ -45,7 +46,16 @@ export default function SettingsPage() {
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState("");
+  const previewUrlRef = useRef<string | null>(null);
   const [uploading, setUploading] = useState(false);
+
+  const revokePreview = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setAvatarPreview("");
+  };
 
   const loadData = async () => {
     try {
@@ -69,8 +79,8 @@ export default function SettingsPage() {
       setDietaryPreferences((profile.dietaryPreferences ?? []).join(", "));
       setAllergies((profile.allergies ?? []).join(", "));
       if (goals.calories > 0) setCalorieTarget(String(goals.calories));
-    } catch (err: any) {
-      setError(err.message || "Failed to load profile.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load profile.");
     } finally {
       setLoading(false);
     }
@@ -114,8 +124,8 @@ export default function SettingsPage() {
       ]);
       await loadData();
       toast.success("Preferences saved.");
-    } catch (err: any) {
-      setError(err.message || "Failed to save changes. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to save changes. Please try again.");
     }
   };
 
@@ -137,11 +147,11 @@ export default function SettingsPage() {
       setAvatarUrl(updated.avatar_url ?? "");
       setFile(null);
       setImageUrlInput("");
-      setAvatarPreview("");
+      revokePreview();
       setAvatarSaved(true);
       setTimeout(() => setAvatarSaved(false), 2500);
-    } catch (err: any) {
-      setError(err.message || "Failed to update avatar. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to update avatar. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -155,11 +165,11 @@ export default function SettingsPage() {
       setAvatarUrl("");
       setFile(null);
       setImageUrlInput("");
-      setAvatarPreview("");
+      revokePreview();
       setAvatarSaved(true);
       setTimeout(() => setAvatarSaved(false), 2500);
-    } catch (err: any) {
-      setError(err.message || "Failed to remove avatar. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to remove avatar. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -175,8 +185,17 @@ export default function SettingsPage() {
     setError("");
     setFile(f);
     setImageUrlInput("");
-    setAvatarPreview(URL.createObjectURL(f));
+    revokePreview();
+    const url = URL.createObjectURL(f);
+    previewUrlRef.current = url;
+    setAvatarPreview(url);
   };
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -237,11 +256,15 @@ export default function SettingsPage() {
               </label>
               <div className="mt-1.5">
                 {avatarUrl || avatarPreview ? (
-                  <img
-                    src={avatarPreview || avatarUrl}
-                    alt="Avatar"
-                    className="h-24 w-24 rounded-full object-cover border border-border"
-                  />
+                  <div className="h-24 w-24">
+                    <Image
+                      src={avatarPreview || avatarUrl}
+                      alt="Avatar"
+                      fill
+                      sizes="96px"
+                      className="rounded-full object-cover border border-border"
+                    />
+                  </div>
                 ) : (
                   <div className="h-24 w-24 rounded-full border border-border bg-section flex items-center justify-center text-text-light text-xl">
                     <UserRound size={20} />

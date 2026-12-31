@@ -1,11 +1,32 @@
+import dynamic from "next/dynamic";
 import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
-import { QuickFeatures } from "@/components/landing/QuickFeatures";
-import { DashboardPreview } from "@/components/landing/DashboardPreview";
-import { FeaturesShowcase } from "@/components/landing/FeaturesShowcase";
-import { TestimonialsSection } from "@/components/landing/TestimonialsSection";
-import { CtaBanner } from "@/components/landing/CtaBanner";
 import { FooterSection } from "@/components/landing/FooterSection";
+
+const QuickFeatures = dynamic(() =>
+  import("@/components/landing/QuickFeatures").then((m) => m.QuickFeatures),
+  { loading: () => <div className="h-48 animate-pulse rounded-2xl bg-section" /> },
+);
+
+const DashboardPreview = dynamic(() =>
+  import("@/components/landing/DashboardPreview").then((m) => m.DashboardPreview),
+  { loading: () => <div className="h-96 animate-pulse rounded-2xl bg-section" /> },
+);
+
+const FeaturesShowcase = dynamic(() =>
+  import("@/components/landing/FeaturesShowcase").then((m) => m.FeaturesShowcase),
+  { loading: () => <div className="h-96 animate-pulse rounded-2xl bg-section" /> },
+);
+
+const TestimonialsSection = dynamic(() =>
+  import("@/components/landing/TestimonialsSection").then((m) => m.TestimonialsSection),
+  { loading: () => <div className="h-64 animate-pulse rounded-2xl bg-section" /> },
+);
+
+const CtaBanner = dynamic(() =>
+  import("@/components/landing/CtaBanner").then((m) => m.CtaBanner),
+  { loading: () => <div className="h-48 animate-pulse rounded-2xl bg-section" /> },
+);
 
 export default function LandingPage() {
   return (

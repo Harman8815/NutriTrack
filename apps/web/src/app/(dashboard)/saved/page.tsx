@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -57,6 +57,8 @@ interface FoodCardPopupProps {
   onToggleFavorite: () => void;
   isFavorite: boolean;
   loading: boolean;
+  popupRef: React.RefObject<HTMLDivElement | null>;
+  anchorRef: React.RefObject<HTMLDivElement | null>;
 }
 
 function FoodCardPopup({
@@ -66,9 +68,31 @@ function FoodCardPopup({
   onToggleFavorite,
   isFavorite,
   loading,
+  popupRef,
+  anchorRef,
 }: FoodCardPopupProps) {
+  const positionPopup = () => {
+    const popupEl = popupRef.current;
+    const anchorEl = anchorRef.current;
+    if (!popupEl || !anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const top = rect.bottom + 8;
+    let left = rect.left;
+    if (left + 220 > window.innerWidth) left = window.innerWidth - 220 - 12;
+    if (left < 8) left = 8;
+    popupEl.style.top = `${top}px`;
+    popupEl.style.left = `${Math.max(8, left)}px`;
+    popupEl.style.minWidth = `${rect.width}px`;
+  };
+
+  useEffect(() => {
+    if (open) positionPopup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   return (
     <div
+      ref={popupRef}
       role="menu"
       aria-label="Food actions"
       className="fixed z-[60] rounded-xl border border-border bg-card p-2 shadow-lg outline-none"
@@ -118,6 +142,7 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
   const [popupOpen, setPopupOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(food.isFavorite ?? false);
   const [toggleLoading, setToggleLoading] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
   const handleToggleFavorite = async () => {
@@ -136,34 +161,14 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
     { label: "F", value: food.fat, unit: "g", color: "text-chart-purple", dot: "bg-chart-purple" },
   ];
 
-  const positionPopup = () => {
-    if (!popupRef.current) return;
-    const rect = popupRef.current.getBoundingClientRect();
-    const popupEl = document.querySelector("[role='menu']") as HTMLElement | null;
-    if (!popupEl) return;
-    const top = rect.bottom + 8;
-    let left = rect.left;
-    if (left + 220 > window.innerWidth) left = window.innerWidth - 220 - 12;
-    if (left < 8) left = 8;
-    popupEl.style.top = `${top}px`;
-    popupEl.style.left = `${Math.max(8, left)}px`;
-    popupEl.style.minWidth = `${rect.width}px`;
-  };
-
   return (
     <>
       <div
-        ref={popupRef}
+        ref={anchorRef}
         className="elevate food-card group cursor-pointer"
-        onMouseEnter={() => {
-          setPopupOpen(true);
-          positionPopup();
-        }}
+        onMouseEnter={() => setPopupOpen(true)}
         onMouseLeave={() => setPopupOpen(false)}
-        onFocus={() => {
-          setPopupOpen(true);
-          positionPopup();
-        }}
+        onFocus={() => setPopupOpen(true)}
         onBlur={() => setPopupOpen(false)}
       >
         <div className="food-card__media relative">
@@ -174,7 +179,6 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, 240px"
-              unoptimized
             />
           ) : (
             <div className="flex h-full items-center justify-center bg-brand-blue-soft text-brand-blue">
@@ -263,10 +267,14 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
         onToggleFavorite={handleToggleFavorite}
         isFavorite={isFavorite}
         loading={toggleLoading}
+        popupRef={popupRef}
+        anchorRef={anchorRef}
       />
     </>
   );
 }
+
+const SavedFoodCardMemo = memo(FoodCard);
 
 export default function SavedFoodsPage() {
   const [foods, setFoods] = useState<Food[]>([]);
@@ -312,8 +320,8 @@ export default function SavedFoodsPage() {
       setCount(data.count);
       setHasPrevious(!!data.previous);
       setHasNext(!!data.next);
-    } catch (err: any) {
-      setError(err.message || "Failed to load saved foods. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load saved foods. Please try again.");
       setFoods([]);
       setCount(0);
       setHasPrevious(false);
@@ -348,10 +356,8 @@ export default function SavedFoodsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [query]);
-  useEffect(() => {
-    setPage(1);
   }, [
+    query,
     selectedCategory,
     dietaryType,
     highProtein,
@@ -359,13 +365,16 @@ export default function SavedFoodsPage() {
     sort,
   ]);
 
-  const toggleFavorite = async (food: Food) => {
-    await setFoodFavoriteApi(food.fullname, !food.isFavorite);
-    setFoods((current) =>
-      current.filter((f) => f.fullname !== food.fullname),
-    );
-    setCount((c) => Math.max(0, c - 1));
-  };
+  const toggleFavorite = useCallback(
+    async (food: Food) => {
+      await setFoodFavoriteApi(food.fullname, !food.isFavorite);
+      setFoods((current) =>
+        current.filter((f) => f.fullname !== food.fullname),
+      );
+      setCount((c) => Math.max(0, c - 1));
+    },
+    [],
+  );
 
   const from = Math.min((page - 1) * pageSize + 1, count);
   const to = Math.min(page * pageSize, count);
@@ -609,7 +618,7 @@ export default function SavedFoodsPage() {
           ) : (
             <>
               {foods.map((food) => (
-                <FoodCard
+                <SavedFoodCardMemo
                   key={food.id}
                   food={food}
                   onToggleFavorite={toggleFavorite}

@@ -78,35 +78,49 @@ export default function MealHistory() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<MealEntry | null>(null);
   const [previewEntry, setPreviewEntry] = useState<MealEntry | null>(null);
-  const [loading, setLoading] = useState(true);
+const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const PAGE_SIZE = 50;
 
-  const refetch = useCallback(async () => {
-    setLoading(true);
+  const fetchMealsPage = useCallback(async (targetPage: number, append: boolean) => {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     setError("");
     try {
       const [mealsResponse, foodList] = await Promise.all([
-        listMealsApi({ page_size: "100" }),
-        listFoodsApi({ page_size: "100" }),
+        listMealsApi({ page: String(targetPage), page_size: String(PAGE_SIZE) }),
+        listFoodsApi({ page_size: String(PAGE_SIZE) }),
       ]);
       const { entries: mapped, mealIdByItemId } = mapAllMeals(
         mealsResponse.results,
       );
-      setEntries(mapped);
+      setEntries((prev) => (append ? [...prev, ...mapped] : mapped));
       setMealIdByItemId(mealIdByItemId);
       setFoods(foodList.results);
-    } catch (err: any) {
-      setError(err.message || "Failed to load meal history.");
+      setHasMore(!!mealsResponse.next);
+      setPage(targetPage);
+    } catch (err) {
+      setError((err as Error).message || "Failed to load meal history.");
       setEntries([]);
       setFoods([]);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, []);
 
+  const refetch = useCallback(() => fetchMealsPage(1, false), [fetchMealsPage]);
+
+  const loadMore = useCallback(() => {
+    fetchMealsPage(page + 1, true);
+  }, [fetchMealsPage, page]);
+
   useEffect(() => {
-    refetch();
-  }, [refetch]);
+    fetchMealsPage(1, false);
+  }, [fetchMealsPage]);
 
   const grouped = useMemo(() => {
     return entries.reduce<Record<string, Record<MealType, MealEntry[]>>>(
@@ -163,8 +177,8 @@ export default function MealHistory() {
         });
       }
       await refetch();
-    } catch (err: any) {
-      throw new Error(err.message || "Failed to save meal.");
+    } catch (err) {
+      throw new Error((err as Error).message || "Failed to save meal.");
     }
   };
 
@@ -182,8 +196,8 @@ export default function MealHistory() {
     try {
       await deleteMealItemApi(mealId, id);
       await refetch();
-    } catch (err: any) {
-      setError(err.message || "Failed to remove meal item.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to remove meal item.");
     }
   };
 
@@ -375,6 +389,20 @@ export default function MealHistory() {
           </div>
         </div>
       </section>
+
+      {hasMore && (
+        <div className="mt-6 flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loadingMore}
+            onClick={loadMore}
+            className="rounded-lg border border-border bg-input px-4 py-2 text-sm font-medium text-text-deep transition-colors hover:bg-section disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {loadingMore ? "Loading..." : "Load more"}
+          </Button>
+        </div>
+      )}
 
       <MealDialog
         open={dialogOpen}

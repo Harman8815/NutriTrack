@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import SideBar from "@/components/layout/SideBar";
 import Header from "@/components/layout/Header";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SelectedDateProvider } from "@/components/providers/SelectedDateProvider";
 import { AUTH_STATE_CHANGE_EVENT, isAuthenticated } from "@/lib/api";
+
+const MemoSideBar = memo(SideBar);
+const MemoHeader = memo(Header);
 
 function subscribeToAuthState(onChange: () => void) {
   window.addEventListener(AUTH_STATE_CHANGE_EVENT, onChange);
@@ -31,6 +34,10 @@ export default function DashboardLayout({
     isAuthenticated,
     () => false,
   );
+
+  const toggleCollapse = useCallback(() => setCollapsed((prev) => !prev), []);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const openMobileMenu = useCallback(() => setMobileOpen(true), []);
 
   useEffect(() => {
     if (!authorized && !isAuthenticated()) {
@@ -62,11 +69,11 @@ export default function DashboardLayout({
         >
           Skip to main content
         </a>
-        <SideBar
+        <MemoSideBar
           collapsed={collapsed}
-          onToggleCollapse={() => setCollapsed((prev) => !prev)}
+          onToggleCollapse={toggleCollapse}
           mobileOpen={mobileOpen}
-          onCloseMobile={() => setMobileOpen(false)}
+          onCloseMobile={closeMobile}
         />
 
         <div
@@ -74,7 +81,7 @@ export default function DashboardLayout({
             collapsed ? "lg:pl-[76px]" : "lg:pl-64"
           }`}
         >
-          <Header onOpenMobileMenu={() => setMobileOpen(true)} />
+          <MemoHeader onOpenMobileMenu={openMobileMenu} />
 
           <main
             id="main-content"
