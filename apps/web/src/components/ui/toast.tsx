@@ -18,16 +18,16 @@ const TOAST_STYLES: Record<
   { bg: string; icon: React.ReactNode }
 > = {
   success: {
-    bg: "border-[#194C3B]/20 bg-[#194C3B] text-white",
-    icon: <CheckCircle2 size={16} className="shrink-0 text-[#B6BC68]" />,
+    bg: "bg-positive text-[#062e1f]",
+    icon: <CheckCircle2 size={16} className="shrink-0 text-[#065c45]" />,
   },
   error: {
-    bg: "border-[#C46A4A]/30 bg-[#C46A4A] text-white",
+    bg: "bg-error text-[#fff5f5]",
     icon: <AlertCircle size={16} className="shrink-0 text-white" />,
   },
   info: {
-    bg: "border-[#E2DFD4] bg-white text-[#252B27]",
-    icon: <Info size={16} className="shrink-0 text-[#194C3B]" />,
+    bg: "bg-card text-text-deep border-border",
+    icon: <Info size={16} className="shrink-0 text-brand-blue" />,
   },
 };
 
@@ -52,7 +52,7 @@ export function Toast({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all ${style.bg}`}
+      className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${style.bg}`}
     >
       {style.icon}
       <span>{message}</span>

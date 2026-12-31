@@ -1,5 +1,6 @@
 """Food catalog and nutrition basis models (independent of user meal records)."""
 
+import re
 import uuid
 from decimal import Decimal
 
@@ -9,6 +10,15 @@ from django.db import models
 from django.db.models import Q
 
 from nutrition.units import UNIT_CHOICES
+
+
+def generate_fullname(name: str) -> str:
+    """Build a lowercase, underscore-separated identifier from a food name."""
+    slug = name.lower()
+    slug = re.sub(r"[^a-z0-9\s]", "", slug)
+    slug = re.sub(r"\s+", "_", slug.strip())
+    slug = re.sub(r"_+", "_", slug)
+    return slug.strip("_") or "food"
 
 
 class FoodCategory(models.Model):
@@ -53,6 +63,7 @@ class Food(models.Model):
         related_name="foods",
     )
     name = models.CharField(max_length=200, db_index=True)
+    fullname = models.CharField(max_length=200, unique=True)
     brand = models.CharField(max_length=150, blank=True, null=True)
     default_serving_size = models.DecimalField(
         max_digits=10,
@@ -77,6 +88,8 @@ class Food(models.Model):
         help_text="Milliliters per default serving, used for volume conversions.",
     )
     description = models.TextField(blank=True, default="")
+    image = models.URLField(blank=True, default="")
+    best_enjoyed = models.TextField(blank=True, default="")
     cuisine = models.CharField(max_length=100, blank=True, default="")
     dietary_type = models.CharField(
         max_length=20,
@@ -115,6 +128,24 @@ class Food(models.Model):
                 name="foods_ml_equivalent_gt_0",
             ),
         ]
+
+    def _compute_fullname(self) -> str:
+        base = generate_fullname(self.name)[:200].rstrip("_")
+        candidate = base
+        counter = 1
+        while True:
+            queryset = Food.objects.filter(fullname=candidate)
+            if self.pk is not None:
+                queryset = queryset.exclude(pk=self.pk)
+            if not queryset.exists():
+                break
+            counter += 1
+            candidate = f"{base[:190]}_{counter}"[:200]
+        return candidate
+
+    def save(self, *args, **kwargs):
+        self.fullname = self._compute_fullname()
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"{self.name} ({self.default_serving_size} {self.default_serving_unit})"
@@ -238,6 +269,90 @@ class FoodNutrition(models.Model):
         validators=[MinValueValidator(Decimal(0))],
     )
     vitamin_d_mcg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    vitamin_e_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    vitamin_k_mcg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    thiamin_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    riboflavin_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    niacin_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    vitamin_b6_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    folate_mcg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    vitamin_b12_mcg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    magnesium_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    phosphorus_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    zinc_mg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    selenium_mcg = models.DecimalField(
         max_digits=10,
         decimal_places=2,
         null=True,

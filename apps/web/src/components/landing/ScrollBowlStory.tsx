@@ -79,7 +79,7 @@ export function ScrollBowlStory() {
   return (
     <section
       ref={containerRef}
-      className="relative mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:min-h-[220vh]"
+      className="relative mx-auto w-full px-6 py-12 sm:px-10 lg:min-h-[220vh]"
     >
       <div className="lg:sticky lg:top-16 lg:flex lg:min-h-[82vh] lg:items-center">
         <div className="grid w-full items-center gap-10 rounded-3xl border border-[#E2DFD4] bg-white p-6 sm:p-10 lg:grid-cols-12">

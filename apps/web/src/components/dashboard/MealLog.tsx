@@ -142,7 +142,7 @@ export default function MealLog({
     setDialogOpen(true);
   };
 
-  const handleSave = (entryData: Omit<MealEntry, "id">) => {
+  const handleSave = async (entryData: Omit<MealEntry, "id">) => {
     if (editingEntry) {
       onUpdateEntry(editingEntry.id, entryData);
     } else {

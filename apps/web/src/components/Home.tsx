@@ -28,14 +28,14 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-white text-gray-900">
       {/* Hero */}
-      <section className="mx-auto grid max-w-7xl items-center gap-16 px-6 py-24 md:grid-cols-2 md:py-32">
+      <section className="mx-auto grid w-full items-center gap-16 px-6 py-24 md:grid-cols-2 md:py-32">
         <div>
           <span className="mb-6 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700">
             Your health, in one place
           </span>
 
           <h1 className="max-w-xl text-5xl font-bold leading-tight tracking-tight md:text-6xl">
-            Take control of your{" "}
+            Take control of your
             <span className="text-emerald-600">health journey.</span>
           </h1>
 
@@ -129,7 +129,7 @@ export default function Home() {
 
       {/* Features */}
       <section className="border-t border-gray-100 bg-gray-50/70">
-        <div className="mx-auto max-w-7xl px-6 py-24">
+        <div className="mx-auto w-full px-6 py-24">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
               Everything connected
@@ -163,7 +163,7 @@ export default function Home() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto max-w-7xl px-6 py-24">
+      <section className="mx-auto w-full px-6 py-24">
         <div className="rounded-3xl bg-gray-950 px-8 py-16 text-center text-white md:px-16">
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
             Build a healthier relationship with yourself.
@@ -183,7 +183,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-gray-200">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-6 py-8 text-sm text-gray-500 md:flex-row">
+        <div className="mx-auto flex w-full flex-col justify-between gap-4 px-6 py-8 text-sm text-gray-500 md:flex-row">
           <p>© 2026 HealthTrack. All rights reserved.</p>
           <p>Designed for better health, every day.</p>
         </div>

@@ -13,6 +13,8 @@ from health_app.responses import success_response
 from metrics.models import HealthMetric, MetricType
 from metrics.serializers import HealthMetricSerializer
 
+METRICS_CACHE_NAMESPACE = "metric"
+
 
 def _parse_uuid_or_404(raw_id: str, message: str = "Resource not found.") -> uuid.UUID:
     try:
@@ -29,7 +31,7 @@ def _get_owned_metric(request, metric_id: str) -> HealthMetric:
     return metric
 
 
-@cache_get()
+@cache_get(version_key=METRICS_CACHE_NAMESPACE)
 class HealthMetricListCreateView(APIView):
     """List user health metrics or create a new one."""
 
@@ -71,7 +73,7 @@ class HealthMetricListCreateView(APIView):
         )
 
 
-@cache_get()
+@cache_get(version_key=METRICS_CACHE_NAMESPACE)
 class HealthMetricDetailView(APIView):
     """Retrieve, update, or delete an owned health metric."""
 

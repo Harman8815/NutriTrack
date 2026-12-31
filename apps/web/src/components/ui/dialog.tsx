@@ -37,12 +37,12 @@ export default function Dialog({
         className="fixed inset-0 z-[99] bg-black/40 backdrop-blur-sm"
         onClick={() => onOpenChange(false)}
       />
-      <div className="relative z-[100] bg-white rounded-xl shadow-lg border border-gray-100 w-full max-w-md mx-4 p-6 animate-in fade-in slide-in-from-top-2 duration-300 opacity-100">
+      <div className="relative z-[100] w-full max-w-md mx-4 rounded-xl border border-border bg-card p-6 shadow-lg">
         {title && (
           <div className="mb-4 flex items-start justify-between gap-4">
             <h2
               id="dialog-title"
-              className="text-lg font-semibold text-gray-900"
+              className="text-lg font-semibold tracking-tight text-text-deep"
             >
               {title}
             </h2>
@@ -50,7 +50,7 @@ export default function Dialog({
               type="button"
               onClick={() => onOpenChange(false)}
               aria-label="Close dialog"
-              className="rounded-md p-1.5 text-sm text-[#636B66] transition-colors hover:bg-[#F4F1EA] hover:text-[#1C1F1D]"
+              className="rounded-md p-1.5 text-sm text-text-muted transition-colors hover:bg-section hover:text-text-deep"
             >
               ×
             </button>

@@ -1,5 +1,7 @@
 import type {
   Food,
+  FoodNutritionProfile,
+  FoodNutritionValues,
   MealEntry,
   MealType,
   NutritionGoals,
@@ -68,6 +70,7 @@ export function setTokens(access: string, refresh: string): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(TOKEN_KEY, access);
   localStorage.setItem(REFRESH_KEY, refresh);
+  apiCache.clear();
   notifyAuthStateChange();
 }
 
@@ -75,6 +78,7 @@ export function clearTokens(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  apiCache.clear();
   notifyAuthStateChange();
 }
 
@@ -82,48 +86,126 @@ export function isAuthenticated(): boolean {
   return getAccessToken() !== null;
 }
 
-// In-memory TTL cache for GET API responses (shared across the page lifetime).
+// Bounded, user-scoped, TTL cache for GET API responses (shared across the
+// page lifetime). Keys are namespaced by the current access token so cache
+// entries can never leak across login/logout or account switching.
 interface CacheEntry {
   data: unknown;
   expiry: number;
 }
-const API_CACHE = new Map<string, CacheEntry>();
-const API_CACHE_TTL_MS = 60 * 1000;
 
-function getCached<T>(url: string): T | null {
-  const entry = API_CACHE.get(url);
-  if (!entry) return null;
-  if (Date.now() > entry.expiry) {
-    API_CACHE.delete(url);
-    return null;
+interface CacheConfig {
+  ttlMs: number;
+  maxSize: number;
+}
+
+const DEFAULT_CACHE_TTL_MS = 60 * 1000;
+const DEFAULT_CACHE_MAX_SIZE = 500;
+
+class ApiCache {
+  private map = new Map<string, CacheEntry>();
+  private readonly ttlMs: number;
+  private readonly maxSize: number;
+
+  constructor(config: CacheConfig) {
+    this.ttlMs = config.ttlMs;
+    this.maxSize = config.maxSize;
   }
-  return entry.data as T;
+
+  get<T>(key: string): T | null {
+    const entry = this.map.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiry) {
+      this.map.delete(key);
+      return null;
+    }
+    // Mark as recently used (LRU eviction order via delete + re-set).
+    this.map.delete(key);
+    this.map.set(key, entry);
+    return entry.data as T;
+  }
+
+  set(key: string, data: unknown): void {
+    if (this.map.has(key)) {
+      this.map.delete(key);
+    } else if (this.map.size >= this.maxSize) {
+      const oldest = this.map.keys().next().value;
+      if (oldest !== undefined) this.map.delete(oldest);
+    }
+    this.map.set(key, { data, expiry: Date.now() + this.ttlMs });
+  }
+
+  delete(key: string): boolean {
+    return this.map.delete(key);
+  }
+
+  clear(): void {
+    this.map.clear();
+  }
+
+  size(): number {
+    return this.map.size;
+  }
+
+  invalidateByPredicate(predicate: (key: string) => boolean): void {
+    for (const key of this.map.keys()) {
+      if (predicate(key)) this.map.delete(key);
+    }
+  }
 }
 
-function setCached(url: string, data: unknown): void {
-  API_CACHE.set(url, { data, expiry: Date.now() + API_CACHE_TTL_MS });
-}
+export const apiCache = new ApiCache({
+  ttlMs: DEFAULT_CACHE_TTL_MS,
+  maxSize: DEFAULT_CACHE_MAX_SIZE,
+});
 
 export function clearApiCache(): void {
-  API_CACHE.clear();
+  apiCache.clear();
+}
+
+function cacheKey(url: string): string {
+  const token = getAccessToken();
+  const ns = token ? `user:${token}` : "anonymous";
+  return `${ns}:${url}`;
+}
+
+// Map mutation endpoints to the resource prefixes whose cached entries must be
+// invalidated when they change. Keeps invalidation resource-scoped instead of
+// wiping the whole /api/v1 prefix.
+function relatedResourcePaths(url: string): string[] {
+  const base = url.split("?")[0];
+  let path = base;
+  if (path.startsWith(API_BASE_URL)) path = path.slice(API_BASE_URL.length);
+  const segments = path.split("/").filter(Boolean);
+  const resource = segments[0];
+  switch (resource) {
+    case "foods":
+      return ["/foods/"];
+    case "meals":
+      return ["/meals/", "/dashboard/daily-summary/"];
+    case "profile":
+      return ["/profile/"];
+    case "goals":
+      return ["/goals/"];
+    case "metrics":
+      return ["/metrics/"];
+    case "dashboard":
+      return ["/dashboard/daily-summary/"];
+    case "auth":
+      return segments.includes("me") ? ["/profile/", "/auth/me/"] : [];
+    default:
+      return [];
+  }
 }
 
 function invalidateCacheFor(url: string): void {
-  const base = url.split("?")[0];
-  const parts = base.split("/").filter(Boolean);
-  let prefix = "";
-  let sawApi = false;
-  let sawV1 = false;
-  for (const part of parts) {
-    prefix += "/" + part;
-    if (part === "api") sawApi = true;
-    else if (sawApi && part === "v1") sawV1 = true;
-    else if (sawV1) break;
-  }
-  if (!prefix) return;
-  for (const key of API_CACHE.keys()) {
-    if (key.startsWith(prefix)) API_CACHE.delete(key);
-  }
+  const resources = relatedResourcePaths(url);
+  if (resources.length === 0) return;
+  apiCache.invalidateByPredicate((key) => {
+    const colon = key.indexOf(":");
+    const rest = colon === -1 ? key : key.slice(colon + 1);
+    return resources.some((r) => rest.includes(r));
+  });
 }
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -150,6 +232,33 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 }
 
+// In-flight request deduplication. Keyed by method, URL, and request body so
+// overlapping effects never issue duplicate network calls. Entries are removed
+// when the request settles so errors/cancellations never poison the map.
+interface PendingRequest {
+  promise: Promise<{ ok: boolean; status: number; data: any }>;
+}
+const PENDING_REQUESTS = new Map<string, PendingRequest>();
+
+function dedupKey(method: string, url: string, body: unknown): string {
+  const bodyPart = body == null ? "" : JSON.stringify(body);
+  return `${method}:${url}:${bodyPart}`;
+}
+
+function attachAbortListener(
+  controller: AbortController,
+  signal: AbortSignal | null | undefined,
+): (() => void) | undefined {
+  if (!signal) return undefined;
+  if (signal.aborted) {
+    controller.abort();
+    return undefined;
+  }
+  const onAbort = () => controller.abort();
+  signal.addEventListener("abort", onAbort, { once: true });
+  return () => signal.removeEventListener("abort", onAbort);
+}
+
 async function request(
   input: RequestInfo | URL,
   init: RequestInit = {},
@@ -158,46 +267,75 @@ async function request(
   const isFormData =
     typeof FormData !== "undefined" && init.body instanceof FormData;
   const isGet = (init.method || "GET").toUpperCase() === "GET";
+  const shouldCache = isGet && init.cache !== "no-store";
+  const method = (init.method || "GET").toUpperCase();
 
-  if (isGet) {
-    const cached = getCached(url);
-    if (cached !== null) {
-      return { ok: true, status: 200, data: cached };
-    }
-  }
+  const body = isFormData ? undefined : init.body;
+  const key = shouldCache ? cacheKey(url) : dedupKey(method, url, body);
 
-  const headers: Record<string, string> = {};
-  if (!isFormData) headers["Content-Type"] = "application/json";
-  const token = getAccessToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const mergedHeaders = {
-    ...headers,
-    ...(init.headers as Record<string, string>),
-  };
+  const pending = PENDING_REQUESTS.get(key);
+  if (pending) return pending.promise;
 
-  const res = await fetch(url, { ...init, headers: mergedHeaders });
+  const controller = new AbortController();
+  const removeSignalListener = attachAbortListener(controller, init.signal);
 
-  const data = await readResponseData(res);
+  const promise = (async () => {
+    try {
+      if (shouldCache) {
+        const cached = apiCache.get(key);
+        if (cached !== null) {
+          return { ok: true, status: 200, data: cached };
+        }
+      }
 
-  if (res.status === 401 && token) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      mergedHeaders.Authorization = `Bearer ${refreshed}`;
-      const retry = await fetch(url, { ...init, headers: mergedHeaders });
-      return {
-        ok: retry.ok,
-        status: retry.status,
-        data: await readResponseData(retry),
+      const headers: Record<string, string> = {};
+      if (!isFormData) headers["Content-Type"] = "application/json";
+      const token = getAccessToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const mergedHeaders = {
+        ...headers,
+        ...(init.headers as Record<string, string>),
       };
+
+      const res = await fetch(url, {
+        ...init,
+        headers: mergedHeaders,
+        signal: controller.signal,
+      });
+
+      const data = await readResponseData(res);
+
+      if (res.status === 401 && token) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          mergedHeaders.Authorization = `Bearer ${refreshed}`;
+          const retry = await fetch(url, {
+            ...init,
+            headers: mergedHeaders,
+            signal: controller.signal,
+          });
+          return {
+            ok: retry.ok,
+            status: retry.status,
+            data: await readResponseData(retry),
+          };
+        }
+        clearTokens();
+        return { ok: false, status: 401, data };
+      }
+
+      if (shouldCache && res.ok) apiCache.set(key, data);
+      if (!isGet && res.ok) invalidateCacheFor(url);
+
+      return { ok: res.ok, status: res.status, data };
+    } finally {
+      PENDING_REQUESTS.delete(key);
+      removeSignalListener?.();
     }
-    clearTokens();
-    return { ok: false, status: 401, data };
-  }
+  })();
 
-  if (isGet && res.ok) setCached(url, data);
-  if (!isGet && res.ok) invalidateCacheFor(url);
-
-  return { ok: res.ok, status: res.status, data };
+  PENDING_REQUESTS.set(key, { promise });
+  return promise;
 }
 
 async function readResponseData(response: Response): Promise<any> {
@@ -276,23 +414,88 @@ function foodIcon(name: string, category: string | null | undefined): string {
 }
 
 function mapBackendFood(food: any): Food {
-  const nutrition = food.nutrition_summary || food.nutrition || {};
+  const nutrition =
+    food.nutrition_summary ||
+    food.nutrition_per_serving ||
+    food.nutrition ||
+    {};
+  const mapNutrition = (values: any): FoodNutritionValues => {
+    const fields = [
+      "calories",
+      "protein_g",
+      "carbs_g",
+      "fat_g",
+      "fiber_g",
+      "sugar_g",
+      "saturated_fat_g",
+      "sodium_mg",
+      "potassium_mg",
+      "cholesterol_mg",
+      "calcium_mg",
+      "iron_mg",
+      "vitamin_a_mcg",
+      "vitamin_c_mg",
+      "vitamin_d_mcg",
+      "vitamin_e_mg",
+      "vitamin_k_mcg",
+      "thiamin_mg",
+      "riboflavin_mg",
+      "niacin_mg",
+      "vitamin_b6_mg",
+      "folate_mcg",
+      "vitamin_b12_mcg",
+      "magnesium_mg",
+      "phosphorus_mg",
+      "zinc_mg",
+      "selenium_mcg",
+    ] as const;
+    const mapped = {} as FoodNutritionValues;
+    for (const field of fields) {
+      mapped[field] = values?.[field] == null ? null : Number(values[field]);
+    }
+    return mapped;
+  };
+
+  const detailNutrition = food.nutrition
+    ? ({
+        ...mapNutrition(food.nutrition),
+        serving_quantity: Number(food.nutrition.serving_quantity),
+        serving_unit: food.nutrition.serving_unit,
+      } satisfies FoodNutritionProfile)
+    : null;
   return {
     id: food.id,
     name: food.name,
+    fullname: food.fullname,
     servingSize: Number(food.default_serving_size ?? 100),
     servingUnit: food.default_serving_unit ?? "g",
+    gramEquivalent:
+      food.gram_equivalent == null ? null : Number(food.gram_equivalent),
+    mlEquivalent:
+      food.ml_equivalent == null ? null : Number(food.ml_equivalent),
     calories: Number(nutrition.calories ?? 0),
     protein: Number(nutrition.protein_g ?? 0),
     carbs: Number(nutrition.carbs_g ?? 0),
     fat: Number(nutrition.fat_g ?? 0),
     category: food.category?.name ?? "Other",
+    brand: food.brand ?? null,
     cuisine: food.cuisine ?? "",
     dietaryType: food.dietary_type ?? "",
     source: food.source ?? "verified",
     isFavorite: Boolean(food.is_favorite),
     icon: foodIcon(food.name, food.category?.name),
     description: food.description ?? "",
+    image: food.image ?? "",
+    bestEnjoyed: food.best_enjoyed ?? "",
+    categorySlug: food.category?.slug ?? "",
+    nutrition: detailNutrition,
+    nutritionPer100g: food.nutrition_per_100g
+      ? mapNutrition(food.nutrition_per_100g)
+      : undefined,
+    nutritionPerServing: food.nutrition_per_serving
+      ? mapNutrition(food.nutrition_per_serving)
+      : undefined,
+    supportedUnits: food.supported_units ?? [],
   };
 }
 
@@ -481,19 +684,22 @@ export interface BackendMealRecord {
   updated_at: string;
 }
 
-export async function listFoodsApi(params?: {
-  search?: string;
-  category?: string;
-  cuisine?: string;
-  dietary_type?: string;
-  source?: string;
-  high_protein?: string;
-  low_calorie?: string;
-  favorites?: string;
-  sort?: string;
-  page?: string;
-  page_size?: string;
-}): Promise<ListFoodResponse> {
+export async function listFoodsApi(
+  params?: {
+    search?: string;
+    category?: string;
+    cuisine?: string;
+    dietary_type?: string;
+    source?: string;
+    high_protein?: string;
+    low_calorie?: string;
+    favorites?: string;
+    sort?: string;
+    page?: string;
+    page_size?: string;
+  },
+  init?: RequestInit,
+): Promise<ListFoodResponse> {
   const qs = new URLSearchParams();
   if (params?.search) qs.set("search", params.search);
   if (params?.category) qs.set("category", params.category);
@@ -506,7 +712,7 @@ export async function listFoodsApi(params?: {
   if (params?.sort) qs.set("sort", params.sort);
   if (params?.page) qs.set("page", params.page);
   if (params?.page_size) qs.set("page_size", params.page_size);
-  const res = await get(`/foods/?${qs.toString()}`);
+  const res = await get(`/foods/?${qs.toString()}`, init);
   if (!res.ok) throw new Error(res.data?.message || "Failed to load foods");
   const payload = res.data as {
     results: any[];
@@ -522,10 +728,60 @@ export async function listFoodsApi(params?: {
   };
 }
 
-export async function getFoodApi(id: string): Promise<Food> {
-  const res = await get(`/foods/${encodeURIComponent(id)}/`);
+export async function getFoodApi(identifier: string): Promise<Food> {
+  const res = await get(`/foods/${encodeURIComponent(identifier)}/`);
   if (!res.ok) throw new Error(res.data?.message || "Food not found");
   return mapBackendFood(res.data);
+}
+
+export interface UpdateFoodBody {
+  name?: string;
+  brand?: string | null;
+  category?: string;
+  cuisine?: string;
+  dietary_type?: "" | "vegetarian" | "vegan" | "non_vegetarian";
+  description?: string;
+  best_enjoyed?: string;
+  default_serving_size?: number;
+  default_serving_unit?: string;
+  gram_equivalent?: number | null;
+  ml_equivalent?: number | null;
+  nutrition?: Partial<FoodNutritionProfile>;
+}
+
+export async function updateFoodApi(
+  identifier: string,
+  body: UpdateFoodBody,
+): Promise<Food> {
+  const res = await patch(
+    `/foods/${encodeURIComponent(identifier)}/edit/`,
+    body,
+  );
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update food");
+  return mapBackendFood(res.data);
+}
+
+export async function updateFoodImageApi(
+  identifier: string,
+  source: File | string,
+): Promise<{ image: string }> {
+  const form = new FormData();
+  if (source instanceof File) form.append("image", source);
+  else form.append("image_url", source);
+  const res = await post(
+    `/foods/${encodeURIComponent(identifier)}/image/`,
+    form,
+  );
+  if (!res.ok) throw new Error(res.data?.message || "Failed to update image");
+  return res.data as { image: string };
+}
+
+export async function removeFoodImageApi(
+  identifier: string,
+): Promise<{ image: string }> {
+  const res = await del(`/foods/${encodeURIComponent(identifier)}/image/`);
+  if (!res.ok) throw new Error(res.data?.message || "Failed to remove image");
+  return res.data as { image: string };
 }
 
 export interface ListCategoryResponse {
@@ -628,14 +884,29 @@ export async function updateMealApi(
 }
 
 export async function setFoodFavoriteApi(
-  foodId: string,
+  identifier: string,
   favorite: boolean,
 ): Promise<{ is_favorite: boolean }> {
   const res = favorite
-    ? await post(`/foods/${encodeURIComponent(foodId)}/favorite/`, {})
-    : await del(`/foods/${encodeURIComponent(foodId)}/favorite/`);
+    ? await request(
+        `${API_BASE_URL}/foods/${encodeURIComponent(identifier)}/favorite/`,
+        { method: "PUT" },
+      )
+    : await del(`/foods/${encodeURIComponent(identifier)}/favorite/`);
   if (!res.ok)
     throw new Error(res.data?.message || "Failed to update favorite");
+  return res.data as { is_favorite: boolean };
+}
+
+export async function getFoodFavoriteApi(
+  identifier: string,
+): Promise<{ is_favorite: boolean }> {
+  const res = await request(
+    `${API_BASE_URL}/foods/${encodeURIComponent(identifier)}/favorite/`,
+    { method: "GET", cache: "no-store" },
+  );
+  if (!res.ok)
+    throw new Error(res.data?.message || "Failed to load favorite state");
   return res.data as { is_favorite: boolean };
 }
 

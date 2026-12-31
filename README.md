@@ -56,7 +56,7 @@ On Windows, start the frontend, backend, and PostgreSQL together from the projec
 .\start-health-app.ps1
 ```
 
-The script creates `.env` from `.env.example` if needed, builds and starts all services in the background, and applies database migrations. To stop them, run `docker compose down` from the project directory.
+The script creates `.env` from `.env.example` if needed, starts PostgreSQL in Docker, and opens separate terminals for the backend and frontend. It activates the backend's `apps\api\.venv` environment, applies database migrations, and frees port 3000 before starting Next.js on that exact port. To stop the services, close their terminals and run `docker compose down` from the project directory.
 
 ## Local Application
 
@@ -64,7 +64,7 @@ The script creates `.env` from `.env.example` if needed, builds and starts all s
 |---|---|
 | Web Application | http://localhost:3000 |
 | Backend API | http://localhost:8000 |
-| PostgreSQL | localhost:5432 |
+| PostgreSQL | localhost:5433 |
 
 ---
 

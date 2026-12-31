@@ -12,11 +12,13 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from accounts.models import User
 from foods.models import Food, FoodCategory, FoodNutrition
+from foods.views import FOODS_CACHE_NAMESPACE
 from health_app.cache import bump_cache_version
 from health_app.responses import error_response, success_response
 from meals.models import Meal, MealItem
 from meals.views import MEAL_CACHE_NAMESPACE
 from metrics.models import HealthMetric
+from metrics.views import METRICS_CACHE_NAMESPACE
 from profiles.models import NutritionGoal, UserProfile
 
 DEMO_SEED_NOTE = "Generated development demo data."
@@ -553,6 +555,8 @@ def seed_development_data(request):
     created_counts.update(history_counts)
 
     bump_cache_version(request.user, MEAL_CACHE_NAMESPACE)
+    bump_cache_version(request.user, METRICS_CACHE_NAMESPACE)
+    bump_cache_version(None, FOODS_CACHE_NAMESPACE)
 
     return success_response(
         data={
