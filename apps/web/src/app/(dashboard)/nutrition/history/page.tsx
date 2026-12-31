@@ -102,8 +102,8 @@ const [loading, setLoading] = useState(true);
       setFoods(foodList.results);
       setHasMore(!!mealsResponse.next);
       setPage(targetPage);
-    } catch (err: any) {
-      setError(err.message || "Failed to load meal history.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load meal history.");
       setEntries([]);
       setFoods([]);
     } finally {
@@ -177,8 +177,8 @@ const [loading, setLoading] = useState(true);
         });
       }
       await refetch();
-    } catch (err: any) {
-      throw new Error(err.message || "Failed to save meal.");
+    } catch (err) {
+      throw new Error((err as Error).message || "Failed to save meal.");
     }
   };
 
@@ -196,8 +196,8 @@ const [loading, setLoading] = useState(true);
     try {
       await deleteMealItemApi(mealId, id);
       await refetch();
-    } catch (err: any) {
-      setError(err.message || "Failed to remove meal item.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to remove meal item.");
     }
   };
 

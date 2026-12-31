@@ -176,8 +176,8 @@ export default function NutritionPage() {
         carbs: goalsData.carbs || 0,
         fat: goalsData.fat || 0,
       });
-    } catch (err: any) {
-      setError(err.message || "Failed to load meals.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load meals.");
       setEntries([]);
       setFoods([]);
       setGoals(null);
@@ -218,8 +218,8 @@ export default function NutritionPage() {
         }
         await refetch();
         showToast("Meal logged.");
-      } catch (err: any) {
-        setError(err.message || "Failed to log meal.");
+      } catch (err) {
+        setError((err as Error).message || "Failed to log meal.");
         throw err;
       }
     },
@@ -241,8 +241,8 @@ export default function NutritionPage() {
         });
         await refetch();
         showToast("Meal entry updated.");
-      } catch (err: any) {
-        setError(err.message || "Failed to update meal.");
+      } catch (err) {
+        setError((err as Error).message || "Failed to update meal.");
         throw err;
       }
     },
@@ -274,8 +274,8 @@ export default function NutritionPage() {
       await deleteMealItemApi(mealId, id);
       await refetch();
       showToast("Meal entry removed.");
-    } catch (err: any) {
-      setError(err.message || "Failed to remove meal item.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to remove meal item.");
     }
   };
 
@@ -287,8 +287,8 @@ export default function NutritionPage() {
         await duplicateMealApi(mealId, selectedDate);
         await refetch();
         showToast("Meal duplicated.");
-      } catch (err: any) {
-        setError(err.message || "Failed to duplicate meal.");
+      } catch (err) {
+        setError((err as Error).message || "Failed to duplicate meal.");
       }
     },
     [mealIdByItemId, refetch, selectedDate, showToast],

@@ -79,8 +79,8 @@ export default function SettingsPage() {
       setDietaryPreferences((profile.dietaryPreferences ?? []).join(", "));
       setAllergies((profile.allergies ?? []).join(", "));
       if (goals.calories > 0) setCalorieTarget(String(goals.calories));
-    } catch (err: any) {
-      setError(err.message || "Failed to load profile.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load profile.");
     } finally {
       setLoading(false);
     }
@@ -124,8 +124,8 @@ export default function SettingsPage() {
       ]);
       await loadData();
       toast.success("Preferences saved.");
-    } catch (err: any) {
-      setError(err.message || "Failed to save changes. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to save changes. Please try again.");
     }
   };
 
@@ -150,8 +150,8 @@ export default function SettingsPage() {
       revokePreview();
       setAvatarSaved(true);
       setTimeout(() => setAvatarSaved(false), 2500);
-    } catch (err: any) {
-      setError(err.message || "Failed to update avatar. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to update avatar. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -168,8 +168,8 @@ export default function SettingsPage() {
       revokePreview();
       setAvatarSaved(true);
       setTimeout(() => setAvatarSaved(false), 2500);
-    } catch (err: any) {
-      setError(err.message || "Failed to remove avatar. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to remove avatar. Please try again.");
     } finally {
       setUploading(false);
     }

@@ -28,7 +28,7 @@ export default function Login() {
       router.refresh();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : "Login failed. Please try again.",
+        err instanceof Error ? (err as Error).message : "Login failed. Please try again.",
       );
     } finally {
       setLoading(false);

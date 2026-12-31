@@ -65,7 +65,7 @@ export function useActivity() {
       setHasNext(!!todayData.next);
       setDaily(weeklyData);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to load activity data.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to load activity data.";
       setError(msg);
       setRecords([]);
       setDaily([]);
@@ -116,7 +116,7 @@ export function useActivity() {
       await addActivityApi(minutes, selectedDate);
       await loadActivities();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to log activity.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to log activity.";
       setError(msg);
     }
   }, [selectedDate, loadActivities]);
@@ -126,7 +126,7 @@ export function useActivity() {
       await updateActivity(id, value, date);
       await loadActivities();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to update activity.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to update activity.";
       setError(msg);
     }
   }, [loadActivities]);
@@ -136,7 +136,7 @@ export function useActivity() {
       await deleteActivity(id);
       await loadActivities();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to delete activity record.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to delete activity record.";
       setError(msg);
     }
   }, [loadActivities]);

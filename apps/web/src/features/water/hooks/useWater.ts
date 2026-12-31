@@ -69,7 +69,7 @@ export function useWater() {
       setHasNext(!!todayData.next);
       setDaily(weeklyData);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to load hydration data.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to load hydration data.";
       setError(msg);
       setRecords([]);
       setDaily([]);
@@ -110,7 +110,7 @@ export function useWater() {
       await addWaterApi(amountMl, selectedDate);
       await loadWater();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to log water.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to log water.";
       setError(msg);
     }
   }, [selectedDate, loadWater]);
@@ -120,7 +120,7 @@ export function useWater() {
       await deleteWater(id);
       await loadWater();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to delete water log.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to delete water log.";
       setError(msg);
     }
   }, [loadWater]);

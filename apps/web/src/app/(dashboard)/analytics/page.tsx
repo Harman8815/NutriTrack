@@ -144,9 +144,9 @@ export default function AnalyticsPage() {
       }
 
       setStatus("ready");
-    } catch (err: any) {
+    } catch (err) {
       setStatus("error");
-      setError(err.message || "Failed to load analytics.");
+      setError((err as Error).message || "Failed to load analytics.");
     }
   }, [range, selectedDate]);
 

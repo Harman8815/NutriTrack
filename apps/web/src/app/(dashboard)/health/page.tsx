@@ -139,8 +139,8 @@ export default function HealthPage() {
       setHasNext(!!pageData.next);
       if (profile?.targetWeight) setTargetWeight(profile.targetWeight);
       if (profile?.height) setHeightCm(profile.height);
-    } catch (err: any) {
-      setError(err.message || "Failed to load weight history.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load weight history.");
       setRecords([]);
       setAllRecords([]);
       setCount(0);
@@ -173,8 +173,8 @@ export default function HealthPage() {
       setNewWeight("");
       await loadWeights();
       toast.success("Weight entry updated.");
-    } catch (err: any) {
-      setError(err.message || "Failed to log weight.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to log weight.");
     }
   };
   const handleEditWeight = async (e: React.FormEvent) => {
@@ -188,8 +188,8 @@ export default function HealthPage() {
       setEditing(null);
       await loadWeights();
       toast.success("Weight entry updated.");
-    } catch (err: any) {
-      setError(err.message || "Failed to update weight.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to update weight.");
     }
   };
   const handleDeleteWeight = async () => {
@@ -199,8 +199,8 @@ export default function HealthPage() {
       setConfirmDelete(null);
       await loadWeights();
       toast.success("Weight entry updated.");
-    } catch (err: any) {
-      setError(err.message || "Failed to delete weight record.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to delete weight record.");
     }
   };
   const latest = allRecords[0]?.weight;

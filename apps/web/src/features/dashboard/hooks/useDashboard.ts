@@ -55,7 +55,7 @@ export function useDashboard() {
         })),
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to load your dashboard.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to load your dashboard.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -73,7 +73,7 @@ export function useDashboard() {
       await seedDevelopmentDataApi();
       await loadData();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to generate demo data.";
+      const msg = err instanceof Error ? (err as Error).message : "Failed to generate demo data.";
       setError(msg);
     } finally {
       setSeeding(false);

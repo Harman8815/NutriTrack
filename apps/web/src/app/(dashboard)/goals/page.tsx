@@ -135,8 +135,8 @@ export default function GoalsPage() {
       ]);
       setGoals(goalsData);
       setSummary(summaryData);
-    } catch (err: any) {
-      setError(err.message || "Failed to load goals.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load goals.");
       setGoals(EMPTY_GOALS);
       setSummary(null);
     } finally {
@@ -147,8 +147,8 @@ export default function GoalsPage() {
   const loadSummary = useCallback(async () => {
     try {
       setSummary(await getDailySummaryApi(selectedDate));
-    } catch (err: any) {
-      setError(err.message || "Failed to load summary.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load summary.");
     }
   }, [selectedDate]);
 
@@ -208,8 +208,8 @@ export default function GoalsPage() {
       setEditDialogOpen(false);
       toast.success("Targets updated.");
       await loadSummary();
-    } catch (err: any) {
-      setError(err.message || "Failed to update targets. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to update targets. Please try again.");
     }
   };
 
@@ -226,8 +226,8 @@ export default function GoalsPage() {
       setEditDialogOpen(false);
       toast.success("Targets reset.");
       await loadSummary();
-    } catch (err: any) {
-      setError(err.message || "Failed to reset targets. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to reset targets. Please try again.");
     }
   };
 
@@ -415,7 +415,7 @@ export default function GoalsPage() {
                           <ProgressBar
                             value={done}
                             max={target}
-                            color={field.progressColor as any}
+                            color={field.progressColor}
                             className="h-1.5"
                           />
                         </div>

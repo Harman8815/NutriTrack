@@ -441,9 +441,9 @@ export default function FoodsPage() {
       setCount(data.count);
       setHasPrevious(!!data.previous);
       setHasNext(!!data.next);
-    } catch (err: any) {
-      if (err.name === "AbortError") return;
-      setError(err.message || "Failed to load foods. Please try again.");
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setError((err as Error).message || "Failed to load foods. Please try again.");
       setFoods([]);
       setCount(0);
       setHasPrevious(false);

@@ -320,8 +320,8 @@ export default function SavedFoodsPage() {
       setCount(data.count);
       setHasPrevious(!!data.previous);
       setHasNext(!!data.next);
-    } catch (err: any) {
-      setError(err.message || "Failed to load saved foods. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to load saved foods. Please try again.");
       setFoods([]);
       setCount(0);
       setHasPrevious(false);

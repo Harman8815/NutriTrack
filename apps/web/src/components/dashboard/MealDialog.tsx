@@ -101,8 +101,8 @@ export default function MealDialog({
         calories,
       });
       onOpenChange(false);
-    } catch (err: any) {
-      setSaveError(err.message || "Failed to save meal. Please try again.");
+    } catch (err) {
+      setSaveError((err as Error).message || "Failed to save meal. Please try again.");
     }
   };
 

@@ -35,8 +35,8 @@ export default function Register() {
       });
       router.push("/dashboard");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Registration failed. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
     }
