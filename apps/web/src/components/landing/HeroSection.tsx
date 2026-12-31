@@ -1,55 +1,11 @@
-"use client";
-
-import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import gsap from "gsap";
 import { ArrowRight, Compass, Flame, Heart, TrendingUp } from "lucide-react";
 
 export function HeroSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (prefersReduced || !sectionRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.from(".hero-stagger", {
-        y: 26,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform",
-      });
-
-      gsap.from(".hero-visual", {
-        scale: 0.94,
-        opacity: 0,
-        duration: 0.9,
-        delay: 0.15,
-        ease: "power3.out",
-        clearProps: "transform",
-      });
-
-      gsap.to(".hero-float", {
-        y: -10,
-        duration: 2.8,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <section
       id="home"
-      ref={sectionRef}
       className="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-44 lg:pb-24"
     >
       {/* Ambient background glows */}
@@ -66,23 +22,23 @@ export function HeroSection() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
           {/* Left Column */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="hero-stagger inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-blue-700 shadow-sm backdrop-blur-sm">
+            <div className="hero-stagger inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-blue-700 shadow-sm backdrop-blur-sm" style={{ animationDelay: "0ms" }}>
               <Heart size={13} className="fill-rose-500 text-rose-500" />
               <span>Your Health Companion</span>
             </div>
 
-            <h1 className="hero-stagger font-serif text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.75rem] lg:leading-[1.08]">
+            <h1 className="hero-stagger font-serif text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.75rem] lg:leading-[1.08]" style={{ animationDelay: "100ms" }}>
               Eat well, <span className="text-blue-600">Live better.</span>
             </h1>
 
-            <p className="hero-stagger max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="hero-stagger max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg" style={{ animationDelay: "200ms" }}>
               Track your meals, monitor nutrition, and build healthier habits —
               all in one calm, intuitive place designed around your daily
               rhythm.
             </p>
 
             {/* CTAs */}
-            <div className="hero-stagger flex flex-wrap items-center gap-3.5 pt-1">
+            <div className="hero-stagger flex flex-wrap items-center gap-3.5 pt-1" style={{ animationDelay: "300ms" }}>
               <Link
                 href="/register"
                 className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5 transition-all"
@@ -100,7 +56,7 @@ export function HeroSection() {
             </div>
 
             {/* Social Proof */}
-            <div className="hero-stagger flex items-center gap-3 pt-2">
+            <div className="hero-stagger flex items-center gap-3 pt-2" style={{ animationDelay: "400ms" }}>
               <div className="flex -space-x-2.5">
                 {[
                   "bg-blue-100 text-blue-700",

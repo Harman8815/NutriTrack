@@ -26,6 +26,12 @@ import { Reveal } from "@/components/ui/reveal";
 import { ContextPhoto } from "@/components/ui/ContextPhoto";
 
 const CATEGORY_ALL = "All";
+
+const MACRO_CONFIG = [
+  { label: "P", unit: "g", color: "text-brand-blue", dot: "bg-brand-blue", key: "protein" as const },
+  { label: "C", unit: "g", color: "text-chart-cyan", dot: "bg-chart-cyan", key: "carbs" as const },
+  { label: "F", unit: "g", color: "text-chart-purple", dot: "bg-chart-purple", key: "fat" as const },
+];
 const DEFAULT_PAGE_SIZE = 100;
 
 function foodIcon(name: string, category: string | null | undefined): string {
@@ -167,11 +173,10 @@ function FoodCard({ food, onToggleFavorite }: FoodCardProps) {
     setEditingImage(true);
   };
 
-  const macroLines = [
-    { label: "P", value: food.protein, unit: "g", color: "text-brand-blue", dot: "bg-brand-blue" },
-    { label: "C", value: food.carbs, unit: "g", color: "text-chart-cyan", dot: "bg-chart-cyan" },
-    { label: "F", value: food.fat, unit: "g", color: "text-chart-purple", dot: "bg-chart-purple" },
-  ];
+  const macroLines = useMemo(
+    () => MACRO_CONFIG.map((m) => ({ ...m, value: food[m.key] })),
+    [food],
+  );
 
   const positionPopup = () => {
     const cardEl = cardRef.current;

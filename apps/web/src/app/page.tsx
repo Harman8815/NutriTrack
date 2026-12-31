@@ -1,8 +1,12 @@
 import dynamic from "next/dynamic";
 import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
-import { QuickFeatures } from "@/components/landing/QuickFeatures";
 import { FooterSection } from "@/components/landing/FooterSection";
+
+const QuickFeatures = dynamic(() =>
+  import("@/components/landing/QuickFeatures").then((m) => m.QuickFeatures),
+  { loading: () => <div className="h-48 animate-pulse rounded-2xl bg-section" /> },
+);
 
 const DashboardPreview = dynamic(() =>
   import("@/components/landing/DashboardPreview").then((m) => m.DashboardPreview),
