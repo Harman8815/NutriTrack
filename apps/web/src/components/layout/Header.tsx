@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Leaf,
+  LogOut,
   Menu,
   Moon,
   Plus,
@@ -16,6 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { logoutApi } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 import { useSelectedDate } from "@/components/providers/SelectedDateProvider";
 
@@ -69,6 +71,13 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
     const params = new URLSearchParams();
     params.set("range", value);
     router.push(`${pathname}?${params.toString()}`);
+  };
+
+  const handleLogout = async () => {
+    setShowProfileMenu(false);
+    await logoutApi();
+    router.replace("/login");
+    router.refresh();
   };
 
   const periodStep =
@@ -282,6 +291,15 @@ export default function Header({ onOpenMobileMenu }: HeaderProps) {
               >
                 Settings
               </Link>
+              <div className="my-1 h-px bg-border-soft" />
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-chart-rose hover:bg-section"
+              >
+                <LogOut size={15} />
+                Log out
+              </button>
             </div>
           )}
         </div>
